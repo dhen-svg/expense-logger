@@ -7,6 +7,7 @@ import {
   fmtDateHuman,
   monthRange,
 } from "./_utils.js";
+import { validateExpenseBody } from "./_entry.js";
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -208,4 +209,76 @@ async function checkBudgetAlert(env, { catId, subId, category, subcategory, expe
   } catch {
     // best-effort only — never fail the transaction save over this
   }
+}
+
+// A fee expense booked with a transfer belongs to that transfer: edit or delete the transfer instead.
+async function isTransferFee(env, id) {
+  const r = await supabaseRequest(env, `transfers?fee_ledger_id=eq.${id}&select=id&limit=1`);
+  return r.ok && (await r.json()).length > 0;
+}
+async function loadEntry(env, id) {
+  const r = await supabaseRequest(env, `expense_ledger?id=eq.${id}&select=*`);
+  return r.ok ? (await r.json())[0] || null : null;
+}
+
+// PATCH /api/expenses?id=  (same body as POST). Budget alerts are not re-evaluated on an edit.
+export async function onRequestPatch(context) {
+  const { request, env } = context;
+  const auth = await requireAuth(request, env);
+  if (!auth) return json({ error: "unauthorized" }, 401);
+  const id = Number(new URL(request.url).searchParams.get("id"));
+  if (!Number.isInteger(id)) return json({ error: "id is required" }, 400);
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "invalid JSON body" }, 400); }
+
+  const old = await loadEntry(env, id);
+  if (!old) return json({ error: "entry not found" }, 404);
+  if (await isTransferFee(env, id)) return json({ error: "This entry is a transfer fee. Edit the transfer instead." }, 409);
+
+  const val = await validateExpenseBody(env, body);
+  if (!val.ok) return json({ error: val.error }, val.status);
+  const { expense_date, time, catId, subId, accId, amt, desc, tagNames, usedByIds, cat, sub, acc, spenders } = val.v;
+
+  if (tagNames.length > 0) {
+    await supabaseRequest(env, "tags", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(tagNames.map((name) => ({ name }))) });
+  }
+  const upd = await supabaseRequest(env, `expense_ledger?id=eq.${id}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ expense_date, expense_time: time, category_id: catId, subcategory_id: subId, account_id: accId, used_by_ids: usedByIds, amount: amt, description: desc, tags: tagNames }),
+  });
+  if (!upd.ok) return json({ error: "update failed", detail: await upd.text() }, 502);
+  const [row] = await upd.json();
+
+  const by = auth.user.first_name || auth.user.username || "Someone";
+  await notifyChat(env, [
+    `<b>TRANSACTION EDITED</b> · #${old.txn_no || id}`,
+    `- ${fmtDateHuman(expense_date)} ${time} by ${escapeHtml(by)}`,
+    `- ${fmtIDR(amt)} on ${escapeHtml(acc.name)}`,
+    `- ${cat.type === "income" ? "Income" : "Expense"} / ${escapeHtml(cat.name)} / ${escapeHtml(sub.name)}`,
+    `- Used by ${spenders.length ? escapeHtml(spenders.map((x) => x.name).join(", ")) : "-"}`,
+    `- Before: ${fmtIDR(old.amount)}, ${fmtDateHuman(old.expense_date)}`,
+  ].join("\n"));
+  return json({ ok: true, expense: row });
+}
+
+// DELETE /api/expenses?id=
+export async function onRequestDelete(context) {
+  const { request, env } = context;
+  const auth = await requireAuth(request, env);
+  if (!auth) return json({ error: "unauthorized" }, 401);
+  const id = Number(new URL(request.url).searchParams.get("id"));
+  if (!Number.isInteger(id)) return json({ error: "id is required" }, 400);
+  const old = await loadEntry(env, id);
+  if (!old) return json({ error: "entry not found" }, 404);
+  if (await isTransferFee(env, id)) return json({ error: "This entry is a transfer fee. Delete the transfer instead." }, 409);
+  const del = await supabaseRequest(env, `expense_ledger?id=eq.${id}`, { method: "DELETE" });
+  if (!del.ok) return json({ error: "delete failed" }, 502);
+  const by = auth.user.first_name || auth.user.username || "Someone";
+  await notifyChat(env, [
+    `<b>TRANSACTION DELETED</b> · #${old.txn_no || id}`,
+    `- ${fmtDateHuman(old.expense_date)} by ${escapeHtml(by)}`,
+    `- ${fmtIDR(old.amount)}${old.description ? ", " + escapeHtml(old.description) : ""}`,
+  ].join("\n"));
+  return json({ ok: true });
 }

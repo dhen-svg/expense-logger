@@ -39,6 +39,8 @@
   button:disabled { opacity: 0.5; }
   .seg { display: flex; background: var(--secondary-bg); border-radius: 12px; padding: 3px; margin: 0 0 6px; }
   .seg button { margin: 0; flex: 1; width: auto; background: transparent; color: var(--text); border-radius: 10px; }
+  #mode-switch button, #ld-type button { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 14px; }
+  .ehead > div:first-child { min-width: 0; overflow: hidden; }
   .seg button[aria-pressed="true"] { background: var(--button); color: var(--button-text); }
   .hint { font-size: 13px; color: var(--hint); margin: 8px 0 0; }
   h2 { font-size: 15px; margin: 22px 0 8px; }
@@ -87,6 +89,33 @@
   .lrow .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lrow .p { color: var(--hint); min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
   .lrow .a { font-variant-numeric: tabular-nums; min-width: 78px; text-align: right; }
+  .track { height: 10px; border-radius: 5px; background: var(--secondary-bg); overflow: hidden; margin-top: 8px; }
+  .track > div { height: 100%; background: var(--button); border-radius: 5px; }
+  .sankey text { font-size: 11.5px; }
+  @media (min-width: 760px) {
+    body { max-width: 980px; margin: 0 auto; }
+    #form-txn, #form-transfer { max-width: 560px; }
+    #dash-now { grid-template-columns: repeat(3, 1fr); }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    #as-ef, #as-stage { grid-template-columns: 1fr 1fr; }
+    svg.chart:not(.sankey) { max-height: 300px; }
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--hint); margin-top: 12px; }
+  button.danger { background: transparent; color: #d32f2f; border: 1px solid #d32f2f; margin-top: 12px; }
+  :root[data-scheme="dark"] button.danger { color: #ff8a80; border-color: #ff8a80; }
+  .dayhdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--hint); margin: 16px 0 4px; }
+  .entry { border-bottom: 1px solid var(--secondary-bg); }
+  .ehead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%; min-height: 56px; margin: 0; padding: 8px 0; background: transparent; color: var(--text); border: none; border-radius: 0; text-align: left; font-weight: 400; align-items: center; }
+  .ehead .t { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ehead .m { font-size: 12px; color: var(--hint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ehead .a { font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+  .ehead .a.in { color: #1b7f3b; }
+  :root[data-scheme="dark"] .ehead .a.in { color: #7fd99f; }
+  .edetail { padding: 0 0 12px; font-size: 14px; }
+  .edetail p { margin: 4px 0; color: var(--hint); }
+  .edetail .btns { display: flex; gap: 10px; margin-top: 8px; }
+  .edetail .btns button { margin: 0; flex: 1; }
   .key { display: flex; gap: 14px; font-size: 12px; color: var(--hint); margin-top: 4px; align-items: center; }
   .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   details.plan > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; list-style: none; }
@@ -104,6 +133,7 @@
   <div class="seg" id="mode-switch" role="group" aria-label="View">
     <button type="button" id="mode-txn" aria-pressed="true">Log</button>
     <button type="button" id="mode-transfer" aria-pressed="false" hidden>Transfer</button>
+    <button type="button" id="mode-ledger" aria-pressed="false">Ledger</button>
     <button type="button" id="mode-dash" aria-pressed="false">Dashboard</button>
   </div>
 
@@ -165,6 +195,28 @@
     <input type="text" id="t_description" placeholder="Optional" />
   </div>
 
+  <div id="view-ledger" hidden>
+    <div class="monthnav">
+      <button type="button" id="ld-prev" aria-label="Previous month">&lsaquo;</button>
+      <div id="ld-month" class="monthlabel" aria-live="polite"></div>
+      <button type="button" id="ld-next" aria-label="Next month">&rsaquo;</button>
+    </div>
+    <div class="seg periodbar" id="ld-type" role="group" aria-label="Entry type">
+      <button type="button" data-type="all" aria-pressed="true">All</button>
+      <button type="button" data-type="expense" aria-pressed="false">Spent</button>
+      <button type="button" data-type="income" aria-pressed="false">Income</button>
+      <button type="button" data-type="transfer" aria-pressed="false">Transfers</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div><label for="ld-account" class="sr">Account</label><select id="ld-account" aria-label="Account"></select></div>
+      <div><label for="ld-q" class="sr">Search</label><input type="search" id="ld-q" placeholder="Search" aria-label="Search entries" autocomplete="off" /></div>
+    </div>
+    <p class="hint" id="ld-summary"></p>
+    <div id="ld-msg" class="dmsg" role="status"></div>
+    <div id="ld-list"></div>
+    <button type="button" id="ld-more" class="ghost" hidden>Show more</button>
+  </div>
+
   <div id="view-dash" hidden>
     <div class="seg" id="dash-tabs" role="group" aria-label="Dashboard view">
       <button type="button" id="dt-cash" aria-pressed="true">Cashflow</button>
@@ -193,10 +245,12 @@
             <p class="hint" id="dash-period-note"></p>
           </div>
         </div>
-        <h2>Where the money goes</h2>
-        <div id="dash-donut-exp"></div>
-        <h2>Where the money comes from</h2>
-        <div id="dash-donut-inc"></div>
+        <div class="pair">
+          <div><h2>Where the money goes</h2><div id="dash-donut-exp"></div></div>
+          <div><h2>Where the money comes from</h2><div id="dash-donut-inc"></div></div>
+        </div>
+        <h2>Money flow</h2>
+        <div id="dash-sankey"></div>
         <h2>Month by month</h2>
         <div id="dash-trend"></div>
         <h2>Money in and out, by account</h2>
@@ -220,13 +274,30 @@
       </section>
 
       <section id="dp-assets" hidden>
-        <h2 style="margin-top:12px">Net worth and assets</h2>
-        <p class="hint">Not connected yet. Your month-end snapshots live in Excel, not in the database, so this view has nothing to draw. Once a snapshot is loaded each month-end, this tab shows net worth over time, what you own by class, emergency fund progress against its targets and the investment split.</p>
+        <div id="assets-msg" class="hint"></div>
+        <div id="assets-body" hidden>
+          <h2 style="margin-top:12px">Net worth</h2>
+          <div class="cards" id="as-net"></div>
+          <p class="hint" id="as-age"></p>
+          <h2>Net worth over time</h2>
+          <div id="as-trend"></div>
+          <h2>What you own</h2>
+          <div id="as-class"></div>
+          <p class="hint" id="as-debt"></p>
+          <h2>Emergency funds</h2>
+          <div class="cards" id="as-ef"></div>
+          <h2>Contribution stage</h2>
+          <div class="cards" id="as-stage"></div>
+          <h2>Investment split</h2>
+          <div id="as-inv"></div>
+        </div>
       </section>
     </div>
   </div>
 
   <button id="save">Save</button>
+  <button id="cancel-edit" class="ghost" type="button" hidden>Cancel</button>
+  <button id="delete-entry" class="danger" type="button" hidden>Delete this entry</button>
   <div id="status" role="status"></div>
 
 <script>
@@ -347,17 +418,22 @@ function setMode(next) {
   const dash = next === "dash";
   el("form-txn").hidden = next !== "txn";
   el("form-transfer").hidden = next !== "transfer";
+  const ledger = next === "ledger";
   el("view-dash").hidden = !dash;
-  el("row-when").hidden = dash;
-  el("save").hidden = dash;
-  el("status").hidden = dash;
+  el("view-ledger").hidden = !ledger;
+  el("row-when").hidden = dash || ledger;
+  el("save").hidden = dash || ledger;
+  el("status").hidden = dash || ledger;
+  el("mode-ledger").setAttribute("aria-pressed", String(ledger));
   el("mode-txn").setAttribute("aria-pressed", String(next === "txn"));
   el("mode-transfer").setAttribute("aria-pressed", String(next === "transfer"));
   el("mode-dash").setAttribute("aria-pressed", String(dash));
-  el("title").textContent = next === "txn" ? "New Transaction" : next === "transfer" ? "New Transfer" : "Dashboard";
+  el("title").textContent = next === "txn" ? "New Transaction" : next === "transfer" ? "New Transfer" : ledger ? "Ledger" : "Dashboard";
   el("save").textContent = next === "txn" ? "Save" : "Save transfer";
+  if (editing && (next === "txn" || next === "transfer")) { el("title").textContent = next === "txn" ? "Edit entry" : "Edit transfer"; el("save").textContent = "Save changes"; }
   setStatus("");
   if (dash) loadDashboard();
+  if (ledger) loadLedger(true);
 }
 
 async function loadOptions() {
@@ -396,7 +472,8 @@ async function loadOptions() {
     el("time").value = nowHHMM();
 
     el("mode-transfer").hidden = !transfersEnabled;
-    setMode(startParam === "dashboard" ? "dash" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
+    populateLedgerAccounts();
+    setMode(startParam === "dashboard" ? "dash" : startParam === "ledger" ? "ledger" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
   } catch (err) {
     setStatus("Could not load categories. Pull down to retry.", "error");
   }
@@ -408,15 +485,17 @@ el("to_account").addEventListener("change", refreshTransferLabels);
 el("mode-txn").addEventListener("click", () => setMode("txn"));
 el("mode-transfer").addEventListener("click", () => setMode("transfer"));
 el("mode-dash").addEventListener("click", () => setMode("dash"));
+el("mode-ledger").addEventListener("click", () => setMode("ledger"));
 
-async function post(url, payload) {
+async function post(url, payload) { return api("POST", url, payload); }
+async function api(method, url, payload) {
   const res = await fetch(url, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": initData },
-    body: JSON.stringify(payload),
+    body: payload === undefined ? undefined : JSON.stringify(payload),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "save failed");
+  if (!res.ok) throw new Error(data.error || "request failed");
   return data;
 }
 
@@ -448,6 +527,7 @@ async function saveTransfer() {
   el("save").disabled = true;
   setStatus("Saving…");
   try {
+    if (editing) { await api("PATCH", "/api/transfers?id=" + editing.id, payload); finishEdit("Transfer updated."); return; }
     const data = await post("/api/transfers", payload);
     const no = data.transfer?.txn_no || "";
     setStatus(`✓ Transfer ${no}: ${fmtMoney(payload.amount_out, curOf(from))} · ${from.name} → ${to.name}`, "success");
@@ -488,6 +568,7 @@ el("save").addEventListener("click", async () => {
   setStatus("Saving…");
 
   try {
+    if (editing) { await api("PATCH", "/api/expenses?id=" + editing.id, payload); finishEdit("Entry updated."); return; }
     await post("/api/expenses", payload);
 
     const catName = categories.find((c) => c.id === Number(payload.category_id))?.name || "";
@@ -602,8 +683,76 @@ function donutBlock(hostId, items, emptyText, ariaName) {
     host.appendChild(row);
   });
 }
+function groupTop(items, max, otherName) {
+  const list = items.filter((i) => i.amount > 0).sort((a, b) => b.amount - a.amount);
+  if (list.length <= max) return list;
+  const top = list.slice(0, max), rest = list.slice(max).reduce((t, i) => t + i.amount, 0);
+  top.push({ name: otherName, amount: rest }); return top;
+}
+// Pure layout: sources -> Income -> spending (plus Surplus, or a Shortfall source when spending exceeds income).
+function sankeyLayout(income, expense, W, H, o) {
+  const sum = (t, i) => t + i.amount, inc = income.reduce(sum, 0), exp = expense.reduce(sum, 0);
+  const left = income.map((i) => ({ ...i })), right = expense.map((i) => ({ ...i }));
+  if (exp > inc) left.push({ name: "Shortfall (savings)", amount: exp - inc, kind: "short" });
+  if (inc > exp) right.push({ name: "Surplus", amount: inc - exp, kind: "surplus" });
+  const mid = left.reduce(sum, 0), pad = 12, gap = 6, nodeW = 12, nMax = Math.max(left.length, right.length);
+  const k = (H - 2 * pad - gap * (nMax - 1)) / mid;
+  const midX = (W - nodeW) / 2, leftX = o.marginL, rightX = W - o.marginR - nodeW;
+  const stack = (list, x) => { const total = list.reduce(sum, 0) * k + gap * (list.length - 1); let y = (H - total) / 2; return list.map((n) => { const h = n.amount * k, node = { ...n, x, y, h }; y += h + gap; return node; }); };
+  const L = stack(left, leftX), R = stack(right, rightX), M = { name: "Income", x: midX, y: (H - mid * k) / 2, h: mid * k, amount: mid };
+  const links = []; let off = 0;
+  L.forEach((n) => { links.push({ from: n, x0: n.x + nodeW, y0a: n.y, y0b: n.y + n.h, x1: midX, y1a: M.y + off, y1b: M.y + off + n.h }); off += n.h; });
+  off = 0;
+  R.forEach((n) => { links.push({ to: n, x0: midX + nodeW, y0a: M.y + off, y0b: M.y + off + n.h, x1: n.x, y1a: n.y, y1b: n.y + n.h }); off += n.h; });
+  return { L, R, M, links, k, nodeW, W, H, income: inc, expense: exp };
+}
+function spreadLabels(nodes, minGap, H) {
+  const ys = nodes.map((n) => n.y + n.h / 2); let prev = -Infinity;
+  for (let i = 0; i < ys.length; i++) { ys[i] = Math.max(ys[i], prev + minGap); prev = ys[i]; }
+  const over = ys.length ? ys[ys.length - 1] - (H - 12) : 0;
+  if (over > 0) for (let i = 0; i < ys.length; i++) ys[i] -= over;
+  return ys;
+}
+let lastComposition = null;
+function renderSankey(c) {
+  const host = el("dash-sankey"); host.replaceChildren();
+  if (!c) return;
+  const wide = host.clientWidth >= 560;
+  const inc = groupTop(c.income, wide ? 6 : 4, "Other income"), exp = groupTop(c.expense, wide ? 10 : 6, "Other");
+  if (!inc.length && !exp.length) { host.appendChild(mk("p", "hint", "Nothing logged for this period yet.")); return; }
+  const W = wide ? 700 : 340, nMax = Math.max(inc.length, exp.length) + 1, H = Math.min(440, Math.max(wide ? 260 : 250, nMax * 30 + 30));
+  const o = { marginL: wide ? 150 : 100, marginR: wide ? 150 : 100 }, maxChars = wide ? 22 : 13;
+  const g = sankeyLayout(inc, exp, W, H, o);
+  const NS = "http://www.w3.org/2000/svg";
+  const mkSvg = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const colorOf = (n, i, side) => n.kind === "surplus" ? "#16a34a" : n.kind === "short" ? "#ef4444" : n.name.startsWith("Other") ? OTHER_COLOR : PALETTE[i % PALETTE.length];
+  g.L.forEach((n, i) => { n.color = colorOf(n, i, "L"); }); g.R.forEach((n, i) => { n.color = colorOf(n, i, "R"); });
+  const top = g.R.filter((n) => !n.kind).slice(0, 3).map((n) => n.name + " " + rpc(n.amount)).join(", ");
+  const svg = mkSvg("svg", { viewBox: "0 0 " + W + " " + H, class: "chart sankey", role: "img", "aria-label": "Money flow: income " + rpc(g.income) + ", spending " + rpc(g.expense) + (g.income >= g.expense ? ", surplus " + rpc(g.income - g.expense) : ", shortfall " + rpc(g.expense - g.income)) + (top ? ". Biggest spending: " + top : "") });
+  g.links.forEach((l) => {
+    const xm = (l.x0 + l.x1) / 2, n = l.from || l.to;
+    svg.appendChild(mkSvg("path", { d: "M" + l.x0 + "," + l.y0a + " C" + xm + "," + l.y0a + " " + xm + "," + l.y1a + " " + l.x1 + "," + l.y1a + " L" + l.x1 + "," + l.y1b + " C" + xm + "," + l.y1b + " " + xm + "," + l.y0b + " " + l.x0 + "," + l.y0b + " Z", fill: n.color, "fill-opacity": 0.38 }));
+  });
+  [...g.L, ...g.R].forEach((n) => svg.appendChild(mkSvg("rect", { x: n.x, y: n.y, width: g.nodeW, height: Math.max(n.h, 1), fill: n.color, rx: 2 })));
+  svg.appendChild(mkSvg("rect", { x: g.M.x, y: g.M.y, width: g.nodeW, height: g.M.h, fill: "var(--hint)", "fill-opacity": 0.55, rx: 2 }));
+  const trim = (t) => (t.length > maxChars ? t.slice(0, maxChars - 1) + "…" : t);
+  const label = (n, y, side) => {
+    const x = side === "L" ? n.x - 6 : n.x + g.nodeW + 6, anchor = side === "L" ? "end" : "start";
+    const a = mkSvg("text", { x, y: y - 1, "text-anchor": anchor, fill: "var(--text)", "font-size": 11.5 }); a.textContent = trim(n.name);
+    const b = mkSvg("text", { x, y: y + 12, "text-anchor": anchor, fill: "var(--hint)", "font-size": 11 }); b.textContent = rpc(n.amount);
+    svg.append(a, b);
+  };
+  const yl = spreadLabels(g.L, 28, H), yr = spreadLabels(g.R, 28, H);
+  g.L.forEach((n, i) => label(n, yl[i] - 6, "L")); g.R.forEach((n, i) => label(n, yr[i] - 6, "R"));
+  const mid = mkSvg("text", { x: g.M.x + g.nodeW / 2, y: 10, "text-anchor": "middle", fill: "var(--hint)", "font-size": 11 }); mid.textContent = "Income"; svg.appendChild(mid);
+  host.appendChild(svg);
+  host.appendChild(mk("p", "hint", "Loan repayments received are left out. " + (g.income < g.expense ? "Spending was higher than income, so the gap is shown as a shortfall." : "")));
+}
+let sankeyTimer = null;
+window.addEventListener("resize", () => { clearTimeout(sankeyTimer); sankeyTimer = setTimeout(() => { if (lastComposition) renderSankey(lastComposition); }, 150); });
 function renderComposition(c) {
   if (!c) return;
+  lastComposition = c; renderSankey(c);
   el("dash-period-note").textContent = c.period === "month" ? "Showing " + MONTHS[dashMonth - 1] + " " + dashYear + "." : "Showing January to " + MONTHS[dashMonth - 1] + " " + dashYear + ".";
   donutBlock("dash-donut-exp", c.expense, "No spending logged for this period.", "Spending by category");
   donutBlock("dash-donut-inc", c.income, "No income logged for this period.", "Income by category");
@@ -646,18 +795,73 @@ function renderIncomePlan(ib) {
   }
   host.appendChild(mk("p", "hint", "Loan repayments received are not counted as income. Income is gross, before Pph21 and payslip deductions."));
 }
+function fundCard(title, value, target, funded, extra) {
+  const card = mk("div", "card"); card.append(mk("div", "k", title), mk("div", "v", value + " of " + target), mk("div", "s", Math.round(funded * 100) + "% funded" + (extra ? " · " + extra : "")));
+  const tr = mk("div", "track"), fill = mk("div"); fill.style.width = Math.min(100, Math.max(0, funded * 100)) + "%"; tr.appendChild(fill);
+  tr.setAttribute("role", "img"); tr.setAttribute("aria-label", title + " " + Math.round(funded * 100) + " percent funded"); card.appendChild(tr); return card;
+}
+function renderAssets(a) {
+  const msg = el("assets-msg"), body = el("assets-body");
+  if (a === null || a === undefined) { body.hidden = true; msg.textContent = "Not connected yet. Run migration_v6_snapshots.sql and import a month-end snapshot (asset_snapshot CSV), then this view fills in."; return; }
+  if (a.empty) { body.hidden = true; msg.textContent = "The snapshot table is empty. Import a month-end snapshot to see net worth, assets and emergency fund progress."; return; }
+  msg.textContent = ""; body.hidden = false;
+  const fmtDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return d + " " + MONTHS[m - 1] + " " + y; };
+  // Net worth
+  const netBox = el("as-net"); netBox.replaceChildren();
+  const c = mk("div", "card"); c.append(mk("div", "k", "Net worth · " + fmtDate(a.latest_date)), mk("div", "v", rp(a.net_worth)));
+  c.appendChild(mk("div", "s", a.previous_net_worth === null ? "First snapshot, so no change to compare yet" : (a.net_worth >= a.previous_net_worth ? "Up " : "Down ") + rp(Math.abs(a.net_worth - a.previous_net_worth)) + " since " + fmtDate(a.previous_date)));
+  netBox.appendChild(c);
+  el("as-age").textContent = a.age_days > 40 ? "This snapshot is " + a.age_days + " days old. Import a newer month-end snapshot." : "";
+  // Over time
+  const host = el("as-trend"); host.replaceChildren();
+  const pts = a.history, W = 340, H = 150, L = 10, R = 10, T = 14, B = 26, NS = "http://www.w3.org/2000/svg";
+  const mkSvg = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const vals = pts.map((p) => p.net_worth), lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || Math.abs(hi) || 1;
+  const X = (i) => (pts.length === 1 ? W / 2 : L + (i * (W - L - R)) / (pts.length - 1)), Y = (v) => T + (H - T - B) * (1 - (v - lo) / span);
+  const svg = mkSvg("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img", "aria-label": "Net worth at each snapshot: " + pts.map((p) => fmtDate(p.date) + " " + rpc(p.net_worth)).join("; ") });
+  if (pts.length > 1) svg.appendChild(mkSvg("polyline", { points: pts.map((p, i) => X(i) + "," + Y(p.net_worth)).join(" "), fill: "none", stroke: "var(--button)", "stroke-width": 2.5 }));
+  pts.forEach((p, i) => {
+    svg.appendChild(mkSvg("circle", { cx: X(i), cy: Y(p.net_worth), r: 4, fill: "var(--button)" }));
+    if (pts.length <= 8 || i === 0 || i === pts.length - 1) { const t = mkSvg("text", { x: Math.min(Math.max(X(i), 34), W - 34), y: H - 8, "text-anchor": "middle", "font-size": 11, fill: "var(--hint)" }); t.textContent = fmtDate(p.date).replace(/ \d{4}$/, ""); svg.appendChild(t); }
+  });
+  host.appendChild(svg);
+  host.appendChild(mk("p", "hint", pts.length === 1 ? "One snapshot so far. A point is added each month-end." : "Highest " + rpc(hi) + ", lowest " + rpc(lo) + "."));
+  // By class
+  donutBlock("as-class", a.by_class.map((x) => ({ name: x.name, amount: x.amount })), "No assets in the snapshot.", "Assets by class");
+  el("as-debt").textContent = a.liabilities ? "Debts (the mortgage): " + rp(a.liabilities) + ". Net worth is assets minus debts." : "";
+  // Emergency funds
+  const ef = el("as-ef"); ef.replaceChildren();
+  const e = a.emergency;
+  ef.appendChild(fundCard("IDR emergency fund", rp(e.idr.value), rp(e.idr.target), e.idr.funded, e.idr.funded >= 1 ? "reached" : "shortfall " + rp(e.idr.target - e.idr.value)));
+  ef.appendChild(fundCard("Foreign emergency fund", "USD " + e.fx.value_usd.toLocaleString("en-US", { maximumFractionDigits: 2 }), "USD " + e.fx.target_usd.toLocaleString("en-US"), e.fx.funded, e.fx.funded >= 1 ? "reached" : "shortfall USD " + (e.fx.target_usd - e.fx.value_usd).toLocaleString("en-US", { maximumFractionDigits: 2 })));
+  // Stage
+  const st = el("as-stage"); st.replaceChildren();
+  const sc = mk("div", "card"); sc.appendChild(mk("div", "k", "Current stage"));
+  if (a.split) {
+    sc.appendChild(mk("div", "v", "Stage " + a.stage));
+    sc.appendChild(mk("div", "s", "Of the " + rp(a.floor) + " monthly floor: " + rp(a.split[0]) + " to the IDR fund, " + rp(a.split[1]) + " to the foreign fund, " + rp(a.split[2]) + " to the global ETF."));
+  } else sc.appendChild(mk("div", "s", "The foreign fund is full before the IDR fund. Decide the split yourself."));
+  sc.appendChild(mk("div", "s", "The stages are a guideline."));
+  st.appendChild(sc);
+  // Investment split
+  const inv = el("as-inv"); inv.replaceChildren();
+  a.invested.forEach((b) => { const row = mk("div", "lrow"); row.style.gridTemplateColumns = "minmax(0,1fr) auto auto"; row.append(mk("span", "n", b.name), mk("span", "p", b.share < 0.01 && b.amount ? "<1%" : Math.round(b.share * 100) + "%"), mk("span", "a", rpc(b.amount))); inv.appendChild(row); });
+  const tot = mk("div", "lrow"); tot.style.gridTemplateColumns = "minmax(0,1fr) auto"; tot.append(mk("b", "n", "Invested money"), mk("b", "a", rpc(a.invested_total))); inv.appendChild(tot);
+  a.others.forEach((b) => { const row = mk("div", "lrow"); row.style.gridTemplateColumns = "minmax(0,1fr) auto"; row.append(mk("span", "n", b.name + " (not counted above)"), mk("span", "a", rpc(b.amount))); inv.appendChild(row); });
+}
 function setDashTab(t) {
   dashTab = t;
   [["cash", "dt-cash", "dp-cash"], ["budget", "dt-budget", "dp-budget"], ["assets", "dt-assets", "dp-assets"]].forEach(([k, b, panel]) => {
     el(b).setAttribute("aria-pressed", String(k === t)); el(panel).hidden = k !== t;
   });
+  if (t === "cash" && lastComposition) renderSankey(lastComposition);
   const ctl = el("dash-controls");
   if (t === "budget") el("slot-budget").appendChild(ctl); else el("slot-cash").appendChild(ctl);
   ctl.hidden = t === "assets";
   window.scrollTo({ top: 0 });
 }
 function renderDashboard(d) {
-  renderNow(d.now); renderComposition(d.composition); renderTrend(d.trend, d.month); renderIncomePlan(d.income_budget);
+  renderNow(d.now); renderComposition(d.composition); renderTrend(d.trend, d.month); renderIncomePlan(d.income_budget); renderAssets(d.assets);
   el("dash-month").textContent = MONTHS[d.month - 1] + " " + d.year;
   const t = d.totals, cards = el("dash-cards"); cards.replaceChildren();
   const pct = t.expense_plan ? Math.round((t.expense_actual / t.expense_plan) * 100) : null;
@@ -740,6 +944,146 @@ el("per-month").addEventListener("click", () => setPeriod("month"));
 el("per-year").addEventListener("click", () => setPeriod("year"));
 el("dash-prev").addEventListener("click", () => shiftMonth(-1));
 el("dash-next").addEventListener("click", () => shiftMonth(1));
+
+// ---------------- Ledger, edit and delete ----------------
+let editing = null, ldYear = new Date().getFullYear(), ldMonth = new Date().getMonth() + 1, ldType = "all", ldAccount = "", ldQ = "";
+let ldEntries = [], ldHasMore = false, ldSeq = 0, ldNotice = "", ldOpen = null, ldTimer = null;
+document.documentElement.dataset.scheme = tg?.colorScheme || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
+function populateLedgerAccounts() {
+  const sel = el("ld-account"); sel.innerHTML = "";
+  const all = document.createElement("option"); all.value = ""; all.textContent = "All accounts"; sel.appendChild(all);
+  for (const a of accounts) { const o = document.createElement("option"); o.value = a.id; o.textContent = a.name; sel.appendChild(o); }
+}
+const askConfirm = (msg) => new Promise((resolve) => { if (tg?.showConfirm) tg.showConfirm(msg, (ok) => resolve(!!ok)); else resolve(window.confirm(msg)); });
+function ensureOption(select, id, name) {
+  if (![...select.options].some((o) => o.value === String(id))) { const o = document.createElement("option"); o.value = id; o.textContent = name; select.appendChild(o); }
+}
+function refreshAccountSelect() { populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false)); }
+function resetEntryForm() {
+  el("date").value = todayISO(); el("time").value = nowHHMM();
+  el("amount").value = ""; el("description").value = ""; el("tags").value = ""; el("amount_out").value = ""; el("amount_in").value = ""; el("fee").value = ""; el("t_description").value = "";
+  el("used_by").querySelectorAll("input[type=checkbox]").forEach((cb) => (cb.checked = false));
+  el("from_account").selectedIndex = 0; el("to_account").selectedIndex = 0; refreshTransferLabels();
+  if (el("category").options.length) { el("category").selectedIndex = 0; refreshSubcategoryOptions(); }
+}
+function startEdit(e) {
+  editing = { kind: e.kind === "transfer" ? "transfer" : "expense", id: e.id };
+  el("mode-switch").hidden = true; el("cancel-edit").hidden = false; el("delete-entry").hidden = false;
+  if (e.kind === "transfer") {
+    setMode("transfer");
+    el("date").value = e.date; el("time").value = e.time || "12:00";
+    el("from_account").value = e.from_account_id; el("to_account").value = e.to_account_id; refreshTransferLabels();
+    el("amount_out").value = e.amount; el("amount_in").value = e.amount_in; el("fee").value = e.fee_amount || ""; el("t_description").value = e.description || "";
+  } else {
+    setMode("txn");
+    refreshAccountSelect(); ensureOption(el("account"), e.account_id, e.account);
+    el("date").value = e.date; el("time").value = e.time || "12:00";
+    el("category").value = e.category_id; refreshSubcategoryOptions(); el("subcategory").value = e.subcategory_id;
+    el("amount").value = e.amount; el("account").value = e.account_id;
+    el("used_by").querySelectorAll("input[type=checkbox]").forEach((cb) => (cb.checked = (e.used_by_ids || []).includes(Number(cb.value))));
+    el("tags").value = (e.tags || []).join(", "); el("description").value = e.description || "";
+  }
+  window.scrollTo({ top: 0 });
+}
+function endEdit() { editing = null; el("mode-switch").hidden = false; el("cancel-edit").hidden = true; el("delete-entry").hidden = true; refreshAccountSelect(); resetEntryForm(); }
+function finishEdit(msg) { endEdit(); ldNotice = msg; ldOpen = null; setMode("ledger"); }
+el("cancel-edit").addEventListener("click", () => { endEdit(); ldOpen = null; setMode("ledger"); });
+async function deleteEntry(kind, id, label) {
+  if (!(await askConfirm("Delete " + label + "? This cannot be undone."))) return false;
+  try {
+    await api("DELETE", (kind === "transfer" ? "/api/transfers?id=" : "/api/expenses?id=") + id);
+    tg?.HapticFeedback?.notificationOccurred("success"); return true;
+  } catch (err) { setStatus("Delete failed: " + err.message, "error"); ldNotice = "Delete failed: " + err.message; tg?.HapticFeedback?.notificationOccurred("error"); return false; }
+}
+el("delete-entry").addEventListener("click", async () => {
+  if (!editing) return;
+  const done = await deleteEntry(editing.kind, editing.id, editing.kind === "transfer" ? "this transfer" : "this entry");
+  if (done) finishEdit("Entry deleted.");
+});
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function dayLabel(iso) { const d = new Date(iso + "T00:00:00"); return DAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; }
+function spenderNames(ids) { return (ids || []).map((id) => spenders.find((s) => s.id === id)?.name).filter(Boolean).join(", "); }
+function entryNode(e) {
+  const wrap = mk("div", "entry"), head = mk("button", "ehead"); head.type = "button"; head.setAttribute("aria-expanded", "false");
+  const left = mk("div"), right = mk("div", "a");
+  const title = e.kind === "transfer" ? "Transfer" : e.subcategory || e.category;
+  const meta = e.kind === "transfer" ? e.from + " to " + e.to : e.category + " · " + e.account;
+  left.append(mk("div", "t", title), mk("div", "m", [meta, e.time, e.description].filter(Boolean).join(" · ")));
+  right.textContent = e.kind === "transfer" ? fmtNat(e.amount, e.currency) : e.kind === "income" ? "+" + rp(e.amount) : rp(e.amount);
+  if (e.kind === "income") right.classList.add("in");
+  head.append(left, right);
+  const detail = mk("div", "edetail"); detail.hidden = ldOpen !== e.key;
+  head.setAttribute("aria-expanded", String(ldOpen === e.key));
+  const line = (t) => { if (t) detail.appendChild(mk("p", "", t)); };
+  line(dayLabel(e.date) + " " + e.date.slice(0, 4) + (e.time ? ", " + e.time : "") + (e.txn_no ? " · #" + e.txn_no : ""));
+  if (e.description) line(e.description);
+  if (e.kind === "transfer") { if (e.currency !== e.to_currency) line("Received " + fmtNat(e.amount_in, e.to_currency)); if (e.fee_amount) line("Fee " + fmtNat(e.fee_amount, e.currency)); }
+  else { if (e.tags && e.tags.length) line(e.tags.map((t) => "#" + t).join(" ")); const u = spenderNames(e.used_by_ids); if (u) line("Used by " + u); if (e.repayment) line("Loan repayment received. It is not counted as income."); }
+  if (e.locked) line("This is a transfer fee. Change it by editing the transfer.");
+  else {
+    const btns = mk("div", "btns"), ed = mk("button", "ghost", "Edit"), del = mk("button", "danger", "Delete");
+    ed.type = del.type = "button";
+    ed.addEventListener("click", () => startEdit(e));
+    del.addEventListener("click", async () => {
+      const done = await deleteEntry(e.kind, e.id, e.kind === "transfer" ? "this transfer" : (e.subcategory || "this entry") + " " + rp(e.amount));
+      if (done) { ldNotice = "Entry deleted."; ldOpen = null; loadLedger(true); } else renderLedgerMsg();
+    });
+    btns.append(ed, del); detail.appendChild(btns);
+  }
+  head.addEventListener("click", () => { const open = detail.hidden; detail.hidden = !open; head.setAttribute("aria-expanded", String(open)); ldOpen = open ? e.key : null; });
+  wrap.append(head, detail); return wrap;
+}
+function renderLedgerMsg() { const m = el("ld-msg"); m.textContent = ldNotice; ldNotice = ""; }
+function renderLedger(summary) {
+  const list = el("ld-list"); list.replaceChildren();
+  renderLedgerMsg();
+  const parts = [summary.count + (summary.count === 1 ? " entry" : " entries")];
+  if (summary.income) parts.push("Income " + rpc(summary.income)); if (summary.expense) parts.push("Spent " + rpc(summary.expense));
+  if (summary.repayments) parts.push("Loan repayments " + rpc(summary.repayments)); if (summary.transfers) parts.push(summary.transfers + (summary.transfers === 1 ? " transfer" : " transfers"));
+  el("ld-summary").textContent = parts.join(" · ");
+  if (!ldEntries.length) { list.appendChild(mk("p", "hint", "No entries for this month and filter.")); el("ld-more").hidden = true; return; }
+  let day = null, box = null;
+  for (const e of ldEntries) {
+    if (e.date !== day) {
+      day = e.date; const spent = ldEntries.filter((x) => x.date === day && x.kind === "expense").reduce((t, x) => t + x.amount, 0);
+      const h = mk("div", "dayhdr"); h.append(mk("span", "", dayLabel(day)), mk("span", "", spent ? "Spent " + rpc(spent) : "")); list.appendChild(h); box = mk("div"); list.appendChild(box);
+    }
+    box.appendChild(entryNode(e));
+  }
+  el("ld-more").hidden = !ldHasMore;
+}
+async function loadLedger(reset) {
+  const seq = ++ldSeq, offset = reset ? 0 : ldEntries.length;
+  el("ld-month").textContent = MONTHS[ldMonth - 1] + " " + ldYear;
+  el("ld-next").disabled = ldYear === new Date().getFullYear() && ldMonth >= new Date().getMonth() + 1;
+  if (reset) { ldEntries = []; ldHasMore = false; if (!ldNotice) el("ld-msg").textContent = "Loading…"; }
+  const params = new URLSearchParams({ year: ldYear, month: ldMonth, type: ldType, offset, limit: 100 });
+  if (ldAccount) params.set("account_id", ldAccount); if (ldQ) params.set("q", ldQ);
+  try {
+    const res = await fetch("/api/ledger?" + params, { headers: { "X-Telegram-Init-Data": initData } });
+    if (!res.ok) throw new Error("status " + res.status);
+    const d = await res.json();
+    if (seq !== ldSeq) return;
+    ldEntries = reset ? d.entries : ldEntries.concat(d.entries); ldHasMore = d.has_more;
+    renderLedger(d.summary);
+  } catch (err) {
+    if (seq !== ldSeq) return;
+    const m = el("ld-msg"); m.replaceChildren(document.createTextNode("Could not load the ledger. "));
+    const b = mk("button", "ghost", "Try again"); b.type = "button"; b.addEventListener("click", () => loadLedger(true)); m.appendChild(b);
+    el("ld-list").replaceChildren(); el("ld-more").hidden = true; el("ld-summary").textContent = "";
+  }
+}
+function ldShift(delta) { let m = ldMonth + delta, y = ldYear; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } ldMonth = m; ldYear = y; ldOpen = null; loadLedger(true); }
+el("ld-prev").addEventListener("click", () => ldShift(-1));
+el("ld-next").addEventListener("click", () => ldShift(1));
+el("ld-type").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+  ldType = b.dataset.type; el("ld-type").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); ldOpen = null; loadLedger(true);
+}));
+el("ld-account").addEventListener("change", () => { ldAccount = el("ld-account").value; ldOpen = null; loadLedger(true); });
+el("ld-q").addEventListener("input", () => { clearTimeout(ldTimer); ldTimer = setTimeout(() => { ldQ = el("ld-q").value.trim(); ldOpen = null; loadLedger(true); }, 300); });
+el("ld-more").addEventListener("click", () => loadLedger(false));
 
 loadOptions();
 </script>

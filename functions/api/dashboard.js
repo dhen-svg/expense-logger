@@ -15,6 +15,64 @@ async function fetchAll(env, path) {
 }
 
 const n = (v) => Number(v) || 0;
+
+// Assets view: built from month-end snapshots in asset_snapshots. Liabilities are already negative in idr_value.
+const STAGE_SPLITS = [[0.5, 0.3, 0.2], [0, 0.5, 0.5], [0, 0, 1]]; // IDR emergency fund, foreign emergency fund, global ETF
+const BUCKETS = {
+  "KBVS-ARA|Investment": "IDX Core", "Stockbit|Investment": "IDX Satellite", "IBKR|Investment": "Global ETF",
+  "KBVS-ARA|Cash": "Platform cash buffer", "Stockbit|Cash": "Platform cash buffer", "IBKR|Cash": "Platform cash buffer",
+  "Binance|Investment": "Other (crypto)", "Binance|Cash": "Other (crypto)",
+};
+function buildAssets(rows, env, todayStr) {
+  if (!rows.length) return { empty: true };
+  const efIdrTarget = Number(env.EF_IDR_TARGET ?? 100000000), efUsdTarget = Number(env.EF_USD_TARGET ?? 15000), floor = Number(env.CONTRIBUTION_FLOOR ?? 7000000);
+  const byDate = new Map();
+  for (const r of rows) {
+    const d = String(r.snapshot_date).slice(0, 10);
+    if (!byDate.has(d)) byDate.set(d, []);
+    byDate.get(d).push(r);
+  }
+  const dates = [...byDate.keys()].sort();
+  const sum = (list, f = (r) => n(r.idr_value)) => list.reduce((t, r) => t + f(r), 0);
+  const history = dates.map((d) => ({ date: d, net_worth: sum(byDate.get(d)) }));
+  const latestDate = dates[dates.length - 1], prevDate = dates.length > 1 ? dates[dates.length - 2] : null;
+  const latest = byDate.get(latestDate);
+
+  const classTotals = new Map();
+  for (const r of latest) classTotals.set(r.class, (classTotals.get(r.class) || 0) + n(r.idr_value));
+  const byClass = [...classTotals.entries()].filter(([c, v]) => c !== "Liability" && v > 0).map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
+  const liabilities = -(classTotals.get("Liability") || 0);
+
+  const idrFund = sum(latest.filter((r) => r.logger_account === "Bibit" && r.class === "Investment"));
+  const fxRows = latest.filter((r) => r.logger_account === "DBS USD Account" && r.class === "Cash");
+  const fxUsd = sum(fxRows, (r) => n(r.value_native)), fxIdr = sum(fxRows);
+  const idrFunded = efIdrTarget ? idrFund / efIdrTarget : 0, fxFunded = efUsdTarget ? fxUsd / efUsdTarget : 0;
+  const stage = idrFunded >= 1 ? (fxFunded >= 1 ? 3 : 2) : fxFunded >= 1 ? "Out of sequence" : 1;
+  const split = Number.isInteger(stage) ? STAGE_SPLITS[stage - 1].map((sh) => sh * floor) : null;
+
+  const buckets = new Map();
+  for (const r of latest) {
+    const b = BUCKETS[`${r.logger_account}|${r.class}`];
+    if (b) buckets.set(b, (buckets.get(b) || 0) + n(r.idr_value));
+  }
+  const invested = ["IDX Core", "IDX Satellite", "Global ETF"].map((name) => ({ name, amount: buckets.get(name) || 0 }));
+  const investedTotal = invested.reduce((t, b) => t + b.amount, 0);
+  const others = ["Platform cash buffer", "Other (crypto)"].map((name) => ({ name, amount: buckets.get(name) || 0 })).filter((b) => b.amount);
+
+  const days = Math.round((Date.parse(todayStr) - Date.parse(latestDate)) / 86400000);
+  return {
+    latest_date: latestDate, previous_date: prevDate, age_days: days,
+    net_worth: history[history.length - 1].net_worth,
+    previous_net_worth: prevDate ? history[history.length - 2].net_worth : null,
+    history, by_class: byClass, liabilities,
+    emergency: {
+      idr: { value: idrFund, target: efIdrTarget, funded: idrFunded },
+      fx: { value_usd: fxUsd, value_idr: fxIdr, target_usd: efUsdTarget, funded: fxFunded },
+    },
+    stage, floor, split,
+    invested: invested.map((b) => ({ ...b, share: investedTotal ? b.amount / investedTotal : 0 })), invested_total: investedTotal, others,
+  };
+}
 const pad = (v) => String(v).padStart(2, "0");
 
 // GET /api/dashboard?year=2026&month=10&period=month|year
@@ -51,6 +109,8 @@ export async function onRequestGet(context) {
   if (!cats || !subs || !budgets || !ledger || !accounts) return json({ error: "could not load data" }, 502);
   // Optional: the income plan. If the table does not exist yet, the Budget view simply has no income plan.
   const incomePlan = await fetchAll(env, `income_plan?year=eq.${year}&select=category_id,subcategory_id,month,planned_amount`);
+  // Optional: month-end asset snapshots. If the table does not exist yet, the Assets view says so.
+  const snaps = await fetchAll(env, "asset_snapshots?select=snapshot_date,platform,name,class,currency,value_native,idr_value,logger_account");
   // "Right now" always means the current year, whatever month is being explored.
   const ledgerNow = year === nowY ? ledger : await fetchAll(env, ledgerPath(nowY));
   if (!ledgerNow) return json({ error: "could not load data" }, 502);
@@ -188,6 +248,7 @@ export async function onRequestGet(context) {
   return json({
     year, month, period,
     now: nowBlock,
+    assets: snaps === null ? null : buildAssets(snaps, env, todayStr),
     composition, trend,
     totals: { expense_plan: expensePlan, expense_actual: expenseActual, expense_variance: expenseActual - expensePlan, income_actual: incomeActual, net_actual: incomeActual - expenseActual },
     categories, top_variances: topVariances, income_budget: incomeBudget, ytd, accounts: accountsOut,

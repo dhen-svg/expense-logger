@@ -305,6 +305,14 @@ export async function onRequestPost(context) {
       text: "Plan against real, this month:",
       reply_markup: { inline_keyboard: [[{ text: "Open Dashboard", url: `${link}${sep}startapp=dashboard` }]] },
     });
+  } else if (text.startsWith("/ledger")) {
+    const link = env.MINI_APP_LINK || "";
+    const sep = link.includes("?") ? "&" : "?";
+    await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: "Every entry of the month, with edit and delete:",
+      reply_markup: { inline_keyboard: [[{ text: "Open Ledger", url: `${link}${sep}startapp=ledger` }]] },
+    });
   } else if (text.startsWith("/accounts")) {
     const { year, month } = thisMonth();
     const report = await accountMovementText(env, year, month);
