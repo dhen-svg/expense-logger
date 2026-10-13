@@ -5,21 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Expense Logger</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<script>document.documentElement.dataset.scheme = (window.Telegram && Telegram.WebApp && Telegram.WebApp.colorScheme) || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
 <style>
   :root {
-    --bg: var(--tg-theme-bg-color, #ffffff);
-    --text: var(--tg-theme-text-color, #111111);
-    --hint: var(--tg-theme-hint-color, #888888);
-    --button: var(--tg-theme-button-color, #2ea6ff);
-    --button-text: var(--tg-theme-button-text-color, #ffffff);
-    --secondary-bg: var(--tg-theme-secondary-bg-color, #f2f2f2);
+    --bg: #F4F6FB; --surface: #FFFFFF; --text: #141A2E; --hint: #55607A; --button: #4F46E5; --button-text: #FFFFFF;
+    --secondary-bg: #E6EAF4; --line: #E1E6F0; --psoft: #ECEBFD; --income: #0F766E; --spent: #C2410C; --danger: #C93A3F;
+  }
+  :root[data-scheme="dark"] {
+    --bg: #0F1220; --surface: #181C30; --text: #EEF0FA; --hint: #A4ACC8; --button: #8B85FF; --button-text: #0F1220;
+    --secondary-bg: #232842; --line: #2A3050; --psoft: #262B52; --income: #5EEAD4; --spent: #FDBA74; --danger: #FF8A80;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body {
     margin: 0; padding: 16px 16px 32px;
     background: var(--bg); color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   h1 { font-size: 20px; margin: 4px 0 12px; }
   label { display: block; font-size: 13px; color: var(--hint); margin: 14px 0 6px; }
@@ -40,7 +43,11 @@
   .seg { display: flex; background: var(--secondary-bg); border-radius: 12px; padding: 3px; margin: 0 0 6px; }
   .seg button { margin: 0; flex: 1; width: auto; background: transparent; color: var(--text); border-radius: 10px; }
   #mode-switch button, #ld-type button { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 14px; }
-  .ehead > div:first-child { min-width: 0; overflow: hidden; }
+  .ehead > div:nth-child(2) { min-width: 0; overflow: hidden; }
+  .ehead .m { display: flex; align-items: center; gap: 6px; }
+  .ehead .m > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .acc small { flex-basis: 100%; }
   .seg button[aria-pressed="true"] { background: var(--button); color: var(--button-text); }
   .hint { font-size: 13px; color: var(--hint); margin: 8px 0 0; }
   h2 { font-size: 15px; margin: 22px 0 8px; }
@@ -84,7 +91,7 @@
   .stat b { font-size: 16px; font-variant-numeric: tabular-nums; }
   .periodbar { margin: 10px 0 0; }
   svg.donut { width: 168px; height: 168px; display: block; margin: 6px auto 4px; }
-  .lrow { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--secondary-bg); }
+  .lrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--secondary-bg); }
   .lrow i { width: 12px; height: 12px; border-radius: 3px; display: block; }
   .lrow .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lrow .p { color: var(--hint); min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -106,7 +113,7 @@
   :root[data-scheme="dark"] button.danger { color: #ff8a80; border-color: #ff8a80; }
   .dayhdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--hint); margin: 16px 0 4px; }
   .entry { border-bottom: 1px solid var(--secondary-bg); }
-  .ehead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; width: 100%; min-height: 56px; margin: 0; padding: 8px 0; background: transparent; color: var(--text); border: none; border-radius: 0; text-align: left; font-weight: 400; align-items: center; }
+  .ehead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; width: 100%; min-height: 56px; margin: 0; padding: 8px 0; background: transparent; color: var(--text); border: none; border-radius: 0; text-align: left; font-weight: 400; align-items: center; }
   .ehead .t { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ehead .m { font-size: 12px; color: var(--hint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ehead .a { font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
@@ -116,12 +123,53 @@
   .edetail p { margin: 4px 0; color: var(--hint); }
   .edetail .btns { display: flex; gap: 10px; margin-top: 8px; }
   .edetail .btns button { margin: 0; flex: 1; }
+  .bdg { --h: #4F46E5; --hd: #4338CA; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 30%; background: color-mix(in srgb, var(--h) 14%, transparent); color: var(--hd); }
+  .bdg svg { width: 56%; height: 56%; }
+  :root[data-scheme="dark"] .bdg { color: var(--h); background: color-mix(in srgb, var(--h) 22%, transparent); }
+  .bdg.solid { background: var(--h); color: #fff; }
+  .abdg { --h: #4F46E5; --hd: #4338CA; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--hd); color: #fff; font-weight: 800; overflow: hidden; vertical-align: middle; }
+  .abdg::before { content: attr(data-i); }
+  :root[data-scheme="dark"] .abdg { background: var(--h); color: #0F1220; }
+  .abdg.logo { background: #fff; border: 1px solid var(--line); }
+  .abdg.logo::before { content: none; }
+  .abdg img { width: 100%; height: 100%; object-fit: contain; padding: 2px; }
+  .abdg.icon::before { content: none; }
+  .abdg.icon svg { width: 62%; height: 62%; }
   .key { display: flex; gap: 14px; font-size: 12px; color: var(--hint); margin-top: 4px; align-items: center; }
   .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   details.plan > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; list-style: none; }
   details.plan > summary::-webkit-details-marker { display: none; }
   details.plan > summary::after { content: "+"; margin-left: auto; font-size: 20px; color: var(--hint); }
   details.plan[open] > summary::after { content: "\2212"; }
+  /* Design direction A, denser: white cards on a soft ground, fixed bottom navigation */
+  body { padding-bottom: 96px; }
+  input, select { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .card { background: var(--surface); border-radius: 16px; }
+  .track { background: var(--secondary-bg); }
+  h1 { font-size: 22px; font-weight: 800; }
+  h2 { font-weight: 800; }
+  .monthnav button { background: var(--surface); color: var(--text); border-radius: 14px; width: 44px; }
+  .monthlabel { font-weight: 800; }
+  .seg { background: var(--secondary-bg); border-radius: 14px; }
+  .seg button { font-weight: 700; }
+  .seg button[aria-pressed="true"] { box-shadow: 0 1px 2px rgba(20, 26, 46, 0.12); }
+  #mode-switch { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); border-radius: 0; box-shadow: 0 -2px 8px rgba(20, 26, 46, 0.06); }
+  #mode-switch button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; font-size: 11px; font-weight: 700; color: var(--hint); background: transparent; border-radius: 12px; box-shadow: none; }
+  #mode-switch button[aria-pressed="true"] { background: var(--psoft); color: var(--button); box-shadow: none; }
+  #mode-switch svg { width: 22px; height: 22px; flex: none; }
+  @media (min-width: 760px) { #mode-switch { left: 50%; right: auto; width: 100%; max-width: 980px; transform: translateX(-50%); } }
+  .calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .calhead { font-size: 11px; font-weight: 700; color: var(--hint); text-align: center; margin-top: 12px; }
+  .calcell { margin: 0; min-height: 46px; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: 0; border-radius: 10px; font-size: 12px; font-weight: 700; background: var(--surface); color: var(--text); width: 100%; }
+  .calcell small { font-size: 9px; font-weight: 600; color: var(--hint); line-height: 1.1; }
+  .calcell[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: -2px; }
+  .calcell.today span { text-decoration: underline; text-underline-offset: 3px; }
+  .calcell.l1 { background: #ECEBFD; } .calcell.l2 { background: #CFCDF8; } .calcell.l3 { background: #A6A2F0; } .calcell.l4 { background: #5B53E0; color: #fff; } .calcell.l4 small { color: #fff; }
+  .calcell.n1 { background: #DCF3EF; } .calcell.n2 { background: #A8E3DA; } .calcell.n3 { background: #5CC9BA; } .calcell.neg1 { background: #FDE5E6; } .calcell.neg2 { background: #F9B9BC; } .calcell.neg3 { background: #E5484D; color: #fff; } .calcell.neg3 small { color: #fff; }
+  :root[data-scheme="dark"] .calcell { color: var(--text); }
+  :root[data-scheme="dark"] .calcell.l1 { background: #2A2F5C; } :root[data-scheme="dark"] .calcell.l2 { background: #3D4290; } :root[data-scheme="dark"] .calcell.l3 { background: #5C62C9; color: #fff; } :root[data-scheme="dark"] .calcell.l4 { background: #8B85FF; color: #0F1220; }
+  .calkey { display: flex; gap: 6px; align-items: center; font-size: 11px; font-weight: 600; color: var(--hint); margin-top: 10px; }
+  .calkey i { width: 18px; height: 10px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
   #status { margin-top: 14px; font-size: 14px; text-align: center; min-height: 20px; }
   #status.error { color: #d32f2f; }
   #status.success { color: #2e7d32; }
@@ -131,10 +179,11 @@
   <h1 id="title">New Transaction</h1>
 
   <div class="seg" id="mode-switch" role="group" aria-label="View">
-    <button type="button" id="mode-txn" aria-pressed="true">Log</button>
-    <button type="button" id="mode-transfer" aria-pressed="false" hidden>Transfer</button>
-    <button type="button" id="mode-ledger" aria-pressed="false">Ledger</button>
-    <button type="button" id="mode-dash" aria-pressed="false">Dashboard</button>
+    <button type="button" id="mode-txn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8"/></svg><span>Log</span></button>
+    <button type="button" id="mode-transfer" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><span>Transfer</span></button>
+    <button type="button" id="mode-ledger" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg><span>Ledger</span></button>
+    <button type="button" id="mode-cal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M9 3v4M15 3v4"/></svg><span>Calendar</span></button>
+    <button type="button" id="mode-dash" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/></svg><span>Dashboard</span></button>
   </div>
 
   <div class="row" id="row-when">
@@ -215,6 +264,26 @@
     <div id="ld-msg" class="dmsg" role="status"></div>
     <div id="ld-list"></div>
     <button type="button" id="ld-more" class="ghost" hidden>Show more</button>
+  </div>
+
+  <div id="view-cal" hidden>
+    <div class="monthnav">
+      <button type="button" id="cal-prev" aria-label="Previous month">&lsaquo;</button>
+      <div id="cal-month" class="monthlabel" aria-live="polite"></div>
+      <button type="button" id="cal-next" aria-label="Next month">&rsaquo;</button>
+    </div>
+    <div class="seg periodbar" id="cal-metric" role="group" aria-label="Show">
+      <button type="button" data-metric="expense" aria-pressed="true">Spent</button>
+      <button type="button" data-metric="income" aria-pressed="false">Income</button>
+      <button type="button" data-metric="net" aria-pressed="false">Net</button>
+    </div>
+    <p class="hint" id="cal-summary"></p>
+    <div id="cal-msg" class="dmsg" role="status"></div>
+    <div class="calgrid" id="cal-head" aria-hidden="true"></div>
+    <div class="calgrid" id="cal-grid" style="margin-top:6px"></div>
+    <div class="calkey" id="cal-key"></div>
+    <h2 id="cal-day-title"></h2>
+    <div id="cal-day"></div>
   </div>
 
   <div id="view-dash" hidden>
@@ -418,22 +487,25 @@ function setMode(next) {
   const dash = next === "dash";
   el("form-txn").hidden = next !== "txn";
   el("form-transfer").hidden = next !== "transfer";
-  const ledger = next === "ledger";
+  const ledger = next === "ledger", cal = next === "cal";
   el("view-dash").hidden = !dash;
   el("view-ledger").hidden = !ledger;
-  el("row-when").hidden = dash || ledger;
-  el("save").hidden = dash || ledger;
-  el("status").hidden = dash || ledger;
+  el("view-cal").hidden = !cal;
+  el("row-when").hidden = dash || ledger || cal;
+  el("save").hidden = dash || ledger || cal;
+  el("status").hidden = dash || ledger || cal;
   el("mode-ledger").setAttribute("aria-pressed", String(ledger));
+  el("mode-cal").setAttribute("aria-pressed", String(cal));
   el("mode-txn").setAttribute("aria-pressed", String(next === "txn"));
   el("mode-transfer").setAttribute("aria-pressed", String(next === "transfer"));
   el("mode-dash").setAttribute("aria-pressed", String(dash));
-  el("title").textContent = next === "txn" ? "New Transaction" : next === "transfer" ? "New Transfer" : ledger ? "Ledger" : "Dashboard";
+  el("title").textContent = next === "txn" ? "New Transaction" : next === "transfer" ? "New Transfer" : ledger ? "Ledger" : cal ? "Calendar" : "Dashboard";
   el("save").textContent = next === "txn" ? "Save" : "Save transfer";
   if (editing && (next === "txn" || next === "transfer")) { el("title").textContent = next === "txn" ? "Edit entry" : "Edit transfer"; el("save").textContent = "Save changes"; }
   setStatus("");
   if (dash) loadDashboard();
   if (ledger) loadLedger(true);
+  if (cal) loadCalendar();
 }
 
 async function loadOptions() {
@@ -473,7 +545,7 @@ async function loadOptions() {
 
     el("mode-transfer").hidden = !transfersEnabled;
     populateLedgerAccounts();
-    setMode(startParam === "dashboard" ? "dash" : startParam === "ledger" ? "ledger" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
+    setMode(startParam === "dashboard" ? "dash" : startParam === "ledger" ? "ledger" : startParam === "calendar" ? "cal" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
   } catch (err) {
     setStatus("Could not load categories. Pull down to retry.", "error");
   }
@@ -486,6 +558,7 @@ el("mode-txn").addEventListener("click", () => setMode("txn"));
 el("mode-transfer").addEventListener("click", () => setMode("transfer"));
 el("mode-dash").addEventListener("click", () => setMode("dash"));
 el("mode-ledger").addEventListener("click", () => setMode("ledger"));
+el("mode-cal").addEventListener("click", () => setMode("cal"));
 
 async function post(url, payload) { return api("POST", url, payload); }
 async function api(method, url, payload) {
@@ -601,6 +674,65 @@ const rpc = (n) => {
 };
 const PALETTE = ["#3b82f6", "#f59e0b", "#22c55e", "#a855f7", "#ec4899", "#14b8a6"], OTHER_COLOR = "#94a3b8";
 function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+const NSV = "http://www.w3.org/2000/svg";
+const ICON_PATHS = { home: "M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z", food: "M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10", cart: "M3 4h2l2 11h11l2-8H7M9 20h.01M17 20h.01", car: "M5 16v-5l2-5h10l2 5v5M3 16h18M8 19v-3M16 19v-3", bus: "M5 4h14a1 1 0 0 1 1 1v11H4V5a1 1 0 0 1 1-1zM4 11h16M7 20v-4M17 20v-4", plane: "M2 12l20-8-8 20-3-9z", bolt: "M13 2L5 14h6l-1 8 8-12h-6z", wifi: "M3 9a14 14 0 0 1 18 0M6 12.5a10 10 0 0 1 12 0M9 16a5 5 0 0 1 6 0M12 19.5h.01", shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6", wallet: "M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l3-3h11M16 14h.01", trend: "M3 17l6-6 4 4 8-8M15 7h6v6", bank: "M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18", umbrella: "M3 12a9 9 0 0 1 18 0zM12 12v6a2 2 0 0 0 4 0", heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z", pulse: "M3 12h4l2-6 4 12 2-6h6", spark: "M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z", star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z", user: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21c0-4 4-6 8-6s8 2 8 6", scissors: "M6 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8.5 8l11.5 11M8.5 16L20 5", briefcase: "M4 7h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zM9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18", swap: "M7 7h13l-3-3M17 17H4l3 3", cloud: "M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1 0 9z", book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5", moon: "M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z", family: "M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM2 20c0-3.5 3-5 6-5s6 1.5 6 5M15 15c3-1 7 0 7 5", bag: "M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0", coin: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4", gift: "M4 10h16v4H4zM6 14v7h12v-7M12 10v11M12 10c-3 0-4-4-1.5-4S12 10 12 10zM12 10c3 0 4-4 1.5-4S12 10 12 10z", wrench: "M14.7 6.3a4 4 0 0 0 5 5L10 21a2.1 2.1 0 0 1-3-3z", ticket: "M4 8a2 2 0 0 0 0 4 2 2 0 0 1 0 4v2h16v-2a2 2 0 0 1 0-4 2 2 0 0 0 0-4V6H4z", globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" };
+const HUES = { indigo: ["#4F46E5", "#4338CA"], teal: ["#0D9488", "#0F766E"], amber: ["#D97706", "#B45309"], coral: ["#E5484D", "#C93A3F"], violet: ["#7C3AED", "#6D28D9"], sky: ["#0284C7", "#0369A1"], green: ["#4D7C0F", "#3F6212"], pink: ["#DB2777", "#BE185D"], slate: ["#64748B", "#475569"] };
+const HUE_ORDER = ["indigo", "teal", "amber", "coral", "violet", "sky", "green", "pink"];
+// name -> [icon, hue]. Categories, subcategories, asset classes, investment buckets and funds.
+const VISUALS = {
+  "active income": ["briefcase", "teal"], "capital": ["trend", "indigo"], "debt repayment": ["swap", "slate"], "other income": ["coin", "teal"], "yield income": ["trend", "green"],
+  "entertainment & lifestyle": ["spark", "violet"], "family & social": ["family", "pink"], "financial obligations": ["bank", "indigo"], "gadget & connectivity": ["phone", "sky"], "giving": ["heart", "coral"],
+  "health & wellness": ["pulse", "green"], "household": ["home", "teal"], "meals": ["food", "amber"], "mobility": ["car", "sky"], "others": ["star", "slate"], "personal care": ["user", "pink"], "self development": ["book", "indigo"],
+  "business income": ["briefcase", "teal"], "routine base pay": ["briefcase", "teal"], "side income": ["coin", "teal"], "variable pay": ["star", "amber"], "asset sale": ["swap", "indigo"], "cashback": ["coin", "amber"], "gift/hibah": ["gift", "pink"],
+  "asset rental": ["home", "teal"], "coupon": ["receipt", "green"], "crypto gains-on-sale": ["trend", "violet"], "dividend": ["coin", "green"], "entertainment": ["spark", "violet"], "hobbies & recreation": ["spark", "pink"], "memberships": ["ticket", "indigo"],
+  "family": ["family", "pink"], "social & gifts": ["gift", "pink"], "debt & financing": ["bank", "indigo"], "insurance": ["shield", "teal"], "investment costs": ["trend", "slate"], "taxes & fees": ["receipt", "coral"], "connectivity": ["wifi", "sky"],
+  "devices & equipment": ["phone", "sky"], "digital services": ["cloud", "violet"], "giving & social": ["heart", "coral"], "religious giving": ["moon", "teal"], "fitness & wellness": ["pulse", "green"], "medical & healthcare": ["pulse", "coral"],
+  "household consumption": ["cart", "teal"], "household goods": ["home", "amber"], "household services": ["wrench", "teal"], "housing": ["home", "indigo"], "maintenance & improvement": ["wrench", "amber"], "utilities & bills": ["bolt", "amber"],
+  "dining & meals": ["food", "amber"], "groceries": ["cart", "green"], "daily transportation": ["bus", "sky"], "travel": ["plane", "sky"], "vehicle": ["car", "indigo"], "major one-time events": ["star", "violet"], "personal goods": ["bag", "pink"],
+  "personal services": ["scissors", "pink"], "other deductions": ["receipt", "slate"], "learning & education": ["book", "indigo"], "professional development": ["briefcase", "indigo"],
+  "transfer": ["swap", "sky"], "cash": ["wallet", "amber"], "investment": ["trend", "indigo"], "property": ["home", "teal"], "retirement plan": ["umbrella", "violet"], "liability": ["bank", "coral"], "mortgage": ["bank", "coral"], "investments": ["trend", "indigo"], "vehicles": ["car", "sky"], "retirement plans": ["umbrella", "violet"],
+  "idx core": ["trend", "indigo"], "idx satellite": ["spark", "violet"], "global etf": ["globe", "teal"], "platform cash buffer": ["wallet", "amber"], "other (crypto)": ["coin", "slate"],
+  "idr emergency fund": ["shield", "teal"], "foreign emergency fund": ["globe", "amber"],
+};
+function hueFor(name) { let h = 0; for (const ch of String(name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return HUE_ORDER[h % HUE_ORDER.length]; }
+function visualFor(name) { const v = VISUALS[String(name || "").trim().toLowerCase()]; return v ? { icon: v[0], hue: v[1] } : { icon: "wallet", hue: hueFor(name) }; }
+function svgIcon(name) {
+  const svg = document.createElementNS(NSV, "svg"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none"); svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8"); svg.setAttribute("stroke-linecap", "round"); svg.setAttribute("stroke-linejoin", "round"); svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(NSV, "path"); path.setAttribute("d", ICON_PATHS[name] || ICON_PATHS.wallet); svg.appendChild(path); return svg;
+}
+// A rounded tinted badge with the category icon. Pass a colour to draw it solid (used to match chart colours).
+function catBadge(name, size, solidColor) {
+  const v = visualFor(name), b = mk("span", "bdg"), [mid, dark] = HUES[v.hue];
+  b.style.width = b.style.height = (size || 38) + "px"; b.style.setProperty("--h", solidColor || mid); b.style.setProperty("--hd", dark);
+  if (solidColor) b.classList.add("solid"); b.setAttribute("aria-hidden", "true"); b.appendChild(svgIcon(v.icon)); return b;
+}
+// Account badges: a logo if you added one to /logos, otherwise a coloured monogram, or an icon for cash-like accounts.
+const ACCOUNT_ICONS = { "cash": "wallet", "voucher": "ticket", "livia-duit-temporary": "user" };
+const LOGO_ALIASES = { "bank-dbs-digibank": "dbs", "dbs-usd-account": "dbs", "bank-bsi-mudharabah": "bsi" };
+const logoCache = new Map();
+const slugOf = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+function findLogo(name) {
+  const slug = slugOf(name);
+  if (logoCache.has(slug)) return logoCache.get(slug);
+  const cands = [slug, LOGO_ALIASES[slug]].filter(Boolean), urls = [];
+  for (const c of cands) for (const ext of ["svg", "png", "webp"]) urls.push("logos/" + c + "." + ext);
+  const p = new Promise((resolve) => {
+    let i = 0;
+    const next = () => { if (i >= urls.length) return resolve(null); const img = new Image(), u = urls[i++]; img.onload = () => resolve(u); img.onerror = next; img.src = u; };
+    next();
+  });
+  logoCache.set(slug, p); return p;
+}
+function acctBadge(name, size) {
+  const slug = slugOf(name), b = mk("span", "abdg"), sz = size || 18, base = String(name || "").replace(/^bank\s+/i, "");
+  b.style.width = b.style.height = sz + "px"; b.style.fontSize = Math.round(sz * 0.42) + "px"; b.setAttribute("aria-hidden", "true");
+  const hue = hueFor(name), [mid, dark] = HUES[hue]; b.style.setProperty("--h", mid); b.style.setProperty("--hd", dark);
+  if (ACCOUNT_ICONS[slug]) { b.classList.add("icon"); b.appendChild(svgIcon(ACCOUNT_ICONS[slug])); return b; }
+  b.dataset.i = base.slice(0, 2).replace(/^(.)(.*)$/, (m, a, c) => a.toUpperCase() + c.toLowerCase());
+  findLogo(name).then((url) => { if (!url) return; b.classList.add("logo"); const img = document.createElement("img"); img.src = url; img.alt = ""; b.replaceChildren(img); });
+  return b;
+}
 function devText(plan, actual) {
   const v = actual - plan;
   if (plan === 0 && actual === 0) return { t: "No plan, no spend", c: "under" };
@@ -677,7 +809,7 @@ function donutBlock(hostId, items, emptyText, ariaName) {
   const t2 = mkSvg("text", { x: 80, y: 98, "text-anchor": "middle", "font-size": 11, fill: "var(--hint)" }); t2.textContent = "total";
   svg.append(t1, t2); host.appendChild(svg);
   shown.forEach((it, i) => {
-    const row = mk("div", "lrow"), sw = mk("i"); sw.style.background = it.name === "Other" ? OTHER_COLOR : PALETTE[i]; sw.setAttribute("aria-hidden", "true");
+    const row = mk("div", "lrow"), sw = catBadge(it.name === "Other" ? "Others" : it.name, 26, it.name === "Other" ? OTHER_COLOR : PALETTE[i]);
     const pct = (it.amount / total) * 100;
     row.append(sw, mk("span", "n", it.name), mk("span", "p", pct < 1 ? "<1%" : Math.round(pct) + "%"), mk("span", "a", rpc(it.amount)));
     host.appendChild(row);
@@ -796,7 +928,8 @@ function renderIncomePlan(ib) {
   host.appendChild(mk("p", "hint", "Loan repayments received are not counted as income. Income is gross, before Pph21 and payslip deductions."));
 }
 function fundCard(title, value, target, funded, extra) {
-  const card = mk("div", "card"); card.append(mk("div", "k", title), mk("div", "v", value + " of " + target), mk("div", "s", Math.round(funded * 100) + "% funded" + (extra ? " · " + extra : "")));
+  const card = mk("div", "card"), kline = mk("div", "k"); kline.style.display = "flex"; kline.style.alignItems = "center"; kline.style.gap = "8px"; kline.append(catBadge(title, 26), document.createTextNode(title));
+  card.append(kline, mk("div", "v", value + " of " + target), mk("div", "s", Math.round(funded * 100) + "% funded" + (extra ? " · " + extra : "")));
   const tr = mk("div", "track"), fill = mk("div"); fill.style.width = Math.min(100, Math.max(0, funded * 100)) + "%"; tr.appendChild(fill);
   tr.setAttribute("role", "img"); tr.setAttribute("aria-label", title + " " + Math.round(funded * 100) + " percent funded"); card.appendChild(tr); return card;
 }
@@ -845,7 +978,7 @@ function renderAssets(a) {
   st.appendChild(sc);
   // Investment split
   const inv = el("as-inv"); inv.replaceChildren();
-  a.invested.forEach((b) => { const row = mk("div", "lrow"); row.style.gridTemplateColumns = "minmax(0,1fr) auto auto"; row.append(mk("span", "n", b.name), mk("span", "p", b.share < 0.01 && b.amount ? "<1%" : Math.round(b.share * 100) + "%"), mk("span", "a", rpc(b.amount))); inv.appendChild(row); });
+  a.invested.forEach((b) => { const row = mk("div", "lrow"); row.style.gridTemplateColumns = "auto minmax(0,1fr) auto auto"; row.append(catBadge(b.name, 28), mk("span", "n", b.name), mk("span", "p", b.share < 0.01 && b.amount ? "<1%" : Math.round(b.share * 100) + "%"), mk("span", "a", rpc(b.amount))); inv.appendChild(row); });
   const tot = mk("div", "lrow"); tot.style.gridTemplateColumns = "minmax(0,1fr) auto"; tot.append(mk("b", "n", "Invested money"), mk("b", "a", rpc(a.invested_total))); inv.appendChild(tot);
   a.others.forEach((b) => { const row = mk("div", "lrow"); row.style.gridTemplateColumns = "minmax(0,1fr) auto"; row.append(mk("span", "n", b.name + " (not counted above)"), mk("span", "a", rpc(b.amount))); inv.appendChild(row); });
 }
@@ -876,7 +1009,8 @@ function renderDashboard(d) {
   if (!d.categories.length) cats.appendChild(mk("p", "hint", "No plan or spending for this month."));
   for (const c of d.categories) {
     const det = mk("details", "cat"), sum = mk("summary");
-    const row = mk("div", "crow"); row.append(mk("b", "", c.name), mk("span", "", rp(c.actual) + " of " + rp(c.plan)));
+    const row = mk("div", "crow"), nameWrap = mk("b", ""); nameWrap.style.display = "inline-flex"; nameWrap.style.alignItems = "center"; nameWrap.style.gap = "8px";
+    nameWrap.append(catBadge(c.name, 26), document.createTextNode(c.name)); row.append(nameWrap, mk("span", "", rp(c.actual) + " of " + rp(c.plan)));
     const dv = devText(c.plan, c.actual);
     sum.append(row, bar(c.plan, c.actual), mk("div", "dev " + dv.c, dv.t)); det.appendChild(sum);
     for (const s of c.subs) {
@@ -904,7 +1038,7 @@ function renderDashboard(d) {
   const acc = el("dash-acc"); acc.replaceChildren();
   if (!d.accounts.length) acc.appendChild(mk("p", "hint", "No money moved in this month."));
   for (const a of d.accounts) {
-    const row = mk("div", "acc", a.name);
+    const row = mk("div", "acc"); row.append(acctBadge(a.name, 24), document.createTextNode(a.name));
     row.appendChild(mk("small", "", "In " + fmtNat(a.inflow, a.currency) + " · Out " + fmtNat(a.outflow, a.currency) + " · Net " + (a.net < 0 ? "-" : "") + fmtNat(a.net, a.currency)));
     acc.appendChild(row);
   }
@@ -946,7 +1080,7 @@ el("dash-prev").addEventListener("click", () => shiftMonth(-1));
 el("dash-next").addEventListener("click", () => shiftMonth(1));
 
 // ---------------- Ledger, edit and delete ----------------
-let editing = null, ldYear = new Date().getFullYear(), ldMonth = new Date().getMonth() + 1, ldType = "all", ldAccount = "", ldQ = "";
+let editFrom = "ledger", editing = null, ldYear = new Date().getFullYear(), ldMonth = new Date().getMonth() + 1, ldType = "all", ldAccount = "", ldQ = "";
 let ldEntries = [], ldHasMore = false, ldSeq = 0, ldNotice = "", ldOpen = null, ldTimer = null;
 document.documentElement.dataset.scheme = tg?.colorScheme || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
@@ -968,6 +1102,7 @@ function resetEntryForm() {
   if (el("category").options.length) { el("category").selectedIndex = 0; refreshSubcategoryOptions(); }
 }
 function startEdit(e) {
+  editFrom = mode === "cal" ? "cal" : "ledger";
   editing = { kind: e.kind === "transfer" ? "transfer" : "expense", id: e.id };
   el("mode-switch").hidden = true; el("cancel-edit").hidden = false; el("delete-entry").hidden = false;
   if (e.kind === "transfer") {
@@ -987,8 +1122,8 @@ function startEdit(e) {
   window.scrollTo({ top: 0 });
 }
 function endEdit() { editing = null; el("mode-switch").hidden = false; el("cancel-edit").hidden = true; el("delete-entry").hidden = true; refreshAccountSelect(); resetEntryForm(); }
-function finishEdit(msg) { endEdit(); ldNotice = msg; ldOpen = null; setMode("ledger"); }
-el("cancel-edit").addEventListener("click", () => { endEdit(); ldOpen = null; setMode("ledger"); });
+function finishEdit(msg) { endEdit(); ldNotice = msg; ldOpen = null; if (editFrom === "cal") calNotice = msg; setMode(editFrom); }
+el("cancel-edit").addEventListener("click", () => { endEdit(); ldOpen = null; setMode(editFrom); });
 async function deleteEntry(kind, id, label) {
   if (!(await askConfirm("Delete " + label + "? This cannot be undone."))) return false;
   try {
@@ -1010,10 +1145,13 @@ function entryNode(e) {
   const left = mk("div"), right = mk("div", "a");
   const title = e.kind === "transfer" ? "Transfer" : e.subcategory || e.category;
   const meta = e.kind === "transfer" ? e.from + " to " + e.to : e.category + " · " + e.account;
-  left.append(mk("div", "t", title), mk("div", "m", [meta, e.time, e.description].filter(Boolean).join(" · ")));
+  const mrow = mk("div", "m");
+  if (e.kind === "transfer") { mrow.append(acctBadge(e.from, 16), mk("span", "", [meta, e.time, e.description].filter(Boolean).join(" · "))); }
+  else { mrow.append(acctBadge(e.account, 16), mk("span", "", [meta, e.time, e.description].filter(Boolean).join(" · "))); }
+  left.append(mk("div", "t", title), mrow);
   right.textContent = e.kind === "transfer" ? fmtNat(e.amount, e.currency) : e.kind === "income" ? "+" + rp(e.amount) : rp(e.amount);
   if (e.kind === "income") right.classList.add("in");
-  head.append(left, right);
+  head.append(catBadge(e.kind === "transfer" ? "Transfer" : e.subcategory || e.category, 40), left, right);
   const detail = mk("div", "edetail"); detail.hidden = ldOpen !== e.key;
   head.setAttribute("aria-expanded", String(ldOpen === e.key));
   const line = (t) => { if (t) detail.appendChild(mk("p", "", t)); };
@@ -1084,6 +1222,76 @@ el("ld-type").querySelectorAll("button").forEach((b) => b.addEventListener("clic
 el("ld-account").addEventListener("change", () => { ldAccount = el("ld-account").value; ldOpen = null; loadLedger(true); });
 el("ld-q").addEventListener("input", () => { clearTimeout(ldTimer); ldTimer = setTimeout(() => { ldQ = el("ld-q").value.trim(); ldOpen = null; loadLedger(true); }, 300); });
 el("ld-more").addEventListener("click", () => loadLedger(false));
+
+// ---------------- Calendar ----------------
+let calNotice = "", calYear = new Date().getFullYear(), calMonth = new Date().getMonth() + 1, calMetric = "expense", calDay = null, calData = null, calSeq = 0, calDaySeq = 0;
+function calCompact(v) { const a = Math.abs(v); if (a >= 1e6) return (a / 1e6).toFixed(1).replace(".", ",") + " jt"; if (a >= 1e3) return Math.round(a / 1e3) + " rb"; return String(Math.round(a)); }
+function calValue(d) { return calMetric === "expense" ? d.expense : calMetric === "income" ? d.income : d.income - d.expense; }
+function calClass(v, max) {
+  if (!v) return "";
+  const r = Math.min(1, Math.abs(v) / (max || 1)), lvl = r <= 0.1 ? 1 : r <= 0.3 ? 2 : r <= 0.6 ? 3 : 4;
+  if (calMetric === "net") return v > 0 ? "n" + Math.min(lvl, 3) : "neg" + Math.min(lvl, 3);
+  return "l" + lvl;
+}
+function renderCalendar(d) {
+  calData = d;
+  const days = new Map(d.days.map((x) => [x.date, x])), max = Math.max(1, ...d.days.map((x) => Math.abs(calValue(x))));
+  const head = el("cal-head"); head.replaceChildren();
+  ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach((n) => head.appendChild(mk("div", "calhead", n)));
+  const grid = el("cal-grid"); grid.replaceChildren();
+  for (let i = 0; i < d.firstWeekday; i++) grid.appendChild(mk("div"));
+  for (let day = 1; day <= d.daysInMonth; day++) {
+    const iso = d.year + "-" + String(d.month).padStart(2, "0") + "-" + String(day).padStart(2, "0"), x = days.get(iso), v = x ? calValue(x) : 0;
+    const b = mk("button", "calcell " + calClass(v, max) + (iso === d.today ? " today" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(iso === calDay));
+    b.setAttribute("aria-label", dayLabel(iso) + ": " + (x ? (calMetric === "net" ? "net " : calMetric === "income" ? "income " : "spent ") + rpc(v) + (x.transfers ? ", " + x.transfers + " transfer" + (x.transfers > 1 ? "s" : "") : "") : "no entries"));
+    b.append(mk("span", "", String(day)), mk("small", "", v ? (v < 0 ? "-" : "") + calCompact(v) : x && x.transfers ? "swap" : ""));
+    b.addEventListener("click", () => selectCalDay(iso)); grid.appendChild(b);
+  }
+  const key = el("cal-key"); key.replaceChildren();
+  if (calMetric === "net") { key.append(document.createTextNode("Deficit")); ["#F9B9BC", "#FDE5E6", "#FFFFFF", "#DCF3EF", "#A8E3DA"].forEach((c) => { const i = mk("i"); i.style.background = c; key.appendChild(i); }); key.append(document.createTextNode("Surplus")); }
+  else { key.append(document.createTextNode("Less")); ["#FFFFFF", "#ECEBFD", "#CFCDF8", "#A6A2F0", "#5B53E0"].forEach((c) => { const i = mk("i"); i.style.background = c; key.appendChild(i); }); key.append(document.createTextNode("More")); }
+  el("cal-summary").textContent = d.totals.entries ? d.totals.entries + (d.totals.entries === 1 ? " entry" : " entries") + " · Income " + rpc(d.totals.income) + " · Spent " + rpc(d.totals.expense) : "Nothing logged this month yet.";
+  el("cal-month").textContent = MONTHS[d.month - 1] + " " + d.year;
+}
+async function loadCalendar() {
+  const seq = ++calSeq;
+  el("cal-month").textContent = MONTHS[calMonth - 1] + " " + calYear;
+  el("cal-next").disabled = calYear === new Date().getFullYear() && calMonth >= new Date().getMonth() + 1;
+  if (!el("cal-msg").textContent) el("cal-msg").textContent = "Loading…";
+  try {
+    const res = await fetch("/api/calendar?year=" + calYear + "&month=" + calMonth, { headers: { "X-Telegram-Init-Data": initData } });
+    if (!res.ok) throw new Error("status " + res.status);
+    const d = await res.json(); if (seq !== calSeq) return;
+    el("cal-msg").textContent = calNotice; calNotice = ""; renderCalendar(d);
+    if (calDay && calDay.slice(0, 7) === d.year + "-" + String(d.month).padStart(2, "0")) selectCalDay(calDay, true); else { calDay = null; el("cal-day-title").textContent = ""; el("cal-day").replaceChildren(); }
+  } catch (err) {
+    if (seq !== calSeq) return;
+    const m = el("cal-msg"); m.replaceChildren(document.createTextNode("Could not load the calendar. "));
+    const b = mk("button", "ghost", "Try again"); b.type = "button"; b.addEventListener("click", () => { m.textContent = ""; loadCalendar(); }); m.appendChild(b);
+  }
+}
+async function selectCalDay(iso, keep) {
+  calDay = iso; const seq = ++calDaySeq;
+  el("cal-grid").querySelectorAll(".calcell").forEach((c, i) => {});
+  if (calData) renderCalendar(calData);
+  el("cal-day-title").textContent = dayLabel(iso) + " " + iso.slice(0, 4);
+  const box = el("cal-day"); if (!keep) box.replaceChildren(mk("p", "hint", "Loading…"));
+  try {
+    const res = await fetch("/api/ledger?year=" + calYear + "&month=" + calMonth + "&date=" + iso + "&limit=100", { headers: { "X-Telegram-Init-Data": initData } });
+    if (!res.ok) throw new Error("status " + res.status);
+    const d = await res.json(); if (seq !== calDaySeq) return;
+    box.replaceChildren();
+    if (!d.entries.length) { box.appendChild(mk("p", "hint", "No entries on this day.")); return; }
+    const wrap = mk("div", "card"); wrap.style.padding = "2px 12px";
+    d.entries.forEach((e) => wrap.appendChild(entryNode(e))); box.appendChild(wrap);
+  } catch (err) { if (seq === calDaySeq) box.replaceChildren(mk("p", "hint", "Could not load this day.")); }
+}
+function calShift(delta) { let m = calMonth + delta, y = calYear; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } calMonth = m; calYear = y; calDay = null; loadCalendar(); }
+el("cal-prev").addEventListener("click", () => calShift(-1));
+el("cal-next").addEventListener("click", () => calShift(1));
+el("cal-metric").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+  calMetric = b.dataset.metric; el("cal-metric").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); if (calData) renderCalendar(calData);
+}));
 
 loadOptions();
 </script>

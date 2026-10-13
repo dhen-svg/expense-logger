@@ -13,7 +13,7 @@ async function fetchAll(env, path) {
 }
 const n = (v) => Number(v) || 0;
 
-// GET /api/ledger?year=2026&month=10&type=all|expense|income|transfer&account_id=&q=&offset=0&limit=100
+// GET /api/ledger?year=2026&month=10&type=all|expense|income|transfer&account_id=&q=&date=2026-10-26&offset=0&limit=100
 // Every entry of the month, newest first, with expenses, income and transfers in one list.
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -28,6 +28,7 @@ export async function onRequestGet(context) {
   const type = ["expense", "income", "transfer"].includes(url.searchParams.get("type")) ? url.searchParams.get("type") : "all";
   const accountId = Number(url.searchParams.get("account_id")) || null;
   const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+  const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("date") || "") ? url.searchParams.get("date") : null;
   const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit")) || 100));
   const [start, end] = monthRange(year, month);
@@ -70,6 +71,7 @@ export async function onRequestGet(context) {
 
   const matches = (e) => {
     if (type !== "all" && e.kind !== type) return false;
+    if (dateFilter && e.date !== dateFilter) return false;
     if (accountId && !(e.kind === "transfer" ? e.from_account_id === accountId || e.to_account_id === accountId : e.account_id === accountId)) return false;
     if (q) {
       const hay = [e.description, e.category, e.subcategory, e.account, e.from, e.to, e.txn_no, ...(e.tags || [])].filter(Boolean).join(" ").toLowerCase();
