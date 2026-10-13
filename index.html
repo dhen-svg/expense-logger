@@ -135,6 +135,12 @@
   .abdg img { width: 100%; height: 100%; object-fit: contain; padding: 2px; }
   .abdg.icon::before { content: none; }
   .abdg.icon svg { width: 62%; height: 62%; }
+  #recent-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+  #recent-chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; width: auto; margin: 0; min-height: 44px; padding: 6px 12px 6px 6px; display: inline-flex; align-items: center; gap: 8px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 22px; font-size: 13px; font-weight: 700; }
+  .lrow .d { font-size: 12px; font-weight: 700; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  .lrow .d.up { color: var(--spent); } .lrow .d.down { color: var(--income); } .lrow .d.flat { color: var(--hint); }
+  .strip { display: block; width: 100%; height: 44px; margin-top: 10px; }
   .key { display: flex; gap: 14px; font-size: 12px; color: var(--hint); margin-top: 4px; align-items: center; }
   .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   details.plan > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; list-style: none; }
@@ -198,6 +204,10 @@
   </div>
 
   <div id="form-txn">
+    <div id="recent-wrap" hidden>
+      <label id="recent-label">Recent</label>
+      <div id="recent-chips" role="group" aria-labelledby="recent-label"></div>
+    </div>
     <label for="category">Category</label>
     <select id="category"></select>
 
@@ -205,7 +215,7 @@
     <select id="subcategory"></select>
 
     <label for="amount">Amount (IDR)</label>
-    <input type="number" id="amount" min="0" step="1" placeholder="0" />
+    <input type="text" inputmode="numeric" id="amount" placeholder="0" autocomplete="off" />
 
     <label for="account">Payment Account</label>
     <select id="account"></select>
@@ -299,6 +309,7 @@
         <h2 style="margin-top:12px">Right now</h2>
         <div class="cards" id="dash-now"></div>
         <p class="hint" id="dash-now-note"></p>
+        <div id="cf-hero"></div>
         <div id="slot-cash">
           <div id="dash-controls">
             <h2>Explore</h2>
@@ -544,6 +555,9 @@ async function loadOptions() {
     el("time").value = nowHHMM();
 
     el("mode-transfer").hidden = !transfersEnabled;
+    recentPairs = data.recent || [];
+    if (data.last_account_id && [...el("account").options].some((o) => o.value === String(data.last_account_id))) el("account").value = String(data.last_account_id);
+    renderRecent();
     populateLedgerAccounts();
     setMode(startParam === "dashboard" ? "dash" : startParam === "ledger" ? "ledger" : startParam === "calendar" ? "cal" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
   } catch (err) {
@@ -572,6 +586,9 @@ async function api(method, url, payload) {
   return data;
 }
 
+const moneyDigits = (v) => String(v || "").replace(/\D/g, "");
+const moneyText = (v) => { const d = moneyDigits(v).replace(/^0+(?=\d)/, ""); return d ? Number(d).toLocaleString("id-ID") : ""; };
+function bindMoney(input) { input.addEventListener("input", () => { const t = moneyText(input.value); if (input.value !== t) input.value = t; }); }
 async function saveTransfer() {
   const from = accById(el("from_account").value);
   const to = accById(el("to_account").value);
@@ -626,7 +643,7 @@ el("save").addEventListener("click", async () => {
     subcategory_id: el("subcategory").value,
     account_id: el("account").value,
     used_by_ids: getUsedByIds(),
-    amount: el("amount").value,
+    amount: moneyDigits(el("amount").value),
     description: el("description").value,
     tags: tagList,
   };
@@ -793,8 +810,8 @@ function donutBlock(hostId, items, emptyText, ariaName) {
   const host = el(hostId); host.replaceChildren();
   const total = items.reduce((sum, i) => sum + i.amount, 0);
   if (!total) { host.appendChild(mk("p", "hint", emptyText)); return; }
-  const shown = items.slice(0, 6), rest = items.slice(6).reduce((sum, i) => sum + i.amount, 0);
-  if (rest > 0) shown.push({ name: "Other", amount: rest });
+  const shown = items.slice(0, 6).map((i) => ({ ...i })), restItems = items.slice(6), rest = restItems.reduce((sum, i) => sum + i.amount, 0);
+  if (rest > 0) shown.push({ name: "Other", amount: rest, ...(items.every((i) => i.prev !== undefined) ? { prev: restItems.reduce((sum, i) => sum + i.prev, 0) } : {}) });
   const NS = "http://www.w3.org/2000/svg", R = 56, C = 2 * Math.PI * R;
   const mkSvg = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
   const svg = mkSvg("svg", { viewBox: "0 0 160 160", class: "donut", role: "img", "aria-label": ariaName + ": " + shown.map((i) => i.name + " " + Math.round((i.amount / total) * 100) + "%").join(", ") });
@@ -812,6 +829,12 @@ function donutBlock(hostId, items, emptyText, ariaName) {
     const row = mk("div", "lrow"), sw = catBadge(it.name === "Other" ? "Others" : it.name, 26, it.name === "Other" ? OTHER_COLOR : PALETTE[i]);
     const pct = (it.amount / total) * 100;
     row.append(sw, mk("span", "n", it.name), mk("span", "p", pct < 1 ? "<1%" : Math.round(pct) + "%"), mk("span", "a", rpc(it.amount)));
+    if (it.prev !== undefined) {
+      const chg = it.prev === 0 ? (it.amount > 0 ? "new" : "") : Math.round(((it.amount - it.prev) / it.prev) * 100);
+      const txt = chg === "new" || chg === "" ? chg : (chg > 0 ? "+" : "") + chg + "%";
+      const d = mk("span", "d " + (chg === "new" || chg > 0 ? "up" : chg < 0 ? "down" : "flat"), txt);
+      d.title = "Compared with last month"; row.style.gridTemplateColumns = "auto minmax(0, 1fr) auto auto auto"; row.appendChild(d);
+    }
     host.appendChild(row);
   });
 }
@@ -993,7 +1016,38 @@ function setDashTab(t) {
   ctl.hidden = t === "assets";
   window.scrollTo({ top: 0 });
 }
+function renderHero(d) {
+  const host = el("cf-hero"); host.replaceChildren();
+  const t = d.trend && d.trend[d.month - 1];
+  if (!t) return;
+  const kept = t.income - t.expense, rate = t.income > 0 ? Math.round((kept / t.income) * 100) : null;
+  const prev = d.month > 1 ? d.trend[d.month - 2] : null, prevRate = prev && prev.income > 0 ? Math.round(((prev.income - prev.expense) / prev.income) * 100) : null;
+  const card = mk("div", "card"); card.style.marginTop = "12px";
+  card.append(mk("div", "k", "Kept in " + MONTHS[d.month - 1] + " " + d.year), mk("div", "v", rp(kept)));
+  card.querySelector(".v").style.fontSize = "30px";
+  let line = rate === null ? "No income logged yet" : rate + "% of income";
+  if (rate !== null && prevRate !== null) { const diff = rate - prevRate; line += diff === 0 ? " · same as " + MONTHS[d.month - 2] : " · " + (diff > 0 ? "up " : "down ") + Math.abs(diff) + " points on " + MONTHS[d.month - 2]; }
+  card.appendChild(mk("div", "s", line));
+  const daily = d.daily || [], max = Math.max(...daily, 1);
+  const todayY = d.now ? Number(d.now.date.slice(0, 4)) : 0, todayM = d.now ? Number(d.now.date.slice(5, 7)) : 0, todayD = d.now ? Number(d.now.date.slice(8, 10)) : 0;
+  const isNow = todayY === d.year && todayM === d.month, elapsed = isNow ? todayD : daily.length;
+  if (daily.length) {
+    const W = 310, step = W / daily.length, bw = Math.max(3, step - 4);
+    const svg = document.createElementNS(NSV, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " 40"); svg.setAttribute("class", "strip"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Daily spending in " + MONTHS[d.month - 1] + ": highest day " + rpc(Math.max(...daily)) + ", " + daily.filter((v) => v > 0).length + " days with spending");
+    daily.forEach((v, i) => {
+      const h = v > 0 ? Math.max(3, (v / max) * 38) : 1.5, r = document.createElementNS(NSV, "rect");
+      r.setAttribute("x", i * step + 2); r.setAttribute("y", 40 - h); r.setAttribute("width", bw); r.setAttribute("height", h); r.setAttribute("rx", 2);
+      r.setAttribute("fill", "var(--button)"); r.setAttribute("opacity", isNow && i + 1 === todayD ? "1" : v > 0 ? "0.4" : "0.15"); svg.appendChild(r);
+    });
+    card.appendChild(svg);
+  }
+  const avg = elapsed > 0 ? t.expense / elapsed : 0;
+  card.appendChild(mk("div", "s", "Spent " + rpc(t.expense) + " · came in " + rpc(t.income) + (elapsed > 0 ? " · average " + rpc(avg) + " a day over " + elapsed + " days" : "")));
+  host.appendChild(card);
+}
 function renderDashboard(d) {
+  renderHero(d);
   renderNow(d.now); renderComposition(d.composition); renderTrend(d.trend, d.month); renderIncomePlan(d.income_budget); renderAssets(d.assets);
   el("dash-month").textContent = MONTHS[d.month - 1] + " " + d.year;
   const t = d.totals, cards = el("dash-cards"); cards.replaceChildren();
@@ -1080,10 +1134,23 @@ el("dash-prev").addEventListener("click", () => shiftMonth(-1));
 el("dash-next").addEventListener("click", () => shiftMonth(1));
 
 // ---------------- Ledger, edit and delete ----------------
+let recentPairs = [];
 let editFrom = "ledger", editing = null, ldYear = new Date().getFullYear(), ldMonth = new Date().getMonth() + 1, ldType = "all", ldAccount = "", ldQ = "";
 let ldEntries = [], ldHasMore = false, ldSeq = 0, ldNotice = "", ldOpen = null, ldTimer = null;
 document.documentElement.dataset.scheme = tg?.colorScheme || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 
+function renderRecent() {
+  const host = el("recent-chips"); host.replaceChildren();
+  const pairs = recentPairs.map((r) => ({ r, sub: subcategories.find((x) => x.id === r.subcategory_id) })).filter((x) => x.sub);
+  el("recent-wrap").hidden = !pairs.length || !!editing;
+  for (const { r, sub } of pairs) {
+    const b = mk("button", "chip"); b.type = "button";
+    b.append(catBadge(sub.name, 32), document.createTextNode(sub.name));
+    b.addEventListener("click", () => { el("category").value = String(r.category_id); refreshSubcategoryOptions(); el("subcategory").value = String(r.subcategory_id); el("amount").focus(); });
+    host.appendChild(b);
+  }
+}
+bindMoney(el("amount"));
 function populateLedgerAccounts() {
   const sel = el("ld-account"); sel.innerHTML = "";
   const all = document.createElement("option"); all.value = ""; all.textContent = "All accounts"; sel.appendChild(all);
@@ -1104,7 +1171,7 @@ function resetEntryForm() {
 function startEdit(e) {
   editFrom = mode === "cal" ? "cal" : "ledger";
   editing = { kind: e.kind === "transfer" ? "transfer" : "expense", id: e.id };
-  el("mode-switch").hidden = true; el("cancel-edit").hidden = false; el("delete-entry").hidden = false;
+  el("mode-switch").hidden = true; el("cancel-edit").hidden = false; el("delete-entry").hidden = false; el("recent-wrap").hidden = true;
   if (e.kind === "transfer") {
     setMode("transfer");
     el("date").value = e.date; el("time").value = e.time || "12:00";
@@ -1115,13 +1182,13 @@ function startEdit(e) {
     refreshAccountSelect(); ensureOption(el("account"), e.account_id, e.account);
     el("date").value = e.date; el("time").value = e.time || "12:00";
     el("category").value = e.category_id; refreshSubcategoryOptions(); el("subcategory").value = e.subcategory_id;
-    el("amount").value = e.amount; el("account").value = e.account_id;
+    el("amount").value = moneyText(String(Math.round(e.amount))); el("account").value = e.account_id;
     el("used_by").querySelectorAll("input[type=checkbox]").forEach((cb) => (cb.checked = (e.used_by_ids || []).includes(Number(cb.value))));
     el("tags").value = (e.tags || []).join(", "); el("description").value = e.description || "";
   }
   window.scrollTo({ top: 0 });
 }
-function endEdit() { editing = null; el("mode-switch").hidden = false; el("cancel-edit").hidden = true; el("delete-entry").hidden = true; refreshAccountSelect(); resetEntryForm(); }
+function endEdit() { editing = null; renderRecent(); el("mode-switch").hidden = false; el("cancel-edit").hidden = true; el("delete-entry").hidden = true; refreshAccountSelect(); resetEntryForm(); }
 function finishEdit(msg) { endEdit(); ldNotice = msg; ldOpen = null; if (editFrom === "cal") calNotice = msg; setMode(editFrom); }
 el("cancel-edit").addEventListener("click", () => { endEdit(); ldOpen = null; setMode(editFrom); });
 async function deleteEntry(kind, id, label) {

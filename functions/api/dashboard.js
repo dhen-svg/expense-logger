@@ -145,13 +145,29 @@ export async function onRequestGet(context) {
     const target = k === "income" ? compInc : compExp;
     target.set(r.category_id, (target.get(r.category_id) || 0) + n(r.amount));
   }
-  const toList = (m) => [...m.entries()].map(([id, amount]) => ({ name: catById.get(id)?.name || "Other", amount })).sort((a, b) => b.amount - a.amount);
+  // Last month's spending per category, to show the change. Only for the Month view, and not for January (the ledger loaded is one year).
+  let prevExp = null;
+  if (period === "month" && month > 1) {
+    prevExp = new Map();
+    for (const r of ledger) {
+      if (monthOf(r.expense_date) !== month - 1 || kindOf(r) !== "expense") continue;
+      prevExp.set(r.category_id, (prevExp.get(r.category_id) || 0) + n(r.amount));
+    }
+  }
+  const toList = (m, prev) => [...m.entries()].map(([id, amount]) => ({ name: catById.get(id)?.name || "Other", amount, ...(prev ? { prev: prev.get(id) || 0 } : {}) })).sort((a, b) => b.amount - a.amount);
   const composition = {
     period,
     label: period === "month" ? `${year}-${pad(month)}` : `${year}-01 to ${year}-${pad(month)}`,
-    expense: toList(compExp),
+    expense: toList(compExp, prevExp),
     income: toList(compInc),
   };
+  // Spending per day of the chosen month, for the bar strip.
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const daily = Array(daysInMonth).fill(0);
+  for (const r of ledger) {
+    if (monthOf(r.expense_date) !== month || kindOf(r) !== "expense") continue;
+    daily[Number(String(r.expense_date).slice(8, 10)) - 1] += n(r.amount);
+  }
 
   // ---- Trend: income and expense per month of the chosen year
   const trend = Array.from({ length: 12 }, (_, i) => ({ month: i + 1, income: 0, expense: 0 }));
@@ -249,7 +265,7 @@ export async function onRequestGet(context) {
     year, month, period,
     now: nowBlock,
     assets: snaps === null ? null : buildAssets(snaps, env, todayStr),
-    composition, trend,
+    composition, trend, daily,
     totals: { expense_plan: expensePlan, expense_actual: expenseActual, expense_variance: expenseActual - expensePlan, income_actual: incomeActual, net_actual: incomeActual - expenseActual },
     categories, top_variances: topVariances, income_budget: incomeBudget, ytd, accounts: accountsOut,
     meta: { entries_in_month: entriesInMonth, first_entry_date: firstActual, transfers_available: transfers !== null },

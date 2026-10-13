@@ -35,6 +35,26 @@ export async function onRequestGet(context) {
     tagRes.json(),
   ]);
 
+  // Recent categories and the last account used, from your latest entries. Never fatal.
+  const recent = [];
+  let lastAccountId = null;
+  try {
+    const recRes = await supabaseRequest(env, "expense_ledger?select=id,category_id,subcategory_id,account_id,tags&order=id.desc&limit=80");
+    if (recRes.ok) {
+      const rows = (await recRes.json()).sort((a, b) => b.id - a.id);
+      const typeOf = new Map(categories.map((c) => [c.id, c.type]));
+      const formAccounts = new Set(accounts.filter((a) => a.show_in_expense_form !== false).map((a) => a.id));
+      const seen = new Set();
+      for (const r of rows) {
+        if (typeOf.get(r.category_id) !== "expense" || (r.tags || []).includes("transfer-fee")) continue;
+        if (lastAccountId === null && formAccounts.has(r.account_id)) lastAccountId = r.account_id;
+        const key = `${r.category_id}|${r.subcategory_id}`;
+        if (seen.has(key) || recent.length >= 6) continue;
+        seen.add(key); recent.push({ category_id: r.category_id, subcategory_id: r.subcategory_id });
+      }
+    }
+  } catch { /* the form works without recents */ }
+
   return json({
     categories,
     subcategories,
@@ -42,5 +62,7 @@ export async function onRequestGet(context) {
     transfers_enabled: migrated,
     spenders,
     tags: tagRows.map((t) => t.name),
+    recent,
+    last_account_id: lastAccountId,
   });
 }
