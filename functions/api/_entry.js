@@ -56,3 +56,12 @@ export async function validateTransferBody(env, body) {
   if (!Number.isFinite(inAmt) || inAmt <= 0) return bad(`amount_in is required because ${from.name} and ${to.name} use different currencies`);
   return { ok: true, v: { transfer_date, time, fromId, toId, out, inAmt, fee, desc, from, to, sameCurrency } };
 }
+
+// Keeps a copy of an entry before it is deleted, so it can be restored for 30 days. Never blocks the delete.
+export async function snapshotDeleted(env, kind, snapshot, userId) {
+  try {
+    const original = kind === "transfer" ? snapshot.transfer?.id : snapshot.id;
+    const r = await supabaseRequest(env, "deleted_entries", { method: "POST", body: JSON.stringify({ kind, original_id: original, snapshot, deleted_by: userId ?? null }) });
+    return r.ok;
+  } catch { return false; }
+}

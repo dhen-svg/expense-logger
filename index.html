@@ -42,7 +42,7 @@
   button:disabled { opacity: 0.5; }
   .seg { display: flex; background: var(--secondary-bg); border-radius: 12px; padding: 3px; margin: 0 0 6px; }
   .seg button { margin: 0; flex: 1; width: auto; background: transparent; color: var(--text); border-radius: 10px; }
-  #mode-switch button, #ld-type button { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 14px; }
+  #mode-switch button, #ld-type button, #dash-tabs button { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 14px; }
   .ehead > div:nth-child(2) { min-width: 0; overflow: hidden; }
   .ehead .m { display: flex; align-items: center; gap: 6px; }
   .ehead .m > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -141,6 +141,17 @@
   .lrow .d { font-size: 12px; font-weight: 700; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
   .lrow .d.up { color: var(--spent); } .lrow .d.down { color: var(--income); } .lrow .d.flat { color: var(--hint); }
   .strip { display: block; width: 100%; height: 44px; margin-top: 10px; }
+  .chk { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .chk .t { font-size: 14px; font-weight: 700; } .chk .m { font-size: 12px; color: var(--hint); margin-top: 2px; }
+  .chk .fix { font-size: 12px; color: var(--spent); margin-top: 2px; }
+  .st { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #fff; margin-top: 1px; }
+  .st svg { width: 14px; height: 14px; } .st.pass { background: var(--income); } .st.warn { background: #B45309; } .st.fail { background: #C93A3F; } .st.skip, .st.info { background: #64748B; }
+  .tick { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .tick input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--button); }
+  .rrow { padding: 10px 0; border-bottom: 1px solid var(--line); } .rrow .top { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; } .rrow .top span:last-child { margin-left: auto; font-size: 12px; }
+  .rrow .m { font-size: 12px; color: var(--hint); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .res-pass { color: var(--income); } .res-fail { color: #C93A3F; } .res-info, .res-warn { color: var(--hint); }
+  .cl-preview { margin-top: 8px; padding: 12px; border-radius: 12px; background: var(--surface); font-size: 13px; white-space: pre-wrap; border: 1px solid var(--line); }
   .key { display: flex; gap: 14px; font-size: 12px; color: var(--hint); margin-top: 4px; align-items: center; }
   .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   details.plan > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; list-style: none; }
@@ -301,6 +312,7 @@
       <button type="button" id="dt-cash" aria-pressed="true">Cashflow</button>
       <button type="button" id="dt-budget" aria-pressed="false">Budget</button>
       <button type="button" id="dt-assets" aria-pressed="false">Assets</button>
+      <button type="button" id="dt-close" aria-pressed="false">Close</button>
     </div>
     <div id="dash-msg" class="dmsg" role="status"></div>
     <div id="dash-body" hidden>
@@ -351,6 +363,27 @@
         <h2>Year to date, whole year</h2>
         <div id="dash-ytd"></div>
         <p class="hint">The plan is built on assumptions. Deviations are normal and show what to learn, not what to fix.</p>
+      </section>
+
+      <section id="dp-close" hidden>
+        <div id="slot-close"></div>
+        <div id="cl-msg" class="hint"></div>
+        <div id="cl-body" hidden>
+          <div class="card" id="cl-status"></div>
+          <h2>Checks the app ran</h2>
+          <div id="cl-checks"></div>
+          <h2>Accounts against your snapshot</h2>
+          <div id="cl-recon"></div>
+          <h2>Your checklist</h2>
+          <div id="cl-manual"></div>
+          <label for="cl-notes">Notes, for example why the plan was missed</label>
+          <textarea id="cl-notes" rows="3" maxlength="2000"></textarea>
+          <div id="cl-actions"></div>
+          <h2>Reports</h2>
+          <div id="cl-reports"></div>
+          <div id="cl-report-msg" class="hint" role="status"></div>
+          <div id="cl-preview" class="cl-preview" hidden></div>
+        </div>
       </section>
 
       <section id="dp-assets" hidden>
@@ -559,7 +592,8 @@ async function loadOptions() {
     if (data.last_account_id && [...el("account").options].some((o) => o.value === String(data.last_account_id))) el("account").value = String(data.last_account_id);
     renderRecent();
     populateLedgerAccounts();
-    setMode(startParam === "dashboard" ? "dash" : startParam === "ledger" ? "ledger" : startParam === "calendar" ? "cal" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
+    setMode(startParam === "dashboard" ? "dash" : startParam === "ledger" ? "ledger" : startParam === "calendar" ? "cal" : startParam === "close" ? "dash" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
+    if (startParam === "close") setDashTab("close");
   } catch (err) {
     setStatus("Could not load categories. Pull down to retry.", "error");
   }
@@ -965,7 +999,12 @@ function renderAssets(a) {
   // Net worth
   const netBox = el("as-net"); netBox.replaceChildren();
   const c = mk("div", "card"); c.append(mk("div", "k", "Net worth · " + fmtDate(a.latest_date)), mk("div", "v", rp(a.net_worth)));
-  c.appendChild(mk("div", "s", a.previous_net_worth === null ? "First snapshot, so no change to compare yet" : (a.net_worth >= a.previous_net_worth ? "Up " : "Down ") + rp(Math.abs(a.net_worth - a.previous_net_worth)) + " since " + fmtDate(a.previous_date)));
+  const cp = a.compare || {};
+  const drift = (was, label) => { const df = a.net_worth - was; return (df >= 0 ? "Up " : "Down ") + rp(Math.abs(df)) + (was ? " (" + (df >= 0 ? "+" : "-") + (Math.abs(df / was) * 100).toFixed(1).replace(".", ",") + "%)" : "") + " " + label; };
+  if (cp.month) c.appendChild(mk("div", "s", drift(cp.month.net_worth, "on last month (" + fmtDate(cp.month.date) + ")")));
+  else c.appendChild(mk("div", "s", a.previous_net_worth === null ? "First snapshot, so no change to compare yet" : (a.net_worth >= a.previous_net_worth ? "Up " : "Down ") + rp(Math.abs(a.net_worth - a.previous_net_worth)) + " since " + fmtDate(a.previous_date)));
+  if (cp.year) c.appendChild(mk("div", "s", drift(cp.year.net_worth, "since the end of " + (Number(a.latest_date.slice(0, 4)) - 1) + " (" + fmtDate(cp.year.date) + ")")));
+  else if (a.compare) c.appendChild(mk("div", "s", "No snapshot of 31 Dec " + (Number(a.latest_date.slice(0, 4)) - 1) + " yet. Import one to see the year's drift."));
   netBox.appendChild(c);
   el("as-age").textContent = a.age_days > 40 ? "This snapshot is " + a.age_days + " days old. Import a newer month-end snapshot." : "";
   // Over time
@@ -1005,15 +1044,99 @@ function renderAssets(a) {
   const tot = mk("div", "lrow"); tot.style.gridTemplateColumns = "minmax(0,1fr) auto"; tot.append(mk("b", "n", "Invested money"), mk("b", "a", rpc(a.invested_total))); inv.appendChild(tot);
   a.others.forEach((b) => { const row = mk("div", "lrow"); row.style.gridTemplateColumns = "minmax(0,1fr) auto"; row.append(mk("span", "n", b.name + " (not counted above)"), mk("span", "a", rpc(b.amount))); inv.appendChild(row); });
 }
+Object.assign(ICON_PATHS, { check: "M5 13l4 4L19 7", alert: "M12 8v5M12 17h.01M10.3 4l-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0z", cross: "M6 6l12 12M18 6L6 18", dash: "M6 12h12" });
+let closeData = null, closeSeq = 0;
+const plainText = (html) => { const t = document.createElement("div"); t.innerHTML = String(html).replace(/\n/g, "<br>"); return t.innerText.replace(/\n{3,}/g, "\n\n"); };
+function stateBadge(state) { const b = mk("span", "st " + state); b.setAttribute("aria-hidden", "true"); b.appendChild(svgIcon(state === "pass" ? "check" : state === "fail" ? "cross" : state === "warn" ? "alert" : "dash")); return b; }
+const stateWord = { pass: "Passed", fail: "Failed", warn: "Note", skip: "Skipped", info: "Information" };
+async function closeCall(method, url, body) {
+  const res = await fetch(url, { method, headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": initData }, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.error || "request failed"); e.data = data; throw e; }
+  return data;
+}
+async function loadClose() {
+  const seq = ++closeSeq;
+  el("cl-body").hidden = true; el("cl-msg").textContent = "Loading…";
+  try {
+    const d = await closeCall("GET", `/api/close?year=${dashYear}&month=${dashMonth}`);
+    if (seq !== closeSeq) return;
+    renderClose(d);
+  } catch (err) { if (seq === closeSeq) el("cl-msg").textContent = "Could not load the close checklist: " + err.message; }
+}
+function renderClose(d) {
+  closeData = d; const closed = d.status === "closed", open = d.progress.total - d.progress.done;
+  el("cl-msg").textContent = d.available ? "" : "The close table is missing, so ticking and closing are off. Run migration_v8_close.sql in Supabase. The checks below still work.";
+  el("cl-body").hidden = false;
+  // status
+  const st = el("cl-status"); st.replaceChildren();
+  st.append(mk("div", "k", d.label), mk("div", "v", closed ? "Closed" : d.ready ? "Ready to close" : "Not ready"));
+  st.querySelector(".v").style.fontSize = "22px";
+  st.appendChild(mk("div", "s", closed ? "Checked and closed by " + (d.closed_by || "?") + (d.closed_at ? " on " + new Date(d.closed_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "") + ". Entries in this month are locked." : d.progress.done + " of " + d.progress.total + " done" + (d.blocking_open.length ? ". " + d.blocking_open.length + " check(s) must pass first." : "")));
+  const tr = mk("div", "track"), fill = mk("div"); fill.style.width = Math.round((d.progress.done / d.progress.total) * 100) + "%"; tr.appendChild(fill); tr.setAttribute("role", "img"); tr.setAttribute("aria-label", d.progress.done + " of " + d.progress.total + " done"); st.appendChild(tr);
+  // automatic checks
+  const ck = el("cl-checks"); ck.replaceChildren();
+  for (const c of d.checks) {
+    const row = mk("div", "chk"), txt = mk("div"); txt.append(mk("div", "t", c.title), mk("div", "m", stateWord[c.state] + ". " + c.detail));
+    if (c.state !== "pass" && c.state !== "skip" && c.fix) txt.appendChild(mk("div", "fix", c.fix));
+    row.append(stateBadge(c.state), txt); ck.appendChild(row);
+  }
+  // reconciliation
+  const rc = el("cl-recon"); rc.replaceChildren();
+  if (!d.recon.rows.length) rc.appendChild(mk("p", "hint", d.recon.closing_date ? "No opening snapshot to start from." : "Needs the month-end snapshot."));
+  else {
+    rc.appendChild(mk("p", "hint", "Opening snapshot " + d.recon.opening_date + ", movement from " + d.recon.from + ", closing snapshot " + d.recon.closing_date + "."));
+    for (const r of d.recon.rows) {
+      const row = mk("div", "rrow"), top = mk("div", "top");
+      top.append(acctBadge(r.account, 22), mk("span", "", r.account), mk("span", "res-" + r.state, r.state === "pass" ? "Matches" : r.state === "fail" ? "Differs" : r.state === "info" ? "Information" : "Missing"));
+      const f = (v) => fmtNat(v, r.currency);
+      row.append(top, mk("div", "m", "Opening " + f(r.opening) + " + in " + f(r.inflow) + " - out " + f(r.outflow) + " = " + f(r.expected) + ". Snapshot " + f(r.closing) + (r.diff ? ", difference " + f(r.diff) : ".")));
+      rc.appendChild(row);
+    }
+  }
+  // manual checklist
+  const mn = el("cl-manual"); mn.replaceChildren();
+  for (const m of d.manual) {
+    const lab = mk("label", "tick"), cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = m.done; cb.disabled = closed || !d.available; cb.id = "tick-" + m.id;
+    cb.addEventListener("change", async () => { try { renderClose(await closeCall("POST", "/api/close", { year: dashYear, month: dashMonth, action: "tick", id: m.id, value: cb.checked })); } catch (err) { cb.checked = !cb.checked; el("cl-report-msg").textContent = err.message; } });
+    lab.append(cb, mk("span", "", m.title)); mn.appendChild(lab);
+  }
+  const notes = el("cl-notes"); notes.value = d.notes || ""; notes.disabled = closed || !d.available;
+  // actions
+  const ac = el("cl-actions"); ac.replaceChildren();
+  if (closed) {
+    const b = mk("button", "danger", "Reopen this month"); b.type = "button"; b.id = "cl-reopen";
+    b.addEventListener("click", async () => { if (!(await askConfirm("Reopen " + d.label + "? Its entries can change again until you close it."))) return; try { renderClose(await closeCall("POST", "/api/close", { year: dashYear, month: dashMonth, action: "reopen" })); } catch (err) { el("cl-report-msg").textContent = err.message; } });
+    ac.appendChild(b);
+  } else {
+    const b = mk("button", "", "Close " + d.label); b.type = "button"; b.id = "cl-close"; b.disabled = !d.ready || !d.available;
+    b.addEventListener("click", async () => { if (!(await askConfirm("Close " + d.label + "? Everything is checked. Its entries will be locked."))) return; try { renderClose(await closeCall("POST", "/api/close", { year: dashYear, month: dashMonth, action: "close" })); } catch (err) { el("cl-report-msg").textContent = err.message; } });
+    ac.append(b);
+    if (!d.ready) ac.appendChild(mk("p", "hint", open + " item(s) still open. " + (d.blocking_open.length ? "Fix the failed checks first. " : "") + (d.manual.some((m) => !m.done) ? "Tick every line of your checklist." : "")));
+  }
+  // reports
+  const rp2 = el("cl-reports"); rp2.replaceChildren();
+  const mkBtn = (id, label, cls, fn, disabled) => { const b = mk("button", cls, label); b.type = "button"; b.id = id; b.disabled = !!disabled; b.addEventListener("click", fn); return b; };
+  const say = (t) => { el("cl-report-msg").textContent = t; };
+  const callReport = async (body) => { say("Working…"); try { return await closeCall("POST", "/api/report", { year: dashYear, month: dashMonth, ...body }); } catch (err) { say(err.message); return null; } };
+  rp2.append(
+    mkBtn("cl-send", "Send full report to my chat", "ghost", async () => { const r = await callReport({ formats: ["pdf", "xlsx", "csv"] }); if (r) say((r.draft ? "Sent as drafts: " : "Sent: ") + r.sent.join(", ") + (r.failed.length ? ". Not sent: " + r.failed.join(", ") : "") + "."); }),
+    mkBtn("cl-preview-btn", "Preview the short report", "ghost", async () => { const r = await callReport({ action: "preview" }); if (r) { say(""); const p = el("cl-preview"); p.textContent = plainText(r.text); p.hidden = false; } }),
+    mkBtn("cl-group", "Post the short report to the group", "", async () => { if (!(await askConfirm("Post the short report for " + d.label + " to the group?"))) return; const r = await callReport({ formats: [], group: true }); if (r) say("Posted to the group."); }, !closed));
+  if (!closed) rp2.appendChild(mk("p", "hint", "The group report needs a closed month. Files sent before closing are marked as drafts."));
+}
+el("cl-notes").addEventListener("change", async () => { if (!closeData || closeData.status === "closed") return; try { await closeCall("POST", "/api/close", { year: dashYear, month: dashMonth, action: "notes", notes: el("cl-notes").value }); } catch (err) { el("cl-report-msg").textContent = err.message; } });
 function setDashTab(t) {
-  dashTab = t;
-  [["cash", "dt-cash", "dp-cash"], ["budget", "dt-budget", "dp-budget"], ["assets", "dt-assets", "dp-assets"]].forEach(([k, b, panel]) => {
+  const was = dashTab; dashTab = t;
+  [["cash", "dt-cash", "dp-cash"], ["budget", "dt-budget", "dp-budget"], ["assets", "dt-assets", "dp-assets"], ["close", "dt-close", "dp-close"]].forEach(([k, b, panel]) => {
     el(b).setAttribute("aria-pressed", String(k === t)); el(panel).hidden = k !== t;
   });
   if (t === "cash" && lastComposition) renderSankey(lastComposition);
   const ctl = el("dash-controls");
-  if (t === "budget") el("slot-budget").appendChild(ctl); else el("slot-cash").appendChild(ctl);
+  if (t === "budget") el("slot-budget").appendChild(ctl); else if (t === "close") el("slot-close").appendChild(ctl); else el("slot-cash").appendChild(ctl);
   ctl.hidden = t === "assets";
+  el("dash-period").hidden = t === "close"; el("dash-period-note").hidden = t === "close";
+  if (t === "close" || was === "close") loadDashboard();
   window.scrollTo({ top: 0 });
 }
 function renderHero(d) {
@@ -1026,7 +1149,7 @@ function renderHero(d) {
   card.append(mk("div", "k", "Kept in " + MONTHS[d.month - 1] + " " + d.year), mk("div", "v", rp(kept)));
   card.querySelector(".v").style.fontSize = "30px";
   let line = rate === null ? "No income logged yet" : rate + "% of income";
-  if (rate !== null && prevRate !== null) { const diff = rate - prevRate; line += diff === 0 ? " · same as " + MONTHS[d.month - 2] : " · " + (diff > 0 ? "up " : "down ") + Math.abs(diff) + " points on " + MONTHS[d.month - 2]; }
+  if (rate !== null && prevRate !== null) { const diff = rate - prevRate; line += diff === 0 ? " · same as " + MONTHS[d.month - 2] : " · " + (diff > 0 ? "up " : "down ") + Math.abs(diff) + (Math.abs(diff) === 1 ? " point" : " points") + " on " + MONTHS[d.month - 2]; }
   card.appendChild(mk("div", "s", line));
   const daily = d.daily || [], max = Math.max(...daily, 1);
   const todayY = d.now ? Number(d.now.date.slice(0, 4)) : 0, todayM = d.now ? Number(d.now.date.slice(5, 7)) : 0, todayD = d.now ? Number(d.now.date.slice(8, 10)) : 0;
@@ -1102,6 +1225,7 @@ function renderDashboard(d) {
 async function loadDashboard() {
   const seq = ++dashSeq;
   el("dash-month").textContent = MONTHS[dashMonth - 1] + " " + dashYear;
+  if (dashTab === "close") { setDashMsg(""); el("dash-body").hidden = false; loadClose(); return; }
   el("dash-body").hidden = true; setDashMsg("Loading…");
   try {
     const res = await fetch(`/api/dashboard?year=${dashYear}&month=${dashMonth}&period=${dashPeriod}`, { headers: { "X-Telegram-Init-Data": initData } });
@@ -1128,6 +1252,7 @@ function setPeriod(p) {
 el("dt-cash").addEventListener("click", () => setDashTab("cash"));
 el("dt-budget").addEventListener("click", () => setDashTab("budget"));
 el("dt-assets").addEventListener("click", () => setDashTab("assets"));
+el("dt-close").addEventListener("click", () => setDashTab("close"));
 el("per-month").addEventListener("click", () => setPeriod("month"));
 el("per-year").addEventListener("click", () => setPeriod("year"));
 el("dash-prev").addEventListener("click", () => shiftMonth(-1));

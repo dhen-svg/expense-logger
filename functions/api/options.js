@@ -1,4 +1,4 @@
-import { requireAuth, supabaseRequest, json } from "./_utils.js";
+import { requireAuth, supabaseRequest, json, APP_VERSION } from "./_utils.js";
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -64,5 +64,6 @@ export async function onRequestGet(context) {
     tags: tagRows.map((t) => t.name),
     recent,
     last_account_id: lastAccountId,
+    version: APP_VERSION,
   });
 }

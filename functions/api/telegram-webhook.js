@@ -1,4 +1,9 @@
 import { supabaseRequest, json, telegramApi, fmtIDR, fmtMoney, monthRange } from "./_utils.js";
+import { snapshotDeleted } from "./_entry.js";
+import { closedMonthError } from "./_close.js";
+import { loadReportData, sendReportFiles } from "./_report.js";
+import { runHealth, healthText } from "./_health.js";
+import { buildCsv, sendCsv, parsePeriod } from "./_export.js";
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -217,10 +222,14 @@ async function handleUndoTransfer(env, chatId, txnNo) {
   });
 }
 
-async function deleteTransfer(env, id) {
-  const res = await supabaseRequest(env, `transfers?id=eq.${id}&select=id,fee_ledger_id`);
+async function deleteTransfer(env, id, userId) {
+  const res = await supabaseRequest(env, `transfers?id=eq.${id}&select=*`);
   const rows = res.ok ? await res.json() : [];
   if (rows.length === 0) return false;
+  if (await closedMonthError(env, rows[0].transfer_date)) return false;
+  let feeRow = null;
+  if (rows[0].fee_ledger_id) { const fr = await supabaseRequest(env, `expense_ledger?id=eq.${rows[0].fee_ledger_id}&select=*`); feeRow = fr.ok ? (await fr.json())[0] || null : null; }
+  await snapshotDeleted(env, "transfer", { transfer: rows[0], fee: feeRow }, userId);
   if (rows[0].fee_ledger_id) {
     await supabaseRequest(env, `expense_ledger?id=eq.${rows[0].fee_ledger_id}`, { method: "DELETE" });
   }
@@ -254,12 +263,20 @@ export async function onRequestPost(context) {
       await telegramApi(env, "sendMessage", { chat_id: chatId, text, parse_mode: "HTML" });
     } else if (data.startsWith("undo_confirm_")) {
       const id = data.replace("undo_confirm_", "");
-      await supabaseRequest(env, `expense_ledger?id=eq.${id}`, { method: "DELETE" });
-      await telegramApi(env, "sendMessage", { chat_id: chatId, text: "Deleted." });
+      const cur = await supabaseRequest(env, `expense_ledger?id=eq.${id}&select=*`);
+      const curRow = cur.ok ? (await cur.json())[0] : null;
+      const lockMsg = curRow ? await closedMonthError(env, curRow.expense_date) : null;
+      if (lockMsg) {
+        await telegramApi(env, "sendMessage", { chat_id: chatId, text: lockMsg });
+      } else {
+        if (curRow) await snapshotDeleted(env, "expense", curRow, cq.from?.id);
+        await supabaseRequest(env, `expense_ledger?id=eq.${id}`, { method: "DELETE" });
+        await telegramApi(env, "sendMessage", { chat_id: chatId, text: curRow ? "Deleted. You can bring it back in Ledger, Recently deleted, for 30 days." : "Deleted." });
+      }
     } else if (data.startsWith("undo_t_confirm_")) {
       const id = data.replace("undo_t_confirm_", "");
-      const ok = await deleteTransfer(env, id);
-      await telegramApi(env, "sendMessage", { chat_id: chatId, text: ok ? "Transfer deleted." : "Could not delete that transfer." });
+      const ok = await deleteTransfer(env, id, cq.from?.id);
+      await telegramApi(env, "sendMessage", { chat_id: chatId, text: ok ? "Transfer deleted." : "Could not delete that transfer. If its month is closed, reopen the month first." });
     } else if (data === "undo_cancel") {
       await telegramApi(env, "sendMessage", { chat_id: chatId, text: "Cancelled." });
     }
@@ -305,6 +322,44 @@ export async function onRequestPost(context) {
       text: "Plan against real, this month:",
       reply_markup: { inline_keyboard: [[{ text: "Open Dashboard", url: `${link}${sep}startapp=dashboard` }]] },
     });
+  } else if (text.startsWith("/health") || text.startsWith("/version")) {
+    const h = await runHealth(env);
+    await telegramApi(env, "sendMessage", { chat_id: chatId, text: healthText(h), parse_mode: "HTML" });
+  } else if (text.startsWith("/export")) {
+    const arg = text.split(/\s+/)[1] || "";
+    const t = new Date(Date.now() + Number(env.TZ_OFFSET_HOURS ?? 8) * 3600 * 1000);
+    const today = `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(t.getUTCDate()).padStart(2, "0")}`;
+    const period = parsePeriod(arg, today);
+    if (!period) {
+      await telegramApi(env, "sendMessage", { chat_id: chatId, text: "Use /export for this month, /export 2026-10 for a month, /export 2026 for a year, or /export all." });
+    } else {
+      const built = await buildCsv(env, period);
+      const ok = built && (await sendCsv(env, chatId, `ledger-${period.label}.csv`, built.csv, `Ledger ${period.label}: ${built.rows} entries`));
+      if (!ok) await telegramApi(env, "sendMessage", { chat_id: chatId, text: "Could not build or send the file." });
+    }
+  } else if (text.startsWith("/close")) {
+    const link = env.MINI_APP_LINK || "";
+    const sep = link.includes("?") ? "&" : "?";
+    await telegramApi(env, "sendMessage", {
+      chat_id: chatId,
+      text: "Month-end checklist: checks, reconciliation, your sign-off and the reports.",
+      reply_markup: { inline_keyboard: [[{ text: "Open Close", url: `${link}${sep}startapp=close` }]] },
+    });
+  } else if (text.startsWith("/report")) {
+    const arg = text.split(/\s+/)[1] || "";
+    const t = new Date(Date.now() + Number(env.TZ_OFFSET_HOURS ?? 8) * 3600 * 1000);
+    const today = `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(t.getUTCDate()).padStart(2, "0")}`;
+    const m = /^(\d{4})-(\d{1,2})$/.exec(arg) || (arg === "" ? [null, today.slice(0, 4), today.slice(5, 7)] : null);
+    if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) {
+      await telegramApi(env, "sendMessage", { chat_id: chatId, text: "Use /report for this month or /report 2026-10 for a month. You get the PDF, the Excel file and two CSV files. Drafts are marked until the month is closed." });
+    } else {
+      const d = await loadReportData(env, Number(m[1]), Number(m[2]), today);
+      if (!d) await telegramApi(env, "sendMessage", { chat_id: chatId, text: "Could not load the data for that month." });
+      else {
+        const r = await sendReportFiles(env, chatId, d, ["pdf", "xlsx", "csv"]);
+        if (r.sent.length === 0) await telegramApi(env, "sendMessage", { chat_id: chatId, text: "Could not send the report files." });
+      }
+    }
   } else if (text.startsWith("/ledger")) {
     const link = env.MINI_APP_LINK || "";
     const sep = link.includes("?") ? "&" : "?";

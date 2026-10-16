@@ -23,7 +23,7 @@ const BUCKETS = {
   "KBVS-ARA|Cash": "Platform cash buffer", "Stockbit|Cash": "Platform cash buffer", "IBKR|Cash": "Platform cash buffer",
   "Binance|Investment": "Other (crypto)", "Binance|Cash": "Other (crypto)",
 };
-function buildAssets(rows, env, todayStr) {
+export function buildAssets(rows, env, todayStr) {
   if (!rows.length) return { empty: true };
   const efIdrTarget = Number(env.EF_IDR_TARGET ?? 100000000), efUsdTarget = Number(env.EF_USD_TARGET ?? 15000), floor = Number(env.CONTRIBUTION_FLOOR ?? 7000000);
   const byDate = new Map();
@@ -59,12 +59,17 @@ function buildAssets(rows, env, todayStr) {
   const investedTotal = invested.reduce((t, b) => t + b.amount, 0);
   const others = ["Platform cash buffer", "Other (crypto)"].map((name) => ({ name, amount: buckets.get(name) || 0 })).filter((b) => b.amount);
 
+  // Drift: against the previous month-end and against the end of last year (31 December), when those snapshots exist.
+  const prevMonthEnd = new Date(Date.UTC(Number(latestDate.slice(0, 4)), Number(latestDate.slice(5, 7)) - 1, 0)).toISOString().slice(0, 10);
+  const classMap = (d) => { const m = {}; for (const r of byDate.get(d)) m[r.class] = (m[r.class] || 0) + n(r.idr_value); return m; };
+  const cmp = (d) => (byDate.has(d) ? { date: d, net_worth: sum(byDate.get(d)), by_class: classMap(d) } : null);
+  const compare = { now_by_class: classMap(latestDate), month: latestDate === prevMonthEnd ? null : cmp(prevMonthEnd), year: cmp(`${Number(latestDate.slice(0, 4)) - 1}-12-31`) };
   const days = Math.round((Date.parse(todayStr) - Date.parse(latestDate)) / 86400000);
   return {
     latest_date: latestDate, previous_date: prevDate, age_days: days,
     net_worth: history[history.length - 1].net_worth,
     previous_net_worth: prevDate ? history[history.length - 2].net_worth : null,
-    history, by_class: byClass, liabilities,
+    history, by_class: byClass, liabilities, compare,
     emergency: {
       idr: { value: idrFund, target: efIdrTarget, funded: idrFunded },
       fx: { value_usd: fxUsd, value_idr: fxIdr, target_usd: efUsdTarget, funded: fxFunded },
@@ -154,6 +159,7 @@ export async function onRequestGet(context) {
       prevExp.set(r.category_id, (prevExp.get(r.category_id) || 0) + n(r.amount));
     }
   }
+  if (prevExp && prevExp.size === 0) prevExp = null; // no spending last month: nothing to compare with
   const toList = (m, prev) => [...m.entries()].map(([id, amount]) => ({ name: catById.get(id)?.name || "Other", amount, ...(prev ? { prev: prev.get(id) || 0 } : {}) })).sort((a, b) => b.amount - a.amount);
   const composition = {
     period,

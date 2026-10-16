@@ -137,3 +137,6 @@ export function monthRange(year, month) {
   const iso = (d) => d.toISOString().slice(0, 10);
   return [iso(start), iso(end)];
 }
+
+// Bump this with every release. The page shows it, and /health reports it, so you can tell at once which build is live.
+export const APP_VERSION = "2026-10-15.1";

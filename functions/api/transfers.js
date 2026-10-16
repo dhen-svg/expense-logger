@@ -1,5 +1,6 @@
 import { requireAuth, supabaseRequest, json, notifyChat, fmtMoney, fmtDateHuman } from "./_utils.js";
-import { escapeHtml, validateTransferBody } from "./_entry.js";
+import { escapeHtml, validateTransferBody, snapshotDeleted } from "./_entry.js";
+import { closedMonthError } from "./_close.js";
 
 const byName = (auth) => auth.user.first_name || auth.user.username || "Someone";
 
@@ -17,6 +18,7 @@ export async function onRequestPost(context) {
   const val = await validateTransferBody(env, body);
   if (!val.ok) return json({ error: val.error }, val.status);
   const { transfer_date, time, fromId, toId, out, inAmt, fee, desc, from, to, sameCurrency } = val.v;
+  { const lock = await closedMonthError(env, transfer_date); if (lock) return json({ error: lock }, 409); }
 
   const insertRes = await supabaseRequest(env, "transfers", {
     method: "POST",
@@ -75,6 +77,8 @@ export async function onRequestPatch(context) {
   const val = await validateTransferBody(env, body);
   if (!val.ok) return json({ error: val.error }, val.status);
   const { transfer_date, time, fromId, toId, out, inAmt, fee, desc, from, to } = val.v;
+  { const lock = await closedMonthError(env, old.transfer_date); if (lock) return json({ error: lock }, 409); }
+  { const lock = await closedMonthError(env, transfer_date); if (lock) return json({ error: lock }, 409); }
 
   const patchRes = await supabaseRequest(env, `transfers?id=eq.${id}`, {
     method: "PATCH",
@@ -129,6 +133,10 @@ export async function onRequestDelete(context) {
   const res = await supabaseRequest(env, `transfers?id=eq.${id}&select=*`);
   const row = res.ok ? (await res.json())[0] : null;
   if (!row) return json({ error: "transfer not found" }, 404);
+  { const lock = await closedMonthError(env, row.transfer_date); if (lock) return json({ error: lock }, 409); }
+  let feeRow = null;
+  if (row.fee_ledger_id) { const fr = await supabaseRequest(env, `expense_ledger?id=eq.${row.fee_ledger_id}&select=*`); feeRow = fr.ok ? (await fr.json())[0] || null : null; }
+  const kept = await snapshotDeleted(env, "transfer", { transfer: row, fee: feeRow }, auth.user.id);
   if (row.fee_ledger_id) await supabaseRequest(env, `expense_ledger?id=eq.${row.fee_ledger_id}`, { method: "DELETE" });
   const del = await supabaseRequest(env, `transfers?id=eq.${id}`, { method: "DELETE" });
   if (!del.ok) return json({ error: "delete failed" }, 502);
@@ -136,6 +144,7 @@ export async function onRequestDelete(context) {
     `<b>TRANSFER DELETED</b> · #${row.txn_no || id}`,
     `- ${fmtDateHuman(row.transfer_date)} by ${escapeHtml(byName(auth))}`,
     `- Amount ${row.amount_out}, from account ${row.from_account_id} to account ${row.to_account_id}${Number(row.fee_amount) > 0 ? ", with its fee" : ""}`,
+    kept ? "- You can bring it back in Ledger, Recently deleted, for 30 days." : "- No copy was kept, so it cannot be restored.",
   ].join("\n"));
   return json({ ok: true });
 }

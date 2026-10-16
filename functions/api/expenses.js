@@ -7,7 +7,8 @@ import {
   fmtDateHuman,
   monthRange,
 } from "./_utils.js";
-import { validateExpenseBody } from "./_entry.js";
+import { validateExpenseBody, snapshotDeleted } from "./_entry.js";
+import { closedMonthError } from "./_close.js";
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
@@ -110,6 +111,8 @@ export async function onRequestPost(context) {
       body: JSON.stringify(tagNames.map((name) => ({ name }))),
     });
   }
+
+  { const lock = await closedMonthError(env, expense_date); if (lock) return json({ error: lock }, 409); }
 
   // --- Insert the ledger row ---
   const insertRes = await supabaseRequest(env, "expense_ledger", {
@@ -238,6 +241,8 @@ export async function onRequestPatch(context) {
   const val = await validateExpenseBody(env, body);
   if (!val.ok) return json({ error: val.error }, val.status);
   const { expense_date, time, catId, subId, accId, amt, desc, tagNames, usedByIds, cat, sub, acc, spenders } = val.v;
+  { const lock = await closedMonthError(env, old.expense_date); if (lock) return json({ error: lock }, 409); }
+  { const lock = await closedMonthError(env, expense_date); if (lock) return json({ error: lock }, 409); }
 
   if (tagNames.length > 0) {
     await supabaseRequest(env, "tags", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify(tagNames.map((name) => ({ name }))) });
@@ -272,6 +277,8 @@ export async function onRequestDelete(context) {
   const old = await loadEntry(env, id);
   if (!old) return json({ error: "entry not found" }, 404);
   if (await isTransferFee(env, id)) return json({ error: "This entry is a transfer fee. Delete the transfer instead." }, 409);
+  { const lock = await closedMonthError(env, old.expense_date); if (lock) return json({ error: lock }, 409); }
+  const kept = await snapshotDeleted(env, "expense", old, auth.user.id);
   const del = await supabaseRequest(env, `expense_ledger?id=eq.${id}`, { method: "DELETE" });
   if (!del.ok) return json({ error: "delete failed" }, 502);
   const by = auth.user.first_name || auth.user.username || "Someone";
@@ -279,6 +286,7 @@ export async function onRequestDelete(context) {
     `<b>TRANSACTION DELETED</b> · #${old.txn_no || id}`,
     `- ${fmtDateHuman(old.expense_date)} by ${escapeHtml(by)}`,
     `- ${fmtIDR(old.amount)}${old.description ? ", " + escapeHtml(old.description) : ""}`,
+    kept ? "- You can bring it back in Ledger, Recently deleted, for 30 days." : "- No copy was kept, so it cannot be restored.",
   ].join("\n"));
   return json({ ok: true });
 }
