@@ -122,6 +122,10 @@
   .dayhdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--hint); margin: 16px 0 4px; }
   .entry { border-bottom: 1px solid var(--secondary-bg); }
   #drill-list .lrow { cursor: pointer; min-height: 44px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; }
+  .toggle-row input[type=checkbox] { width: 44px; height: 28px; cursor: pointer; accent-color: var(--button); }
+  .override-form { display: grid; gap: 8px; margin-top: 10px; }
+  .override-form input, .override-form select { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 0 10px; font: inherit; }
   .mrow { border-bottom: 1px solid var(--secondary-bg); }
   .mrow > .mhead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 44px; padding: 6px 0; width: 100%; background: transparent; border: 0; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
   .mrow .chev { color: var(--hint); transition: transform 0.15s; } .mrow[aria-expanded="true"] .chev { transform: rotate(90deg); }
@@ -1354,6 +1358,31 @@ function renderClose(d) {
       rc.appendChild(row);
     }
   }
+  // balance overrides section (shown only when there is at least one spending account)
+  const ovSec = el("cl-override-section"), spendAccounts = accounts.filter((a) => a.account_type === "spending" || !a.account_type);
+  ovSec.hidden = !spendAccounts.length;
+  if (spendAccounts.length) {
+    populateSelect(el("ov-account"), spendAccounts);
+    el("ov-save").onclick = async () => {
+      const r = evalAmount(el("ov-amount").value); if (!r.ok || r.value === 0) { el("ov-msg").textContent = "Enter a non-zero amount."; return; }
+      if (Math.abs(r.value) > 500000) { el("ov-msg").textContent = "Capped at Rp 500.000. Use a regular entry for larger differences."; return; }
+      el("ov-save").disabled = true; el("ov-msg").textContent = "Saving…";
+      try {
+        await api("POST", "/api/overrides", { account_id: Number(el("ov-account").value), override_date: `${dashYear}-${String(dashMonth).padStart(2,"0")}-${new Date(dashYear, dashMonth, 0).getDate()}`, amount: r.value, description: el("ov-desc").value.trim() || "Modified balance" });
+        el("ov-desc").value = ""; el("ov-amount").value = ""; el("ov-msg").textContent = "Saved.";
+        // reload overrides list
+        const od = await api("GET", `/api/overrides?year=${dashYear}&month=${dashMonth}`);
+        renderOverrides(od.overrides || []);
+      } catch (err) { el("ov-msg").textContent = err.message; }
+      el("ov-save").disabled = false;
+    };
+    api("GET", `/api/overrides?year=${dashYear}&month=${dashMonth}`).then((od) => renderOverrides(od.overrides || [])).catch(() => {});
+  }
+  function renderOverrides(list) {
+    const host = el("cl-overrides"); host.replaceChildren();
+    if (!list.length) { host.appendChild(mk("p", "hint", "No adjustments yet.")); return; }
+    for (const o of list) { const row = mk("div", "m"); row.textContent = `${o.override_date}  ${o.payment_accounts?.name || ""}  ${o.amount > 0 ? "+" : ""}${rpc(o.amount)}  ${o.description}`; host.appendChild(row); }
+  }
   // manual checklist
   const mn = el("cl-manual"); mn.replaceChildren();
   for (const m of d.manual) {
@@ -1560,7 +1589,7 @@ function ensureOption(select, id, name) {
 function refreshAccountSelect() { populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false)); }
 function resetEntryForm() {
   el("date").value = todayISO(); el("time").value = nowHHMM();
-  el("amount").value = ""; el("description").value = ""; el("tags").value = ""; el("amount_out").value = ""; el("amount_in").value = ""; el("fee").value = ""; el("t_description").value = "";
+  el("amount").value = ""; el("description").value = ""; el("tags").value = ""; el("event-id").value = ""; el("is-claimable").checked = true; el("amount_out").value = ""; el("amount_in").value = ""; el("fee").value = ""; el("t_description").value = "";
   allUsedByCheckboxes().forEach((cb) => (cb.checked = false));
   el("from_account").selectedIndex = 0; el("to_account").selectedIndex = 0; refreshTransferLabels();
   if (el("category").options.length) { el("category").selectedIndex = 0; refreshSubcategoryOptions(); }

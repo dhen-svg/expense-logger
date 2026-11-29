@@ -38,6 +38,7 @@ export async function onRequestPost(context) {
     description,
     tags,
     event_id,
+    is_claimable,
   } = body || {};
 
   // --- Basic shape validation ---
@@ -251,7 +252,7 @@ export async function onRequestPatch(context) {
   const upd = await supabaseRequest(env, `expense_ledger?id=eq.${id}`, {
     method: "PATCH",
     headers: { Prefer: "return=representation" },
-    body: JSON.stringify({ expense_date, expense_time: time, category_id: catId, subcategory_id: subId, account_id: accId, used_by_ids: usedByIds, amount: amt, description: desc, tags: tagNames, event_id: event_id ? Number(event_id) : null }),
+    body: JSON.stringify({ expense_date, expense_time: time, category_id: catId, subcategory_id: subId, account_id: accId, used_by_ids: usedByIds, amount: amt, description: desc, tags: tagNames, event_id: event_id ? Number(event_id) : null, is_claimable: is_claimable === undefined ? null : !!is_claimable }),
   });
   if (!upd.ok) return json({ error: "update failed", detail: await upd.text() }, 502);
   const [row] = await upd.json();

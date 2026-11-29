@@ -55,7 +55,7 @@ export async function onRequestGet(context) {
       category_id: r.category_id, category: cat?.name || "", subcategory_id: r.subcategory_id, subcategory: sub?.name || "",
       account_id: r.account_id, account: acc?.name || "", currency: acc?.currency || "IDR",
       amount: n(r.amount), description: r.description || "", tags: r.tags || [], used_by_ids: r.used_by_ids || [],
-      repayment: income && cat?.name === "Debt Repayment", locked: feeIds.has(r.id),
+      repayment: income && cat?.name === "Debt Repayment", locked: feeIds.has(r.id), is_claimable: r.is_claimable ?? null,
     });
   }
   for (const t of tr) {
