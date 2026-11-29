@@ -44,6 +44,14 @@
   .seg button { margin: 0; flex: 1; width: auto; background: transparent; color: var(--text); border-radius: 10px; }
   #mode-switch button, #ld-type button, #dash-tabs button { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 14px; }
   .ehead > div:nth-child(2) { min-width: 0; overflow: hidden; }
+  .calc-hint { font-size: 13px; color: var(--hint); margin: -4px 0 8px; min-height: 18px; }
+  .statline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 14px; margin-top: 4px; }
+  .statline .sep { color: var(--hint); }
+  .statline .slab { color: var(--hint); font-size: 12px; }
+  .statline b { font-variant-numeric: tabular-nums; }
+  .calc-hint.err { color: #c0392b; }
+  .splitrow { display: flex; gap: 8px; margin-bottom: 12px; }
+  .splitrow .splitchip { flex: none; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--secondary-bg); background: var(--secondary-bg); color: var(--text); font-size: 13px; }
   .ehead .m { display: flex; align-items: center; gap: 6px; }
   .ehead .m > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
@@ -152,6 +160,7 @@
   .rrow .m { font-size: 12px; color: var(--hint); margin-top: 3px; font-variant-numeric: tabular-nums; }
   .res-pass { color: var(--income); } .res-fail { color: #C93A3F; } .res-info, .res-warn { color: var(--hint); }
   .cl-preview { margin-top: 8px; padding: 12px; border-radius: 12px; background: var(--surface); font-size: 13px; white-space: pre-wrap; border: 1px solid var(--line); }
+  a.btn { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 14px; border: 1px solid var(--hint); color: var(--text); text-decoration: none; font-weight: 700; margin: 10px 0 0; }
   .key { display: flex; gap: 14px; font-size: 12px; color: var(--hint); margin-top: 4px; align-items: center; }
   .key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
   details.plan > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 600; list-style: none; }
@@ -215,6 +224,15 @@
   </div>
 
   <div id="form-txn">
+    <label for="amount">Amount (IDR)</label>
+    <input type="text" inputmode="decimal" id="amount" placeholder="0, or a sum like 45000+12500" autocomplete="off" />
+    <div id="amount-calc" class="calc-hint" hidden></div>
+    <div class="splitrow" id="split-chips">
+      <button type="button" class="splitchip" data-n="2">÷2</button>
+      <button type="button" class="splitchip" data-n="3">÷3</button>
+      <button type="button" class="splitchip" data-n="4">÷4</button>
+    </div>
+
     <div id="recent-wrap" hidden>
       <label id="recent-label">Recent</label>
       <div id="recent-chips" role="group" aria-labelledby="recent-label"></div>
@@ -225,21 +243,20 @@
     <label for="subcategory">Subcategory</label>
     <select id="subcategory"></select>
 
-    <label for="amount">Amount (IDR)</label>
-    <input type="text" inputmode="numeric" id="amount" placeholder="0" autocomplete="off" />
-
     <label for="account">Payment Account</label>
     <select id="account"></select>
 
     <label>Used By</label>
-    <div id="used_by" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+    <div id="used_by_primary" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+    <button type="button" id="used_by_more_btn" class="ghost" hidden style="margin-top:8px">More people</button>
+    <div id="used_by_more" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px" hidden></div>
+
+    <label for="description">Description</label>
+    <input type="text" id="description" placeholder="Optional" />
 
     <label for="tags">Tags</label>
     <input type="text" id="tags" placeholder="comma separated, e.g. weekend, urgent" list="tag-options" />
     <datalist id="tag-options"></datalist>
-
-    <label for="description">Description</label>
-    <input type="text" id="description" placeholder="Optional" />
   </div>
 
   <div id="form-transfer" hidden>
@@ -281,6 +298,7 @@
       <div><label for="ld-account" class="sr">Account</label><select id="ld-account" aria-label="Account"></select></div>
       <div><label for="ld-q" class="sr">Search</label><input type="search" id="ld-q" placeholder="Search" aria-label="Search entries" autocomplete="off" /></div>
     </div>
+    <a class="btn ghost" id="ld-stmt" href="jago-import.html">Load a Jago statement</a>
     <p class="hint" id="ld-summary"></p>
     <div id="ld-msg" class="dmsg" role="status"></div>
     <div id="ld-list"></div>
@@ -294,9 +312,9 @@
       <button type="button" id="cal-next" aria-label="Next month">&rsaquo;</button>
     </div>
     <div class="seg periodbar" id="cal-metric" role="group" aria-label="Show">
-      <button type="button" data-metric="expense" aria-pressed="true">Spent</button>
+      <button type="button" data-metric="net" aria-pressed="true">Net</button>
+      <button type="button" data-metric="expense" aria-pressed="false">Spent</button>
       <button type="button" data-metric="income" aria-pressed="false">Income</button>
-      <button type="button" data-metric="net" aria-pressed="false">Net</button>
     </div>
     <p class="hint" id="cal-summary"></p>
     <div id="cal-msg" class="dmsg" role="status"></div>
@@ -477,23 +495,29 @@ function populateCategorySelect() {
   }
 }
 
+// The two of you are shown first so the common case is one tap; anyone else is one tap away behind "More people".
+const PRIMARY_SPENDER_COUNT = 2;
+function usedByChip(s) {
+  const wrap = document.createElement("label");
+  wrap.style.cssText = "display:flex; align-items:center; gap:4px; width:auto; margin:0; padding:6px 10px; min-height:44px; background:var(--secondary-bg); border-radius:22px; font-size:14px; color:var(--text);";
+  const cb = document.createElement("input");
+  cb.type = "checkbox"; cb.value = s.id; cb.style.cssText = "width:auto; min-height:0;";
+  wrap.appendChild(cb); wrap.appendChild(document.createTextNode(s.name));
+  return wrap;
+}
 function populateUsedByCheckboxes(spenders) {
-  const container = el("used_by");
-  container.innerHTML = "";
-  for (const s of spenders) {
-    const wrap = document.createElement("label");
-    wrap.style.cssText = "display:flex; align-items:center; gap:4px; width:auto; margin:0; padding:6px 10px; min-height:44px; background:var(--secondary-bg); border-radius:22px; font-size:14px; color:var(--text);";
-    const cb = document.createElement("input");
-    cb.type = "checkbox"; cb.value = s.id; cb.style.cssText = "width:auto; min-height:0;";
-    wrap.appendChild(cb);
-    wrap.appendChild(document.createTextNode(s.name));
-    container.appendChild(wrap);
-  }
+  const primary = el("used_by_primary"), more = el("used_by_more"), moreBtn = el("used_by_more_btn");
+  primary.innerHTML = ""; more.innerHTML = "";
+  spenders.slice(0, PRIMARY_SPENDER_COUNT).forEach((s) => primary.appendChild(usedByChip(s)));
+  const rest = spenders.slice(PRIMARY_SPENDER_COUNT);
+  rest.forEach((s) => more.appendChild(usedByChip(s)));
+  moreBtn.hidden = rest.length === 0; more.hidden = true; moreBtn.textContent = "More people";
 }
-
-function getUsedByIds() {
-  return [...el("used_by").querySelectorAll("input[type=checkbox]:checked")].map((cb) => Number(cb.value));
-}
+el("used_by_more_btn").addEventListener("click", () => {
+  const open = el("used_by_more").hidden; el("used_by_more").hidden = !open; el("used_by_more_btn").textContent = open ? "Fewer people" : "More people";
+});
+function allUsedByCheckboxes() { return [...el("used_by_primary").querySelectorAll("input[type=checkbox]"), ...el("used_by_more").querySelectorAll("input[type=checkbox]")]; }
+function getUsedByIds() { return allUsedByCheckboxes().filter((cb) => cb.checked).map((cb) => Number(cb.value)); }
 
 function refreshSubcategoryOptions() {
   const catId = Number(el("category").value);
@@ -620,9 +644,49 @@ async function api(method, url, payload) {
   return data;
 }
 
-const moneyDigits = (v) => String(v || "").replace(/\D/g, "");
-const moneyText = (v) => { const d = moneyDigits(v).replace(/^0+(?=\d)/, ""); return d ? Number(d).toLocaleString("id-ID") : ""; };
-function bindMoney(input) { input.addEventListener("input", () => { const t = moneyText(input.value); if (input.value !== t) input.value = t; }); }
+// Amount accepts a plain number (with a decimal comma, "12.500,50") or a small arithmetic expression ("45000+12500", "250000/3").
+// It is only evaluated to show a live preview; the field itself keeps whatever the user typed until they leave it or press Enter.
+const moneyDigits = (v) => { const r = evalAmount(v); return r.ok ? String(r.value) : ""; };
+const moneyText = (v) => { const d = String(v == null ? "" : v); return d; };
+function parseLiteral(tok) {
+  let t = tok.trim().replace(/\s/g, ""); if (!t) return NaN;
+  const neg = t.startsWith("-"); if (neg || t.startsWith("+")) t = t.slice(1);
+  if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", "."); else t = t.replace(/\./g, "").replace(",", ".");
+  const v = Number(t); return Number.isFinite(v) ? (neg ? -v : v) : NaN;
+}
+function evalAmount(raw) {
+  const s = String(raw || "").trim(); if (!s) return { ok: false };
+  if (!/^[-+0-9.,\/*\s]+$/.test(s)) return { ok: false, error: "Use digits and + - * / only" };
+  const tokens = s.match(/[-+*/]|[0-9.,]+/g); if (!tokens) return { ok: false };
+  let value = parseLiteral(tokens[0]); if (Number.isNaN(value)) return { ok: false, error: "Could not read that number" };
+  for (let i = 1; i < tokens.length; i += 2) {
+    const op = tokens[i], rhs = parseLiteral(tokens[i + 1] || "");
+    if (Number.isNaN(rhs)) return { ok: false, error: "Finish the sum" };
+    if (op === "+") value += rhs; else if (op === "-") value -= rhs; else if (op === "*") value *= rhs;
+    else if (op === "/") { if (rhs === 0) return { ok: false, error: "Can't divide by 0" }; value /= rhs; } else return { ok: false };
+  }
+  return { ok: true, value: Math.round(value * 100) / 100 };
+}
+function bindMoney(input) {
+  const hint = () => el("amount-calc");
+  const show = () => {
+    const raw = input.value, hasOp = /[-+*/]/.test(raw.replace(/^-/, ""));
+    const h = hint();
+    if (!raw) { h.hidden = true; h.classList.remove("err"); return; }
+    const r = evalAmount(raw);
+    if (!r.ok) { h.hidden = false; h.classList.add("err"); h.textContent = r.error || "Could not read that number"; return; }
+    h.classList.remove("err");
+    if (hasOp || /,\d/.test(raw)) { h.hidden = false; h.textContent = "= Rp " + r.value.toLocaleString("id-ID", { maximumFractionDigits: 2 }); }
+    else h.hidden = true;
+  };
+  input.addEventListener("input", show);
+  input.addEventListener("blur", () => { const r = evalAmount(input.value); if (r.ok) input.value = String(r.value); });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { const r = evalAmount(input.value); if (r.ok) { input.value = String(r.value); show(); } e.preventDefault(); } });
+}
+el("split-chips").querySelectorAll(".splitchip").forEach((b) => b.addEventListener("click", () => {
+  const r = evalAmount(el("amount").value); if (!r.ok || !r.value) return;
+  const n = Number(b.dataset.n); el("amount").value = String(Math.round((r.value / n) * 100) / 100); el("amount").dispatchEvent(new Event("input"));
+}));
 async function saveTransfer() {
   const from = accById(el("from_account").value);
   const to = accById(el("to_account").value);
@@ -677,7 +741,7 @@ el("save").addEventListener("click", async () => {
     subcategory_id: el("subcategory").value,
     account_id: el("account").value,
     used_by_ids: getUsedByIds(),
-    amount: moneyDigits(el("amount").value),
+    amount: (() => { const r = evalAmount(el("amount").value); return r.ok ? String(r.value) : el("amount").value; })(),
     description: el("description").value,
     tags: tagList,
   };
@@ -717,6 +781,13 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 let dashYear = new Date().getFullYear(), dashMonth = new Date().getMonth() + 1, dashSeq = 0, dashPeriod = "month", dashTab = "cash";
 const rp = (n) => (n < 0 ? "-" : "") + "Rp " + Math.round(Math.abs(n)).toLocaleString("id-ID");
 const fmtNat = (n, cur) => (cur === "IDR" ? rp(n) : cur + " " + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const rpKM = (n) => {
+  const a = Math.abs(n), sign = n < 0 ? "-" : "";
+  if (a >= 1e9) return sign + (a / 1e9).toFixed(a >= 1e10 ? 0 : 1).replace(/\.0$/, "") + "b";
+  if (a >= 1e6) return sign + (a / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "m";
+  if (a >= 1e3) return sign + Math.round(a / 1e3) + "k";
+  return sign + Math.round(a);
+};
 const rpc = (n) => {
   const a = Math.abs(n), sg = n < 0 ? "-" : "";
   if (a >= 1e9) return sg + "Rp " + (a / 1e9).toFixed(2).replace(".", ",") + " mlr";
@@ -827,11 +898,12 @@ function ytdChart(rows) {
 function statBlock(title, sub, w) {
   const card = mk("div", "card"); card.appendChild(mk("div", "k", title + " · " + sub));
   const net = w.income - w.expense, rate = w.income > 0 ? Math.round((net / w.income) * 100) + "%" : "n/a";
-  const g = mk("div", "statgrid");
-  [["Income", rpc(w.income)], ["Spent", rpc(w.expense)], ["Net", rpc(net)], ["Saved", rate]].forEach(([k, v]) => {
-    const st = mk("div", "stat"); st.append(mk("span", "", k), mk("b", "", v)); g.appendChild(st);
+  const line = mk("div", "statline");
+  [["Income", rpKM(w.income)], ["Spent", rpKM(w.expense)], ["Net", rpKM(net)], ["Saved", rate]].forEach(([k, v], i) => {
+    if (i) line.appendChild(mk("span", "sep", "|"));
+    const st = mk("span", "statitem"); st.append(mk("span", "slab", k + " "), mk("b", "", v)); line.appendChild(st);
   });
-  card.appendChild(g); return card;
+  card.appendChild(line); return card;
 }
 function renderNow(n) {
   const box = el("dash-now"); box.replaceChildren();
@@ -1289,7 +1361,7 @@ function refreshAccountSelect() { populateSelect(el("account"), accounts.filter(
 function resetEntryForm() {
   el("date").value = todayISO(); el("time").value = nowHHMM();
   el("amount").value = ""; el("description").value = ""; el("tags").value = ""; el("amount_out").value = ""; el("amount_in").value = ""; el("fee").value = ""; el("t_description").value = "";
-  el("used_by").querySelectorAll("input[type=checkbox]").forEach((cb) => (cb.checked = false));
+  allUsedByCheckboxes().forEach((cb) => (cb.checked = false));
   el("from_account").selectedIndex = 0; el("to_account").selectedIndex = 0; refreshTransferLabels();
   if (el("category").options.length) { el("category").selectedIndex = 0; refreshSubcategoryOptions(); }
 }
@@ -1308,7 +1380,9 @@ function startEdit(e) {
     el("date").value = e.date; el("time").value = e.time || "12:00";
     el("category").value = e.category_id; refreshSubcategoryOptions(); el("subcategory").value = e.subcategory_id;
     el("amount").value = moneyText(String(Math.round(e.amount))); el("account").value = e.account_id;
-    el("used_by").querySelectorAll("input[type=checkbox]").forEach((cb) => (cb.checked = (e.used_by_ids || []).includes(Number(cb.value))));
+    allUsedByCheckboxes().forEach((cb) => (cb.checked = (e.used_by_ids || []).includes(Number(cb.value))));
+    const hidden = [...el("used_by_more").querySelectorAll("input[type=checkbox]:checked")];
+    if (hidden.length) { el("used_by_more").hidden = false; el("used_by_more_btn").textContent = "Fewer people"; }
     el("tags").value = (e.tags || []).join(", "); el("description").value = e.description || "";
   }
   window.scrollTo({ top: 0 });
@@ -1335,11 +1409,12 @@ function spenderNames(ids) { return (ids || []).map((id) => spenders.find((s) =>
 function entryNode(e) {
   const wrap = mk("div", "entry"), head = mk("button", "ehead"); head.type = "button"; head.setAttribute("aria-expanded", "false");
   const left = mk("div"), right = mk("div", "a");
-  const title = e.kind === "transfer" ? "Transfer" : e.subcategory || e.category;
-  const meta = e.kind === "transfer" ? e.from + " to " + e.to : e.category + " · " + e.account;
+  // Remarks (the description) is the title. Category, subcategory and account are the small line underneath.
+  const fallback = e.kind === "transfer" ? "Transfer" : e.subcategory || e.category;
+  const title = e.description || fallback;
+  const meta = e.kind === "transfer" ? e.from + " \u2192 " + e.to : [e.category, e.subcategory, e.account].filter(Boolean).join(" \u00b7 ");
   const mrow = mk("div", "m");
-  if (e.kind === "transfer") { mrow.append(acctBadge(e.from, 16), mk("span", "", [meta, e.time, e.description].filter(Boolean).join(" · "))); }
-  else { mrow.append(acctBadge(e.account, 16), mk("span", "", [meta, e.time, e.description].filter(Boolean).join(" · "))); }
+  mrow.append(acctBadge(e.kind === "transfer" ? e.from : e.account, 16), mk("span", "", meta));
   left.append(mk("div", "t", title), mrow);
   right.textContent = e.kind === "transfer" ? fmtNat(e.amount, e.currency) : e.kind === "income" ? "+" + rp(e.amount) : rp(e.amount);
   if (e.kind === "income") right.classList.add("in");
@@ -1416,7 +1491,7 @@ el("ld-q").addEventListener("input", () => { clearTimeout(ldTimer); ldTimer = se
 el("ld-more").addEventListener("click", () => loadLedger(false));
 
 // ---------------- Calendar ----------------
-let calNotice = "", calYear = new Date().getFullYear(), calMonth = new Date().getMonth() + 1, calMetric = "expense", calDay = null, calData = null, calSeq = 0, calDaySeq = 0;
+let calNotice = "", calYear = new Date().getFullYear(), calMonth = new Date().getMonth() + 1, calMetric = "net", calDay = null, calData = null, calSeq = 0, calDaySeq = 0;
 function calCompact(v) { const a = Math.abs(v); if (a >= 1e6) return (a / 1e6).toFixed(1).replace(".", ",") + " jt"; if (a >= 1e3) return Math.round(a / 1e3) + " rb"; return String(Math.round(a)); }
 function calValue(d) { return calMetric === "expense" ? d.expense : calMetric === "income" ? d.income : d.income - d.expense; }
 function calClass(v, max) {
@@ -1469,11 +1544,12 @@ async function selectCalDay(iso, keep) {
   el("cal-day-title").textContent = dayLabel(iso) + " " + iso.slice(0, 4);
   const box = el("cal-day"); if (!keep) box.replaceChildren(mk("p", "hint", "Loading…"));
   try {
-    const res = await fetch("/api/ledger?year=" + calYear + "&month=" + calMonth + "&date=" + iso + "&limit=100", { headers: { "X-Telegram-Init-Data": initData } });
+    const type = calMetric === "net" ? "all" : calMetric;
+    const res = await fetch("/api/ledger?year=" + calYear + "&month=" + calMonth + "&date=" + iso + "&type=" + type + "&limit=100", { headers: { "X-Telegram-Init-Data": initData } });
     if (!res.ok) throw new Error("status " + res.status);
     const d = await res.json(); if (seq !== calDaySeq) return;
     box.replaceChildren();
-    if (!d.entries.length) { box.appendChild(mk("p", "hint", "No entries on this day.")); return; }
+    if (!d.entries.length) { box.appendChild(mk("p", "hint", calMetric === "net" ? "No entries on this day." : "No " + (calMetric === "expense" ? "spending" : "income") + " on this day.")); return; }
     const wrap = mk("div", "card"); wrap.style.padding = "2px 12px";
     d.entries.forEach((e) => wrap.appendChild(entryNode(e))); box.appendChild(wrap);
   } catch (err) { if (seq === calDaySeq) box.replaceChildren(mk("p", "hint", "Could not load this day.")); }
@@ -1482,7 +1558,7 @@ function calShift(delta) { let m = calMonth + delta, y = calYear; if (m < 1) { m
 el("cal-prev").addEventListener("click", () => calShift(-1));
 el("cal-next").addEventListener("click", () => calShift(1));
 el("cal-metric").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
-  calMetric = b.dataset.metric; el("cal-metric").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); if (calData) renderCalendar(calData);
+  calMetric = b.dataset.metric; el("cal-metric").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); if (calData) renderCalendar(calData); if (calDay) selectCalDay(calDay, true);
 }));
 
 loadOptions();

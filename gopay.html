@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoPay statement reader</title>
+<style>
+  :root { --bg: #F4F6FB; --surface: #FFFFFF; --text: #141A2E; --muted: #55607A; --line: #E1E6F0; --primary: #4F46E5; --pos: #0F766E; --neg: #C2410C; --warn: #B45309; --bad: #C93A3F; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0F1220; --surface: #181C30; --text: #E8EAF6; --muted: #9AA3C0; --line: #262B45; --primary: #8B93FF; --pos: #5EEAD4; --neg: #FDBA74; --warn: #FCD34D; --bad: #FCA5A5; } }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; padding: 16px; max-width: 1000px; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  h1 { font-size: 22px; margin: 4px 0 6px; } h2 { font-size: 15px; margin: 0 0 8px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border-radius: 16px; padding: 14px; margin-top: 12px; }
+  .pick { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .pick:focus-within { outline: 3px solid var(--text); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .k { font-size: 12px; color: var(--muted); } .v { font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; margin-top: 1px; }
+  .dot.ok { background: var(--pos); } .dot.warn { background: var(--warn); } .dot.error { background: var(--bad); } .dot.info { background: #64748B; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  input[type=search] { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 0 12px; font: inherit; margin-top: 10px; }
+  .scroll { overflow-x: auto; margin-top: 10px; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; background: var(--surface); font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { position: sticky; top: 0; background: var(--surface); font-size: 12px; color: var(--muted); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pos { color: var(--pos); font-weight: 700; } .neg { color: var(--neg); font-weight: 700; }
+  button.act { min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  #msg { margin-top: 12px; } .err { color: var(--bad); font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>GoPay statement reader</h1>
+<p class="muted">Choose a GoPay "E-statement" PDF. It is read on this device and nothing is uploaded.</p>
+<label class="pick"><input type="file" id="file" accept="application/pdf,.pdf">Choose a GoPay PDF</label>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="out" hidden>
+  <section class="card"><h2>Statement</h2><div class="grid" id="sum"></div></section>
+  <section class="card"><h2>Checks</h2><div id="checks"></div></section>
+  <section class="card"><h2>What is in it</h2><div id="kinds"></div></section>
+  <div class="chips" id="chips" role="group" aria-label="Filter by kind"></div>
+  <label class="muted" for="q" style="display:block;margin-top:10px">Search</label>
+  <input type="search" id="q" placeholder="Merchant, person or id" autocomplete="off">
+  <div class="scroll"><table><thead><tr><th>Date</th><th>Kind</th><th>Counterparty</th><th>Paid with</th><th class="n">Amount</th><th>Transaction id</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="muted" id="count"></p>
+  <button class="act" id="csv" type="button">Download as CSV</button>
+</div>
+<script type="module">
+import * as pdfjsLib from "./vendor/pdfjs/pdf.min.mjs";
+import { loadGoPay, toCsv } from "./gopay.js";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdfjs/pdf.worker.min.mjs";
+const $ = (id) => document.getElementById(id);
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const num = (n) => Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+const LABEL = { merchant: "Merchant", transfer_person: "Transfer to a person", bill: "Bill (GoTagihan)", subscription: "Subscription", topup: "Top-up of GoPay balance", cashback: "Cashback (coins, not rupiah)" };
+let st = null, filter = "all", query = "";
+const who = (r) => r.counterparty || r.desc;
+function askPassword(wrong) { return Promise.resolve(window.prompt(wrong ? "That password is wrong. Try again, or leave empty to cancel." : "This PDF is password-protected. Enter the password. It is not stored.")); }
+function render() {
+  const rows = st.rows.filter((r) => (filter === "all" || r.kind === filter) && (!query || [who(r), r.desc, r.id, r.funded].join(" ").toLowerCase().includes(query)));
+  const body = $("rows"); body.replaceChildren();
+  for (const r of rows) {
+    const tr = mk("tr"), a = mk("td", "n", (r.unit === "coins" ? "" : "Rp ") + num(r.amount) + (r.unit === "coins" ? " coins" : "")); a.className = "n " + (r.unit === "coins" ? "" : r.amount < 0 ? "neg" : "pos");
+    tr.append(mk("td", "", r.date + " " + r.time), mk("td", "", LABEL[r.kind] || r.kind), mk("td", "", who(r)), mk("td", "", r.funded), a, mk("td", "", r.id)); body.appendChild(tr);
+  }
+  $("count").textContent = rows.length + " of " + st.rows.length + " lines shown";
+}
+function show(s) {
+  st = s; $("out").hidden = false; filter = "all"; query = ""; $("q").value = "";
+  const sum = $("sum"); sum.replaceChildren();
+  const kv = (k, v) => { const d = mk("div"); d.append(mk("div", "k", k), mk("div", "v", v)); sum.appendChild(d); };
+  kv("Period", (s.header.from || s.from) + " to " + (s.header.to || s.to)); kv("Lines", String(s.rows.length) + " (" + s.rows.filter((r) => r.unit === "IDR").length + " rupiah, " + s.rows.filter((r) => r.unit === "coins").length + " coins)");
+  kv("Money out", "Rp " + num(s.totals.out)); kv("Money in", "Rp " + num(s.totals.in));
+  Object.entries(s.byFunding).forEach(([k, v]) => kv("Paid with " + k, v.n + " lines, out Rp " + num(v.out) + (v.in ? ", in Rp " + num(v.in) : "")));
+  kv("Coins earned", num(s.totals.coins));
+  const ck = $("checks"); ck.replaceChildren();
+  const add = (level, text, extra) => { const r = mk("div", "row"), d = mk("span", "dot " + level, level === "ok" ? "✓" : level === "error" ? "×" : level === "warn" ? "!" : "i"); d.setAttribute("aria-hidden", "true"); const t = mk("div"); t.append(mk("div", "", text)); if (extra) t.appendChild(mk("div", "muted", extra)); r.append(d, t); ck.appendChild(r); };
+  const h = s.header;
+  if (!s.issues.some((i) => /Coins/.test(i.text))) add("ok", "Coins earned match the header (" + num(s.totals.coins) + ").");
+  if (!s.issues.some((i) => /Money in/.test(i.text))) add("ok", "Money in matches the header (Rp " + num(s.totals.in) + ").");
+  if (!s.issues.some((i) => /Money out/.test(i.text))) add("ok", "Money out matches the header (Rp " + num(s.totals.out) + ").");
+  s.issues.forEach((i) => add(i.level, i.text, (i.rows || []).slice(0, 6).join("; ")));
+  const kinds = $("kinds"); kinds.replaceChildren();
+  Object.entries(s.byKind).sort((a, b) => b[1].n - a[1].n).forEach(([k, v]) => { const r = mk("div", "row"), t = mk("div"); t.style.flex = "1"; t.append(mk("div", "", (LABEL[k] || k) + ": " + v.n + " lines")); r.append(t, mk("div", "v", v.unit === "coins" ? num(v.in) + " coins" : "out " + num(v.out) + (v.in ? " / in " + num(v.in) : ""))); kinds.appendChild(r); });
+  const chips = $("chips"); chips.replaceChildren();
+  const chip = (k, label) => { const b = mk("button", "chip", label); b.type = "button"; b.setAttribute("aria-pressed", String(k === filter)); b.addEventListener("click", () => { filter = k; [...chips.children].forEach((c) => c.setAttribute("aria-pressed", String(c === b))); render(); }); chips.appendChild(b); };
+  chip("all", "All " + s.rows.length); Object.entries(s.byKind).sort((a, b) => b[1].n - a[1].n).forEach(([k, v]) => chip(k, (LABEL[k] || k) + " " + v.n));
+  render();
+}
+$("q").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); if (st) render(); });
+$("csv").addEventListener("click", () => {
+  const blob = new Blob([toCsv(st)], { type: "text/csv" }), a = document.createElement("a"), nm = "gopay-" + (st.from || "") + "-to-" + (st.to || "") + ".csv";
+  a.href = URL.createObjectURL(blob); a.download = nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$("file").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const msg = $("msg"); msg.className = ""; msg.textContent = "Reading " + f.name + "…"; $("out").hidden = true;
+  try {
+    const s = await loadGoPay(pdfjsLib, await f.arrayBuffer(), askPassword);
+    if (s.error) { msg.className = "err"; msg.textContent = s.error; return; }
+    msg.textContent = ""; show(s);
+  } catch (err) { msg.className = "err"; msg.textContent = /password/i.test(String(err && err.message)) ? "The password was not accepted." : "Could not read this PDF: " + (err && err.message ? err.message : err); }
+});
+</script>
+</body>
+</html>

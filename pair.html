@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pair GoPay with Jago</title>
+<style>
+  :root { --bg: #F4F6FB; --surface: #FFFFFF; --text: #141A2E; --muted: #55607A; --line: #E1E6F0; --primary: #4F46E5; --pos: #0F766E; --neg: #C2410C; --warn: #B45309; --bad: #C93A3F; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0F1220; --surface: #181C30; --text: #E8EAF6; --muted: #9AA3C0; --line: #262B45; --primary: #8B93FF; --pos: #5EEAD4; --neg: #FDBA74; --warn: #FCD34D; --bad: #FCA5A5; } }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; padding: 16px; max-width: 1000px; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  h1 { font-size: 22px; margin: 4px 0 6px; } h2 { font-size: 15px; margin: 0 0 8px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border-radius: 16px; padding: 14px; margin-top: 12px; }
+  .pick { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .pick:focus-within { outline: 3px solid var(--text); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .k { font-size: 12px; color: var(--muted); } .v { font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; margin-top: 1px; }
+  .dot.ok { background: var(--pos); } .dot.warn { background: var(--warn); } .dot.error { background: var(--bad); } .dot.info { background: #64748B; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  input[type=search] { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 0 12px; font: inherit; margin-top: 10px; }
+  .scroll { overflow-x: auto; margin-top: 10px; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; background: var(--surface); font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { position: sticky; top: 0; background: var(--surface); font-size: 12px; color: var(--muted); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pos { color: var(--pos); font-weight: 700; } .neg { color: var(--neg); font-weight: 700; }
+  button.act { min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  #msg { margin-top: 12px; } .err { color: var(--bad); font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Pair GoPay with Jago</h1>
+<p class="muted">A GoPay payment paid with Jago appears in both statements. This page finds each pair by transaction id and shows what does not match. Everything is read on this device and nothing is uploaded.</p>
+<label class="pick"><input type="file" id="jago" accept="application/pdf,.pdf" multiple>1. Choose the Jago PDF (one or more pockets)</label>
+<label class="pick"><input type="file" id="gopay" accept="application/pdf,.pdf">2. Choose the GoPay PDF</label>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="out" hidden>
+  <section class="card"><h2>Result</h2><div class="grid" id="sum"></div></section>
+  <section class="card"><h2>Notes</h2><div id="checks"></div></section>
+  <section class="card"><h2>In GoPay, paid with Jago, but not in the Jago file(s)</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Merchant or person</th><th class="n">Amount</th><th>Inside Jago period</th></tr></thead><tbody id="gonly"></tbody></table></div></section>
+  <section class="card"><h2>In a Jago file as a GoPay payment, but not in GoPay</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Note</th><th class="n">Amount</th><th>Pocket</th></tr></thead><tbody id="jonly"></tbody></table></div></section>
+  <section class="card"><h2>Only in Jago (not through GoPay)</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Kind</th><th>Counterparty</th><th class="n">Amount</th></tr></thead><tbody id="jother"></tbody></table></div></section>
+</div>
+<script type="module">
+import * as pdfjsLib from "./vendor/pdfjs/pdf.min.mjs";
+import { loadJago } from "./jago.js";
+import { loadGoPay } from "./gopay.js";
+import { mergeJago, pairStatements } from "./pair.js";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdfjs/pdf.worker.min.mjs";
+const $ = (id) => document.getElementById(id);
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const num = (n) => Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+const LABEL = { transfer_out: "Transfer out", transfer_in: "Transfer in", fee: "Transfer fee", qris: "QRIS payment", reversal: "Reversal", card: "Card payment", cash: "Cash withdrawal", pocket: "Pocket move", wallet_topup: "Wallet top-up", other: "Other" };
+let jagoStatements = null, gopayStatement = null;
+const askPassword = (wrong) => Promise.resolve(window.prompt(wrong ? "That password is wrong. Try again, or leave empty to cancel." : "This PDF is password-protected. Enter the password. It is not stored."));
+function fill(id, rows, cells) { const b = $(id); b.replaceChildren(); if (!rows.length) { const tr = mk("tr"), td = mk("td", "", "None"); td.colSpan = 4; tr.appendChild(td); b.appendChild(tr); return; } rows.forEach((r) => { const tr = mk("tr"); cells(r).forEach((c, i) => { const td = mk("td", c.n ? "n" : "", c.t); tr.appendChild(td); }); b.appendChild(tr); }); }
+function show() {
+  if (!jagoStatements || !gopayStatement) return;
+  const j = mergeJago(jagoStatements), r = pairStatements(j, gopayStatement);
+  $("out").hidden = false; const sum = $("sum"); sum.replaceChildren();
+  const kv = (k, v) => { const d = mk("div"); d.append(mk("div", "k", k), mk("div", "v", v)); sum.appendChild(d); };
+  kv("Jago file(s)", j.pockets.join(", ") + " (" + j.rows.length + " lines)"); kv("GoPay paid with Jago", (r.matched.length + r.gopayOnly.length) + " lines");
+  kv("Found in Jago", r.matched.length + " lines, Rp " + num(r.totals.matched)); kv("Not in the Jago file(s)", r.gopayOnly.length + " lines, Rp " + num(r.totals.gopayOnly));
+  kv("In Jago, not in GoPay", r.jagoGopayOnly.length + " lines, Rp " + num(r.totals.jagoGopayOnly)); kv("Paid with GoPay balance", r.saldo.length + " lines, Rp " + num(r.totals.saldo));
+  const ck = $("checks"); ck.replaceChildren();
+  const add = (level, text) => { const row = mk("div", "row"), d = mk("span", "dot " + level, level === "ok" ? "✓" : level === "error" ? "×" : level === "warn" ? "!" : "i"); d.setAttribute("aria-hidden", "true"); row.append(d, mk("div", "", text)); ck.appendChild(row); };
+  if (!r.issues.some((i) => i.level === "error")) add("ok", "Every pair has the same amount in both statements (" + r.matched.length + " pairs).");
+  r.issues.forEach((i) => add(i.level, i.text));
+  fill("gonly", r.gopayOnly, (g) => [{ t: g.date + " " + g.time }, { t: g.counterparty }, { t: num(Math.abs(g.amount)), n: 1 }, { t: g.inJagoPeriod ? "yes" : "no" }]);
+  fill("jonly", r.jagoGopayOnly, (x) => [{ t: x.date + " " + x.time }, { t: x.gopayNote || x.notes }, { t: num(Math.abs(x.amount)), n: 1 }, { t: x.statementPocket }]);
+  fill("jother", r.jagoOther, (x) => [{ t: x.date + " " + x.time }, { t: LABEL[x.kind] || x.kind }, { t: x.kind === "pocket" ? x.pocket : (x.party.name || x.party.line1) }, { t: num(x.amount), n: 1 }]);
+}
+async function run(fn) { const msg = $("msg"); msg.className = ""; msg.textContent = "Reading…"; try { await fn(); msg.textContent = ""; show(); } catch (err) { msg.className = "err"; msg.textContent = "Could not read: " + (err && err.message ? err.message : err); } }
+$("jago").addEventListener("change", (e) => run(async () => {
+  const list = []; for (const f of e.target.files) { const s = await loadJago(pdfjsLib, await f.arrayBuffer(), askPassword); if (s.error) throw new Error(f.name + ": " + s.error); list.push(s); }
+  jagoStatements = list.length ? list : null; if (list.some((s) => !s.ok)) $("msg").textContent = "";
+}));
+$("gopay").addEventListener("change", (e) => run(async () => { const f = e.target.files[0]; if (!f) return; const s = await loadGoPay(pdfjsLib, await f.arrayBuffer(), askPassword); if (s.error) throw new Error(s.error); gopayStatement = s; }));
+</script>
+</body>
+</html>

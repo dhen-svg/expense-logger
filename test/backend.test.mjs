@@ -48,7 +48,7 @@ globalThis.fetch = async (url, opts = {}) => {
   if (method === "PATCH" && path.startsWith("transfers?id=eq.")) return ok({});
   if (method === "DELETE") return ok({});
   if (path.startsWith("transfers?txn_no=eq.T2610001")) return ok([{ id: 1, txn_no: "T2610001", transfer_date: "2026-10-05", amount_out: 3000000 }]);
-  if (path.startsWith("transfers?id=eq.1&select=id,fee_ledger_id")) return ok([{ id: 1, fee_ledger_id: 500 }]);
+  if (path.startsWith("transfers?id=eq.1&select=")) return ok([{ id: 1, fee_ledger_id: 500 }]);
   if (path.startsWith("expense_categories?select=id,type")) return ok([{ id: 1, type: "income" }, { id: 15, type: "expense" }]);
   if (path.startsWith("expense_ledger?expense_date=gte")) return ok(ledgerFixture);
   if (path.startsWith("transfers?transfer_date=gte")) return ok(transfersFixture);

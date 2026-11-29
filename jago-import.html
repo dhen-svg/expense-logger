@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jago statement to ledger</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { --bg: #F4F6FB; --surface: #FFFFFF; --text: #141A2E; --muted: #55607A; --line: #E1E6F0; --primary: #4F46E5; --pos: #0F766E; --neg: #C2410C; --warn: #B45309; --bad: #C93A3F; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0F1220; --surface: #181C30; --text: #E8EAF6; --muted: #9AA3C0; --line: #262B45; --primary: #8B93FF; --pos: #5EEAD4; --neg: #FDBA74; --warn: #FCD34D; --bad: #FCA5A5; } }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; padding: 16px; max-width: 1000px; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  h1 { font-size: 22px; margin: 4px 0 6px; } h2 { font-size: 15px; margin: 0 0 8px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card { background: var(--surface); border-radius: 16px; padding: 14px; margin-top: 12px; }
+  .pick { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: 14px; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .pick:focus-within { outline: 3px solid var(--text); outline-offset: 2px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .k { font-size: 12px; color: var(--muted); } .v { font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .row { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; margin-top: 1px; }
+  .dot.ok { background: var(--pos); } .dot.warn { background: var(--warn); } .dot.error { background: var(--bad); } .dot.info { background: #64748B; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  input[type=search] { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); padding: 0 12px; font: inherit; margin-top: 10px; }
+  .scroll { overflow-x: auto; margin-top: 10px; border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; background: var(--surface); font-size: 13px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { position: sticky; top: 0; background: var(--surface); font-size: 12px; color: var(--muted); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pos { color: var(--pos); font-weight: 700; } .neg { color: var(--neg); font-weight: 700; }
+  button.act { min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  #msg { margin-top: 12px; } .err { color: var(--bad); font-weight: 700; }
+
+  a.back { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 700; text-decoration: none; }
+  .item { padding: 12px; } .item .top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .item .amt { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; } .item .when { font-size: 12px; color: var(--muted); }
+  .item label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  .item input[type=text], .item select { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 0 10px; font: inherit; }
+  .seg2 { display: flex; gap: 6px; margin-top: 10px; } .seg2 button { flex: 1; min-height: 44px; min-width: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; padding: 0 4px; }
+  .seg2 button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .go { width: 100%; min-height: 48px; border-radius: 14px; border: 0; background: var(--primary); color: #fff; font: inherit; font-weight: 800; margin-top: 12px; cursor: pointer; } .go:disabled { opacity: .45; cursor: default; }
+  .stat { margin-top: 8px; font-size: 13px; } .stat.bad { color: var(--bad); font-weight: 700; } .stat.good { color: var(--pos); font-weight: 700; }
+  details.card summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; } details.card .line { padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+</style>
+</head>
+<body>
+<a class="back" href="./">&lsaquo; Back to the app</a>
+<h1>Jago statement to ledger</h1>
+<p class="muted">Load a Jago PDF, or the CSV made by the reader. Lines already in your ledger are set aside. For the rest you check a small form and add it. The file is read on this device and nothing is uploaded.</p>
+<label class="pick"><input type="file" id="file" accept=".pdf,.csv,application/pdf,text/csv">Choose a Jago PDF or CSV</label>
+<div id="msg" role="status" aria-live="polite"></div>
+<div id="out" hidden>
+  <section class="card"><div class="grid" id="sum"></div></section>
+  <button class="go" id="all" type="button">Add every line that is ready</button>
+  <div id="cards"></div>
+  <details class="card"><summary>Already in your ledger (<span id="nIn">0</span>)</summary><div id="inLedger"></div></details>
+  <details class="card"><summary>Set aside (<span id="nSkip">0</span>)</summary><div id="skipped"></div></details>
+</div>
+<script type="module">
+import * as pdfjsLib from "./vendor/pdfjs/pdf.min.mjs";
+import { loadJago } from "./jago.js";
+import { buildEvents, matchLedger, parseCsv, ACCOUNT } from "./jago-events.js";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "./vendor/pdfjs/pdf.worker.min.mjs";
+const tg = window.Telegram && window.Telegram.WebApp; if (tg) { if (tg.ready) tg.ready(); if (tg.expand) tg.expand(); }
+const initData = tg ? tg.initData : "";
+const $ = (id) => document.getElementById(id);
+const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const num = (n) => Number(n).toLocaleString("id-ID", { maximumFractionDigits: 2 });
+let options = null, events = [], meta = {};
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": initData }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || "request failed"); return d;
+}
+const askPassword = (wrong) => Promise.resolve(window.prompt(wrong ? "That password is wrong. Try again, or leave empty to cancel." : "This PDF is password-protected. Enter the password. It is not stored."));
+const accName = (id) => (options.accounts.find((a) => String(a.id) === String(id)) || {}).name || "";
+const accId = (name) => { const a = options.accounts.find((x) => x.name.toLowerCase() === String(name).toLowerCase()); return a ? String(a.id) : ""; };
+function findSub(name, type) { if (!name) return ""; const s = options.subcategories.find((x) => x.name.toLowerCase() === name.toLowerCase() && (options.categories.find((c) => c.id === x.category_id) || {}).type === type); return s ? s.category_id + ":" + s.id : ""; }
+function catSelect(type, current) {
+  const s = mk("select"); s.setAttribute("aria-label", "Category"); const b = mk("option", "", "Choose a category"); b.value = ""; s.appendChild(b);
+  options.categories.filter((c) => c.type === type).forEach((c) => { const g = document.createElement("optgroup"); g.label = c.name; options.subcategories.filter((x) => x.category_id === c.id).forEach((x) => { const o = mk("option", "", x.name); o.value = c.id + ":" + x.id; g.appendChild(o); }); if (g.children.length) s.appendChild(g); });
+  s.value = current || ""; return s;
+}
+function accSelect(current, label) { const s = mk("select"); s.setAttribute("aria-label", label); const b = mk("option", "", "Choose an account"); b.value = ""; s.appendChild(b); options.accounts.forEach((a) => { const o = mk("option", "", a.name); o.value = String(a.id); s.appendChild(o); }); s.value = current || ""; return s; }
+const text = (ev) => [ev.desc, ev.comment].filter(Boolean).join(" - ");
+const ready = (ev) => ev.type === "skip" || (ev.type === "transfer" ? ev.from && ev.to && ev.from !== ev.to : !!ev.catSub);
+function counts() {
+  const open = events.filter((e) => e.view && !e.status).length, added = events.filter((e) => e.status === "added").length;
+  $("sum").querySelector("[data-k=open] .v").textContent = String(open); $("sum").querySelector("[data-k=added] .v").textContent = String(added);
+}
+function card(ev) {
+  const el = mk("section", "card item"); ev.el = el;
+  const draw = () => {
+    el.replaceChildren();
+    if (ev.status === "added") { el.append(mk("div", "stat good", "Added to the ledger: " + ev.date + " · " + ev.desc + " · Rp " + num(ev.amount))); return; }
+    if (ev.status === "skipped") { el.append(mk("div", "stat", "Set aside: " + ev.date + " · " + ev.desc + " · Rp " + num(ev.amount))); return; }
+    const top = mk("div", "top"); top.append(mk("div", "amt", "Rp " + num(ev.amount)), mk("div", "when", ev.date + " " + ev.time)); el.appendChild(top);
+    el.appendChild(mk("label", "", "What it was")); const d = mk("input"); d.type = "text"; d.value = ev.desc; d.addEventListener("input", () => { ev.desc = d.value; }); el.appendChild(d);
+    const seg = mk("div", "seg2"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Type");
+    [["expense", "Expense"], ["income", "Income"], ["transfer", "Transfer"], ["skip", "Skip"]].forEach(([k, l]) => { const b = mk("button", "", l); b.type = "button"; b.setAttribute("aria-pressed", String(ev.type === k)); b.addEventListener("click", () => { if (ev.type !== k) { ev.type = k; if (k === "transfer" && !ev.from) { ev.from = ev.row.amount < 0 ? accId(ACCOUNT) : ""; ev.to = ev.row.amount < 0 ? "" : accId(ACCOUNT); } if (k === "expense" || k === "income") ev.catSub = findSub(ev.sub, k) || ""; draw(); } }); seg.appendChild(b); });
+    el.appendChild(seg);
+    if (ev.type === "expense" || ev.type === "income") { el.appendChild(mk("label", "", "Category")); const s = catSelect(ev.type, ev.catSub); s.addEventListener("change", () => { ev.catSub = s.value; sync(); }); el.appendChild(s); }
+    else if (ev.type === "transfer") { el.appendChild(mk("label", "", "From")); const f = accSelect(ev.from, "From"); f.addEventListener("change", () => { ev.from = f.value; sync(); }); el.appendChild(f); el.appendChild(mk("label", "", "To")); const t = accSelect(ev.to, "To"); t.addEventListener("change", () => { ev.to = t.value; sync(); }); el.appendChild(t); }
+    else el.appendChild(mk("div", "stat", "This line will be set aside and not added."));
+    el.appendChild(mk("label", "", "Comment (optional)")); const c = mk("input"); c.type = "text"; c.value = ev.comment; c.addEventListener("input", () => { ev.comment = c.value; }); el.appendChild(c);
+    const go = mk("button", "go", ev.type === "skip" ? "Set aside" : "Add to the ledger"); go.type = "button"; ev.go = go; go.disabled = !ready(ev); go.addEventListener("click", () => addOne(ev)); el.appendChild(go);
+    const st = mk("div", "stat" + (ev.error ? " bad" : "")); st.textContent = ev.error || ""; ev.stat = st; el.appendChild(st);
+    if (ev.reason) el.appendChild(mk("div", "when", ev.reason));
+  };
+  const sync = () => { if (ev.go) ev.go.disabled = !ready(ev); };
+  ev.draw = draw; draw(); return el;
+}
+async function addOne(ev) {
+  if (ev.type === "skip") { ev.status = "skipped"; ev.draw(); counts(); return true; }
+  ev.error = ""; if (ev.go) ev.go.disabled = true;
+  try {
+    if (ev.type === "transfer") await api("POST", "/api/transfers", { transfer_date: ev.date, transfer_time: ev.time || "12:00", from_account_id: Number(ev.from), to_account_id: Number(ev.to), amount_out: ev.amount, fee_amount: 0, description: text(ev) || null });
+    else { const [c, s] = ev.catSub.split(":"); await api("POST", "/api/expenses", { expense_date: ev.date, expense_time: ev.time || "12:00", category_id: Number(c), subcategory_id: Number(s), account_id: Number(accId(ACCOUNT)), used_by_ids: [], amount: ev.amount, description: text(ev) || null, tags: ["statement"] }); }
+    ev.status = "added"; ev.draw(); counts(); return true;
+  } catch (err) { ev.error = err.message; ev.draw(); return false; }
+}
+async function fetchLedger(from, to) {
+  const out = []; let [y, m] = from.split("-").map(Number); const [ey, em] = to.split("-").map(Number);
+  while (y < ey || (y === ey && m <= em)) { for (let off = 0; ; off += 200) { const d = await api("GET", `/api/ledger?year=${y}&month=${m}&limit=200&offset=${off}`); out.push(...d.entries); if (!d.has_more) break; } m++; if (m > 12) { m = 1; y++; } }
+  return out;
+}
+function show(rows, m) {
+  events = buildEvents(rows); meta = m || {};
+  const dates = events.map((e) => e.date).sort(), from = dates[0], to = dates[dates.length - 1];
+  return fetchLedger(from, to).then((entries) => {
+    const r = matchLedger(events, entries); events.forEach((e) => { e.type = e.kind; e.catSub = e.kind === "expense" || e.kind === "income" ? findSub(e.sub, e.kind) : ""; if (e.kind === "transfer") { e.from = accId(e.from); e.to = accId(e.to); } });
+    r.toAdd.forEach((e) => { e.view = true; });
+    $("out").hidden = false; const sum = $("sum"); sum.replaceChildren();
+    const kv = (k, v, key) => { const d = mk("div"); if (key) d.dataset.k = key; d.append(mk("div", "k", k), mk("div", "v", v)); sum.appendChild(d); };
+    kv("Statement", (meta.pocket || "Jago") + (meta.pocketNo ? " " + meta.pocketNo : "")); kv("Period", from + " to " + to); kv("Lines read", String(rows.length));
+    kv("Already in your ledger", String(r.inLedger.length)); kv("To add", String(r.toAdd.length), "open"); kv("Added now", "0", "added"); kv("Set aside", String(r.skipped.length));
+    if (meta.closing !== undefined) kv("Balance on the last line", "Rp " + num(meta.closing));
+    const cards = $("cards"); cards.replaceChildren(); r.toAdd.forEach((e) => cards.appendChild(card(e)));
+    if (!r.toAdd.length) cards.appendChild(mk("div", "card stat good", "Everything in this statement is already in your ledger."));
+    $("nIn").textContent = String(r.inLedger.length); $("nSkip").textContent = String(r.skipped.length);
+    const il = $("inLedger"); il.replaceChildren(); r.inLedger.forEach(({ event: e }) => il.appendChild(mk("div", "line", e.date + " · " + e.desc + " · Rp " + num(e.amount))));
+    const sk = $("skipped"); sk.replaceChildren(); r.skipped.forEach((e) => sk.appendChild(mk("div", "line", e.date + " · " + e.desc + " · Rp " + num(e.amount) + " · " + e.reason)));
+  });
+}
+$("all").addEventListener("click", async () => { const b = $("all"); b.disabled = true; for (const e of events.filter((x) => x.view && !x.status && x.type !== "skip" && ready(x))) await addOne(e); b.disabled = false; });
+$("file").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; if (!f) return; const msg = $("msg"); msg.className = ""; msg.textContent = "Reading " + f.name + "…"; $("out").hidden = true;
+  try {
+    if (!initData) throw new Error("Open this page from the Telegram app, so it can compare with your ledger.");
+    if (!options) options = await api("GET", "/api/options");
+    let rows, m = {};
+    if (/\.csv$/i.test(f.name)) rows = parseCsv(await f.text());
+    else { const s = await loadJago(pdfjsLib, await f.arrayBuffer(), askPassword); if (s.error) throw new Error(s.error); if (!s.ok) throw new Error("A line may be missing or misread: " + s.issues.map((i) => i.text).join("; ")); rows = s.rows; m = { pocket: s.meta.pocket, pocketNo: s.meta.pocketNo, closing: s.closing }; }
+    if (!rows.length) throw new Error("No lines were found in this file.");
+    await show(rows, m); msg.textContent = "";
+  } catch (err) { msg.className = "err"; msg.textContent = err && err.message ? err.message : String(err); }
+});
+</script>
+</body>
+</html>
