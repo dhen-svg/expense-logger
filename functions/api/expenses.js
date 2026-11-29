@@ -37,6 +37,7 @@ export async function onRequestPost(context) {
     amount,
     description,
     tags,
+    event_id,
   } = body || {};
 
   // --- Basic shape validation ---
@@ -56,8 +57,8 @@ export async function onRequestPost(context) {
   if (!Number.isInteger(catId) || !Number.isInteger(subId) || !Number.isInteger(accId)) {
     return json({ error: "category_id, subcategory_id, account_id must be integers" }, 400);
   }
-  if (!Number.isFinite(amt) || amt <= 0) {
-    return json({ error: "amount must be a positive number" }, 400);
+  if (!Number.isFinite(amt) || amt === 0) {
+    return json({ error: "amount must be a non-zero number" }, 400);
   }
   const desc = typeof description === "string" ? description.slice(0, 500) : null;
 
@@ -151,7 +152,7 @@ export async function onRequestPost(context) {
   const lines = [
     `<b>TRANSACTION LOGGED</b> · #${row.txn_no || row.id}`,
     `- at ${fmtDateHuman(expense_date)} ${time} by ${escapeHtml(submittedBy)}`,
-    `- ${fmtIDR(amt)} on ${escapeHtml(account.name)}`,
+    `- ${amt < 0 ? "Refund " : ""}${fmtIDR(Math.abs(amt))} on ${escapeHtml(account.name)}`,
     `- ${category.type === "income" ? "Income" : "Expense"} / ${escapeHtml(category.name)} / ${escapeHtml(subcategory.name)}`,
     `- Used by ${escapeHtml(usedByText)}`,
     `- Note: ${desc ? escapeHtml(desc) : "-"}`,
@@ -250,7 +251,7 @@ export async function onRequestPatch(context) {
   const upd = await supabaseRequest(env, `expense_ledger?id=eq.${id}`, {
     method: "PATCH",
     headers: { Prefer: "return=representation" },
-    body: JSON.stringify({ expense_date, expense_time: time, category_id: catId, subcategory_id: subId, account_id: accId, used_by_ids: usedByIds, amount: amt, description: desc, tags: tagNames }),
+    body: JSON.stringify({ expense_date, expense_time: time, category_id: catId, subcategory_id: subId, account_id: accId, used_by_ids: usedByIds, amount: amt, description: desc, tags: tagNames, event_id: event_id ? Number(event_id) : null }),
   });
   if (!upd.ok) return json({ error: "update failed", detail: await upd.text() }, 502);
   const [row] = await upd.json();

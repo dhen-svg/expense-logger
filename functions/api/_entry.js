@@ -11,7 +11,7 @@ export async function validateExpenseBody(env, body) {
   const catId = Number(category_id), subId = Number(subcategory_id), accId = Number(account_id), amt = Number(amount);
   const usedByIds = Array.isArray(used_by_ids) ? [...new Set(used_by_ids.map(Number).filter(Number.isInteger))] : [];
   if (!Number.isInteger(catId) || !Number.isInteger(subId) || !Number.isInteger(accId)) return bad("category_id, subcategory_id, account_id must be integers");
-  if (!Number.isFinite(amt) || amt <= 0) return bad("amount must be a positive number");
+  if (!Number.isFinite(amt) || amt === 0) return bad("amount must be a non-zero number");
   const desc = typeof description === "string" ? description.slice(0, 500) : null;
   const tagNames = Array.isArray(tags) ? [...new Set(tags.map((t) => String(t).trim().toLowerCase()).filter(Boolean))].slice(0, 10) : [];
 

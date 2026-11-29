@@ -268,6 +268,11 @@
     <label for="tags">Tags</label>
     <input type="text" id="tags" placeholder="comma separated, e.g. weekend, urgent" list="tag-options" />
     <datalist id="tag-options"></datalist>
+
+    <div id="event-wrap" hidden>
+      <label for="event-id">Event <span class="hint" style="font-weight:400">(optional)</span></label>
+      <select id="event-id"><option value="">No event</option></select>
+    </div>
   </div>
 
   <div id="form-transfer" hidden>
@@ -915,10 +920,11 @@ el("save").addEventListener("click", async () => {
     amount: (() => { const r = evalAmount(el("amount").value); return r.ok ? String(r.value) : el("amount").value; })(),
     description: el("description").value,
     tags: tagList,
+    event_id: el("event-id").value ? Number(el("event-id").value) : null,
   };
 
   if (!payload.expense_date || !payload.category_id || !payload.subcategory_id ||
-      !payload.account_id || !payload.amount || Number(payload.amount) <= 0) {
+      !payload.account_id || !payload.amount || Number(payload.amount) === 0) {
     setStatus("Fill in date, category, subcategory, amount, and account.", "error");
     return;
   }
