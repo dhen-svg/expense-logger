@@ -121,6 +121,17 @@
   :root[data-scheme="dark"] button.danger { color: #ff8a80; border-color: #ff8a80; }
   .dayhdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--hint); margin: 16px 0 4px; }
   .entry { border-bottom: 1px solid var(--secondary-bg); }
+  #drill-list .lrow { cursor: pointer; min-height: 44px; }
+  .mrow { border-bottom: 1px solid var(--secondary-bg); }
+  .mrow > .mhead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 44px; padding: 6px 0; width: 100%; background: transparent; border: 0; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
+  .mrow .chev { color: var(--hint); transition: transform 0.15s; } .mrow[aria-expanded="true"] .chev { transform: rotate(90deg); }
+  .mrow .weeks { padding: 0 0 8px 28px; }
+  .mrow .wk { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-height: 40px; align-items: center; padding: 4px 0; background: transparent; border: 0; font: inherit; color: var(--text); cursor: pointer; width: 100%; text-align: left; }
+  .mrow .wk span.d { color: var(--hint); font-size: 12px; }
+  .seg2 { display: flex; background: var(--secondary-bg); border-radius: 12px; padding: 3px; margin-top: 8px; }
+  .seg2 button { flex: 1; min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .seg2 button[aria-pressed="true"] { background: var(--surface, #fff); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  #drill-list .lrow:hover, #drill-list .lrow:focus-visible { background: var(--secondary-bg); border-radius: 10px; }
   .ehead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; width: 100%; min-height: 56px; margin: 0; padding: 8px 0; background: transparent; color: var(--text); border: none; border-radius: 0; text-align: left; font-weight: 400; align-items: center; }
   .ehead .t { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ehead .m { font-size: 12px; color: var(--hint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -325,6 +336,17 @@
     <div id="cal-day"></div>
   </div>
 
+  <div id="view-drill" hidden>
+    <div class="monthnav">
+      <button type="button" id="drill-back" aria-label="Back">&lsaquo; Back</button>
+    </div>
+    <h2 id="drill-title"></h2>
+    <p class="hint" id="drill-sub"></p>
+    <div id="drill-chart"></div>
+    <div id="drill-msg" class="dmsg" role="status"></div>
+    <div id="drill-list"></div>
+  </div>
+
   <div id="view-dash" hidden>
     <div class="seg" id="dash-tabs" role="group" aria-label="Dashboard view">
       <button type="button" id="dt-cash" aria-pressed="true">Cashflow</button>
@@ -365,6 +387,9 @@
         <div id="dash-trend"></div>
         <h2>Money in and out, by account</h2>
         <div id="dash-acc"></div>
+        <h2>Months</h2>
+        <p class="hint">Tap a month to see its entries, or open it to see its weeks (Sunday to Saturday). A week can span two months.</p>
+        <div id="months-table"></div>
       </section>
 
       <section id="dp-budget" hidden>
@@ -378,7 +403,11 @@
         <div id="dash-income-plan"></div>
         <h2>Biggest deviations</h2>
         <div id="dash-top"></div>
-        <h2>Year to date, whole year</h2>
+        <h2>Year to date</h2>
+        <div class="seg2" id="records-toggle" role="group" aria-label="Year to date range" style="max-width:260px">
+          <button type="button" data-v="clip" aria-pressed="true">Since Sep 2026</button>
+          <button type="button" data-v="full" aria-pressed="false">Full year</button>
+        </div>
         <div id="dash-ytd"></div>
         <p class="hint">The plan is built on assumptions. Deviations are normal and show what to learn, not what to fix.</p>
       </section>
@@ -440,7 +469,9 @@ const initData = tg?.initData || "";
 const startParam = tg?.initDataUnsafe?.start_param || "";
 let categories = [], subcategories = [], accounts = [], spenders = [], knownTags = [];
 let transfersEnabled = false;
-let mode = "txn";
+let mode = "txn", drillReturn = "dash";
+const RECORDS_START_MONTH = 9; // September 2026
+let recordsClipped = localStorage.getItem("recordsClipped") !== "0"; // default ON (clipped to Sep)
 
 const el = (id) => document.getElementById(id);
 const statusEl = el("status");
@@ -550,24 +581,164 @@ function refreshTransferLabels() {
     : "A fee in this currency stays on the transfer only, because the expense ledger is IDR.";
 }
 
+// ---------------- Explore: category / subcategory / account drill-down ----------------
+const yearCache = new Map(); // year -> Promise<entries[]>
+function fetchYearEntries(year) {
+  if (yearCache.has(year)) return yearCache.get(year);
+  const p = (async () => {
+    const months = await Promise.all(Array.from({ length: 12 }, (_, i) => i + 1).map(async (m) => {
+      let offset = 0, out = [];
+      for (;;) {
+        const res = await fetch("/api/ledger?year=" + year + "&month=" + m + "&type=all&limit=200&offset=" + offset, { headers: { "X-Telegram-Init-Data": initData } });
+        if (!res.ok) throw new Error("status " + res.status);
+        const d = await res.json();
+        out = out.concat(d.entries);
+        if (!d.has_more) break;
+        offset += 200;
+      }
+      return out;
+    }));
+    return months.flat();
+  })();
+  yearCache.set(year, p);
+  p.catch(() => yearCache.delete(year));
+  return p;
+}
+function monthlySeries(entries, filterFn) {
+  const series = Array.from({ length: 12 }, () => 0);
+  for (const e of entries) if (filterFn(e)) series[Number(e.date.slice(5, 7)) - 1] += e.amount;
+  return series;
+}
+function drillBarChart(series, year, highlightMonth) {
+  const NS = "http://www.w3.org/2000/svg", W = 340, H = 150, L = 8, R = 8, T = 10, B = 24, pw = W - L - R, ph = H - T - B, step = pw / 12, bw = 14;
+  const mkSvg = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  const max = Math.max(...series, 1), LET = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+  const svg = mkSvg("svg", { viewBox: "0 0 " + W + " " + H, class: "chart", role: "img", "aria-label": "By month in " + year + ": " + series.map((v, i) => MONTHS[i] + " " + rpc(v)).join(", ") });
+  svg.appendChild(mkSvg("line", { x1: L, x2: W - R, y1: T + ph, y2: T + ph, stroke: "var(--hint)", "stroke-opacity": 0.4 }));
+  series.forEach((v, i) => {
+    const x0 = L + i * step;
+    if (i + 1 === highlightMonth) svg.appendChild(mkSvg("rect", { x: x0, y: T, width: step, height: ph, fill: "var(--secondary-bg)", rx: 4 }));
+    const h = (v / max) * ph;
+    svg.appendChild(mkSvg("rect", { x: x0 + step / 2 - bw / 2, y: T + ph - h, width: bw, height: Math.max(h, v > 0 ? 2 : 0), fill: "var(--button)", rx: 2 }));
+    const t = mkSvg("text", { x: x0 + step / 2, y: H - 7, "text-anchor": "middle", "font-size": 11, fill: "var(--hint)" }); t.textContent = LET[i]; svg.appendChild(t);
+  });
+  return svg;
+}
+// state: { level: "category"|"subcategory"|"transactions", type, year, categoryName, subName, accountName, filterFn, title, sub }
+let drillState = null;
+async function openDrill(state) {
+  drillState = state; setMode("drill");
+  el("drill-title").textContent = state.title; el("drill-sub").textContent = state.sub || "";
+  el("drill-chart").replaceChildren(); el("drill-list").replaceChildren(); el("drill-msg").textContent = "Loading…";
+  try {
+    const entries = await fetchYearEntries(state.year);
+    el("drill-msg").textContent = "";
+    const matches = entries.filter(state.filterFn);
+    if (state.level !== "transactions") {
+      const series = monthlySeries(matches, () => true);
+      el("drill-chart").appendChild(drillBarChart(series, state.year));
+      renderDrillGroups(matches, state);
+    } else {
+      const series = monthlySeries(matches.filter((e) => e.kind !== "transfer"), () => true);
+      el("drill-chart").appendChild(drillBarChart(series, state.year));
+      renderDrillTransactions(matches, state);
+    }
+  } catch (err) {
+    el("drill-msg").textContent = "Could not load this. " + err.message;
+  }
+}
+function renderDrillGroups(matches, state) {
+  const host = el("drill-list"); host.replaceChildren();
+  const by = new Map();
+  for (const e of matches) {
+    if (e.kind === "transfer") continue;
+    const key = state.level === "category" ? e.subcategory : e.account;
+    if (!key) continue;
+    by.set(key, (by.get(key) || 0) + e.amount);
+  }
+  const rows = [...by.entries()].sort((a, b) => b[1] - a[1]);
+  if (!rows.length) { host.appendChild(mk("p", "hint", "Nothing here for " + state.year + ".")); return; }
+  const total = rows.reduce((t, [, v]) => t + v, 0);
+  for (const [name, amount] of rows) {
+    const row = mk("div", "lrow"); row.tabIndex = 0; row.setAttribute("role", "button");
+    row.append(catBadge(name, 26), mk("span", "n", name), mk("span", "p", Math.round((amount / total) * 100) + "%"), mk("span", "a", rpc(amount)));
+    const go = () => openDrill(state.level === "category"
+      ? { level: "transactions", type: state.type, year: state.year, title: name, sub: state.title, filterFn: (e) => state.filterFn(e) && e.subcategory === name }
+      : { level: "transactions", type: state.type, year: state.year, title: name, sub: "Account", filterFn: (e) => (e.kind === "transfer" ? e.from === name || e.to === name : e.account === name) });
+    row.addEventListener("click", go); row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+    host.appendChild(row);
+  }
+}
+function renderDrillTransactions(matches, state) {
+  const host = el("drill-list"); host.replaceChildren();
+  const rows = matches.slice().sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+  const total = rows.filter((e) => e.kind !== "transfer").reduce((t, e) => t + (e.kind === "income" ? e.amount : -e.amount), 0);
+  host.appendChild(mk("p", "hint", rows.length + (rows.length === 1 ? " entry" : " entries") + " in " + state.year + (rows.filter((e) => e.kind !== "transfer").length ? " · net " + rpc(total) : "")));
+  if (!rows.length) { host.appendChild(mk("p", "hint", "Nothing here.")); return; }
+  for (const e of rows) host.appendChild(entryNode(e));
+}
+el("drill-back").addEventListener("click", () => setMode(drillReturn));
+
+
+// ---- Point 14: records-start toggle wiring ----
+el("records-toggle").querySelectorAll("button").forEach((b) => {
+  b.setAttribute("aria-pressed", String(b.dataset.v === (recordsClipped ? "clip" : "full")));
+  b.addEventListener("click", () => {
+    recordsClipped = b.dataset.v === "clip";
+    localStorage.setItem("recordsClipped", recordsClipped ? "1" : "0");
+    el("records-toggle").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    if (lastDashData) { const ytd = el("dash-ytd"); ytd.replaceChildren(); const clipped = clipYtd(lastDashData.ytd, lastDashData.year); const spanLabel = (recordsClipped && lastDashData.year === 2026) ? "since Sep 2026" : "this year"; ytd.appendChild(ytdChart(clipped, spanLabel)); }
+  });
+});
+// ---- Point 11: months-into-weeks table ----
+function isoWeekStart(date) { const d = new Date(date); d.setDate(d.getDate() - d.getDay()); return d; } // Sunday of that week
+function isoWeekEnd(date) { const d = new Date(date); d.setDate(d.getDate() + (6 - d.getDay())); return d; } // Saturday
+function weekKey(d) { const y = d.getFullYear(), m = d.getMonth(), day = d.getDate(); return `${y}-${String(m+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`; }
+function fmt2(d) { return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }); }
+function weeksInMonth(year, month) {
+  const weeks = []; let d = new Date(year, month - 1, 1);
+  while (d.getMonth() === month - 1) {
+    const ws = isoWeekStart(d); const we = isoWeekEnd(d);
+    const key = weekKey(ws);
+    if (!weeks.length || weeks[weeks.length - 1].key !== key) weeks.push({ key, start: new Date(ws), end: new Date(we), label: fmt2(ws) + " – " + fmt2(we) });
+    d.setDate(d.getDate() + 1);
+  }
+  return weeks;
+}
+function renderMonthsTable(year) {
+  const host = el("months-table"); host.replaceChildren();
+  for (let m = 1; m <= 12; m++) {
+    const wrap = mk("div", "mrow"); wrap.setAttribute("aria-expanded", "false");
+    const hd = mk("button", "mhead"); hd.type = "button";
+    hd.append(mk("span", "", MONTHS[m - 1]), mk("span", "chev", "›"), mk("span", "k", String(year)));
+    wrap.appendChild(hd);
+    const tap = () => { const from = `${year}-${String(m).padStart(2,"0")}-01`; const to = `${year}-${String(m).padStart(2,"0")}-${new Date(year, m, 0).getDate()}`; openDrill({ level: "transactions", type: "all", year, title: MONTHS[m - 1] + " " + year, sub: "All entries", filterFn: (e) => e.date >= from && e.date <= to }); };
+    hd.addEventListener("click", tap);
+    // expand/collapse to show weeks on long press / second click
+    let clicks = 0; hd.addEventListener("click", () => { clicks++; if (clicks === 2) { clicks = 0; const open = wrap.getAttribute("aria-expanded") === "true"; wrap.setAttribute("aria-expanded", String(!open)); if (!open && !wrap.querySelector(".weeks")) { const wk = mk("div", "weeks"); weeksInMonth(year, m).forEach((w) => { const wb = mk("button", "wk"); wb.type = "button"; wb.append(mk("span", "d", w.label)); wk.appendChild(wb); wb.addEventListener("click", (ev) => { ev.stopPropagation(); openDrill({ level: "transactions", type: "all", year, title: w.label, sub: MONTHS[m - 1] + " " + year + " week", filterFn: (e) => e.date >= weekKey(w.start) && e.date <= weekKey(w.end) }); }); }); wrap.appendChild(wk); } } });
+    host.appendChild(wrap);
+  }
+}
 function setMode(next) {
+  if (next !== "drill" && mode !== "drill") drillReturn = next;
   mode = next;
   const dash = next === "dash";
   el("form-txn").hidden = next !== "txn";
   el("form-transfer").hidden = next !== "transfer";
-  const ledger = next === "ledger", cal = next === "cal";
+  const ledger = next === "ledger", cal = next === "cal", drill = next === "drill";
   el("view-dash").hidden = !dash;
   el("view-ledger").hidden = !ledger;
   el("view-cal").hidden = !cal;
-  el("row-when").hidden = dash || ledger || cal;
-  el("save").hidden = dash || ledger || cal;
-  el("status").hidden = dash || ledger || cal;
+  el("view-drill").hidden = !drill;
+  el("row-when").hidden = dash || ledger || cal || drill;
+  el("save").hidden = dash || ledger || cal || drill;
+  el("status").hidden = dash || ledger || cal || drill;
   el("mode-ledger").setAttribute("aria-pressed", String(ledger));
   el("mode-cal").setAttribute("aria-pressed", String(cal));
   el("mode-txn").setAttribute("aria-pressed", String(next === "txn"));
   el("mode-transfer").setAttribute("aria-pressed", String(next === "transfer"));
-  el("mode-dash").setAttribute("aria-pressed", String(dash));
-  el("title").textContent = next === "txn" ? "New Transaction" : next === "transfer" ? "New Transfer" : ledger ? "Ledger" : cal ? "Calendar" : "Dashboard";
+  el("mode-dash").setAttribute("aria-pressed", String(dash || drill));
+  el("title").textContent = next === "txn" ? "New Transaction" : next === "transfer" ? "New Transfer" : ledger ? "Ledger" : cal ? "Calendar" : drill ? "Explore" : "Dashboard";
   el("save").textContent = next === "txn" ? "Save" : "Save transfer";
   if (editing && (next === "txn" || next === "transfer")) { el("title").textContent = next === "txn" ? "Edit entry" : "Edit transfer"; el("save").textContent = "Save changes"; }
   setStatus("");
@@ -875,24 +1046,30 @@ function setDashMsg(text, kind, retry) {
   const m = el("dash-msg"); m.textContent = text; m.className = "dmsg" + (kind ? " " + kind : "");
   if (retry) { const b = mk("button", "", "Try again"); b.type = "button"; b.addEventListener("click", loadDashboard); m.appendChild(document.createElement("br")); m.appendChild(b); }
 }
-function ytdChart(rows) {
+function clipYtd(ytd, year) {
+  if (!recordsClipped || year !== 2026) return ytd;
+  const idx = RECORDS_START_MONTH - 1; // 0-based index for Sep = 8
+  const basePlan = idx > 0 && ytd[idx - 1] ? ytd[idx - 1].plan : 0;
+  const baseActual = idx > 0 && ytd[idx - 1] && ytd[idx - 1].actual != null ? ytd[idx - 1].actual : 0;
+  return ytd.slice(idx).map((r) => ({ month: r.month, plan: r.plan - basePlan, actual: r.actual == null ? null : r.actual - baseActual }));
+}
+function ytdChart(rows, spanLabel) {
   const W = 340, H = 170, L = 8, R = 8, T = 10, B = 24, pw = W - L - R, ph = H - T - B;
+  const n = rows.length, last0 = Math.max(n - 1, 1);
   const max = Math.max(...rows.map((r) => Math.max(r.plan, r.actual || 0)), 1);
-  const x = (i) => L + (i / 11) * pw, y = (v) => T + ph - (v / max) * ph;
+  const x = (i) => L + (i / last0) * pw, y = (v) => T + ph - (v / max) * ph;
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "chart"); svg.setAttribute("role", "img");
   const last = rows.filter((r) => r.actual !== null).at(-1);
-  svg.setAttribute("aria-label", `Cumulative spending this year: plan ${rp(rows[11].plan)} for the full year, actual ${rp(last ? last.actual : 0)} so far`);
+  svg.setAttribute("aria-label", `Cumulative spending ${spanLabel || "this year"}: plan ${rp(rows[last0].plan)}, actual ${rp(last ? last.actual : 0)} so far`);
   const mkSvg = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
   svg.appendChild(mkSvg("line", { x1: L, x2: W - R, y1: T + ph, y2: T + ph, stroke: "var(--hint)", "stroke-opacity": "0.4" }));
   const path = (pts, attrs) => mkSvg("path", Object.assign({ d: pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(""), fill: "none", "stroke-width": "2", "stroke-linejoin": "round" }, attrs));
   svg.appendChild(path(rows.map((r, i) => [x(i), y(r.plan)]), { stroke: "var(--hint)", "stroke-dasharray": "5 4" }));
   const act = rows.map((r, i) => (r.actual === null ? null : [x(i), y(r.actual)])).filter(Boolean);
-  if (act.length) {
-    svg.appendChild(path(act, { stroke: "var(--button)" }));
-    svg.appendChild(mkSvg("circle", { cx: act.at(-1)[0], cy: act.at(-1)[1], r: "4", fill: "var(--button)" }));
-  }
-  [0, 2, 5, 8, 11].forEach((i) => { const t = mkSvg("text", { x: x(i), y: H - 6, "text-anchor": i === 0 ? "start" : i === 11 ? "end" : "middle", "font-size": "11", fill: "var(--hint)" }); t.textContent = MONTHS[i]; svg.appendChild(t); });
+  if (act.length) { svg.appendChild(path(act, { stroke: "var(--button)" })); svg.appendChild(mkSvg("circle", { cx: act.at(-1)[0], cy: act.at(-1)[1], r: "4", fill: "var(--button)" })); }
+  const ticks = n === 12 ? [0, 2, 5, 8, 11] : Array.from({ length: Math.min(n, 5) }, (_, k) => Math.round(k * last0 / (Math.min(n, 5) - 1 || 1)));
+  [...new Set(ticks)].forEach((i) => { const t = mkSvg("text", { x: x(i), y: H - 6, "text-anchor": i === 0 ? "start" : i === last0 ? "end" : "middle", "font-size": "11", fill: "var(--hint)" }); t.textContent = MONTHS[rows[i].month - 1]; svg.appendChild(t); });
   return svg;
 }
 function statBlock(title, sub, w) {
@@ -935,6 +1112,11 @@ function donutBlock(hostId, items, emptyText, ariaName) {
     const row = mk("div", "lrow"), sw = catBadge(it.name === "Other" ? "Others" : it.name, 26, it.name === "Other" ? OTHER_COLOR : PALETTE[i]);
     const pct = (it.amount / total) * 100;
     row.append(sw, mk("span", "n", it.name), mk("span", "p", pct < 1 ? "<1%" : Math.round(pct) + "%"), mk("span", "a", rpc(it.amount)));
+    if (it.name !== "Other" && (hostId === "dash-donut-exp" || hostId === "dash-donut-inc")) {
+      row.tabIndex = 0; row.setAttribute("role", "button"); row.style.cursor = "pointer";
+      const type = hostId === "dash-donut-exp" ? "expense" : "income", go = () => openDrill({ level: "category", type, year: dashYear, title: it.name, sub: type === "expense" ? "Spending" : "Income", filterFn: (e) => e.kind === type && e.category === it.name });
+      row.addEventListener("click", go); row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+    }
     if (it.prev !== undefined) {
       const chg = it.prev === 0 ? (it.amount > 0 ? "new" : "") : Math.round(((it.amount - it.prev) / it.prev) * 100);
       const txt = chg === "new" || chg === "" ? chg : (chg > 0 ? "+" : "") + chg + "%";
@@ -1241,7 +1423,9 @@ function renderHero(d) {
   card.appendChild(mk("div", "s", "Spent " + rpc(t.expense) + " · came in " + rpc(t.income) + (elapsed > 0 ? " · average " + rpc(avg) + " a day over " + elapsed + " days" : "")));
   host.appendChild(card);
 }
+let lastDashData = null;
 function renderDashboard(d) {
+  lastDashData = d;
   renderHero(d);
   renderNow(d.now); renderComposition(d.composition); renderTrend(d.trend, d.month); renderIncomePlan(d.income_budget); renderAssets(d.assets);
   el("dash-month").textContent = MONTHS[d.month - 1] + " " + d.year;
@@ -1262,10 +1446,17 @@ function renderDashboard(d) {
     nameWrap.append(catBadge(c.name, 26), document.createTextNode(c.name)); row.append(nameWrap, mk("span", "", rp(c.actual) + " of " + rp(c.plan)));
     const dv = devText(c.plan, c.actual);
     sum.append(row, bar(c.plan, c.actual), mk("div", "dev " + dv.c, dv.t)); det.appendChild(sum);
+    const openCat = () => openDrill({ level: "category", type: "expense", year: dashYear, title: c.name, sub: "Spending", filterFn: (e) => e.kind === "expense" && e.category === c.name });
+    nameWrap.style.cssText = "cursor:pointer; min-height:44px; display:inline-flex; align-items:center;"; nameWrap.tabIndex = 0; nameWrap.setAttribute("role", "button");
+    nameWrap.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); openCat(); });
+    nameWrap.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); openCat(); } });
     for (const s of c.subs) {
       const sd = devText(s.plan, s.actual), box = mk("div", "sub"), r = mk("div", "crow");
-      r.append(mk("b", "", s.name), mk("span", "", rp(s.actual) + " of " + rp(s.plan)));
+      const subName = mk("b", "", s.name); subName.style.cssText = "cursor:pointer; min-height:44px; display:inline-flex; align-items:center;"; subName.tabIndex = 0; subName.setAttribute("role", "button");
+      r.append(subName, mk("span", "", rp(s.actual) + " of " + rp(s.plan)));
       box.append(r, bar(s.plan, s.actual), mk("div", "dev " + sd.c, sd.t)); det.appendChild(box);
+      const openSub = () => openDrill({ level: "transactions", type: "expense", year: dashYear, title: s.name, sub: c.name, filterFn: (e) => e.kind === "expense" && e.subcategory === s.name });
+      subName.addEventListener("click", openSub); subName.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openSub(); } });
     }
     cats.appendChild(det);
   }
@@ -1278,7 +1469,7 @@ function renderDashboard(d) {
     top.appendChild(row);
   }
 
-  const ytd = el("dash-ytd"); ytd.replaceChildren(); ytd.appendChild(ytdChart(d.ytd));
+  const ytd = el("dash-ytd"); ytd.replaceChildren(); const clipped = clipYtd(d.ytd, d.year); const spanLabel = (recordsClipped && d.year === 2026) ? "since Sep 2026" : "this year"; ytd.appendChild(ytdChart(clipped, spanLabel));
   const lg = mk("div", "legend"); lg.append(mk("span", "", "Dashed: plan, whole year"), mk("span", "", "Solid: actual so far")); ytd.appendChild(lg);
   const lastRow = d.ytd.filter((r) => r.actual !== null).at(-1);
   const planToDate = d.ytd[d.month - 1].plan;
@@ -1287,8 +1478,11 @@ function renderDashboard(d) {
   const acc = el("dash-acc"); acc.replaceChildren();
   if (!d.accounts.length) acc.appendChild(mk("p", "hint", "No money moved in this month."));
   for (const a of d.accounts) {
-    const row = mk("div", "acc"); row.append(acctBadge(a.name, 24), document.createTextNode(a.name));
+    const row = mk("div", "acc"); row.style.cursor = "pointer"; row.tabIndex = 0; row.setAttribute("role", "button");
+    row.append(acctBadge(a.name, 24), document.createTextNode(a.name));
     row.appendChild(mk("small", "", "In " + fmtNat(a.inflow, a.currency) + " · Out " + fmtNat(a.outflow, a.currency) + " · Net " + (a.net < 0 ? "-" : "") + fmtNat(a.net, a.currency)));
+    const go = () => openDrill({ level: "transactions", type: "all", year: dashYear, title: a.name, sub: "Account", filterFn: (e) => (e.kind === "transfer" ? e.from === a.name || e.to === a.name : e.account === a.name) });
+    row.addEventListener("click", go); row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
     acc.appendChild(row);
   }
   el("dash-body").hidden = false;
