@@ -50,8 +50,6 @@
   .statline .slab { color: var(--hint); font-size: 12px; }
   .statline b { font-variant-numeric: tabular-nums; }
   .calc-hint.err { color: #c0392b; }
-  .splitrow { display: flex; gap: 8px; margin-bottom: 12px; }
-  .splitrow .splitchip { flex: none; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--secondary-bg); background: var(--secondary-bg); color: var(--text); font-size: 13px; }
   .ehead .m { display: flex; align-items: center; gap: 6px; }
   .ehead .m > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
@@ -242,12 +240,7 @@
     <label for="amount">Amount (IDR)</label>
     <input type="text" inputmode="decimal" id="amount" placeholder="0, or a sum like 45000+12500" autocomplete="off" />
     <div id="amount-calc" class="calc-hint" hidden></div>
-    <div class="splitrow" id="split-chips">
-      <button type="button" class="splitchip" data-n="2">÷2</button>
-      <button type="button" class="splitchip" data-n="3">÷3</button>
-      <button type="button" class="splitchip" data-n="4">÷4</button>
-    </div>
-
+    
     <div id="recent-wrap" hidden>
       <label id="recent-label">Recent</label>
       <div id="recent-chips" role="group" aria-labelledby="recent-label"></div>
@@ -684,7 +677,7 @@ function renderDrillTransactions(matches, state) {
   const total = rows.filter((e) => e.kind !== "transfer").reduce((t, e) => t + (e.kind === "income" ? e.amount : -e.amount), 0);
   host.appendChild(mk("p", "hint", rows.length + (rows.length === 1 ? " entry" : " entries") + " in " + state.year + (rows.filter((e) => e.kind !== "transfer").length ? " · net " + rpc(total) : "")));
   if (!rows.length) { host.appendChild(mk("p", "hint", "Nothing here.")); return; }
-  for (const e of rows) host.appendChild(entryNode(e));
+  for (const e of rows) { const wrap = mk("div"); wrap.style.cssText = "border-bottom:1px solid var(--secondary-bg)"; const dl = mk("div", "hint", e.date + (e.time ? "  " + e.time : "")); dl.style.cssText = "font-size:11px;padding:4px 0 0 44px"; wrap.appendChild(dl); wrap.appendChild(entryNode(e)); host.appendChild(wrap); }
 }
 el("drill-back").addEventListener("click", () => setMode(drillReturn));
 
@@ -696,7 +689,7 @@ el("records-toggle").querySelectorAll("button").forEach((b) => {
     recordsClipped = b.dataset.v === "clip";
     localStorage.setItem("recordsClipped", recordsClipped ? "1" : "0");
     el("records-toggle").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    if (lastDashData) { const ytd = el("dash-ytd"); ytd.replaceChildren(); const clipped = clipYtd(lastDashData.ytd, lastDashData.year); const spanLabel = (recordsClipped && lastDashData.year === 2026) ? "since Sep 2026" : "this year"; ytd.appendChild(ytdChart(clipped, spanLabel)); }
+    if (lastDashData) renderDashboard(lastDashData);
   });
 });
 // ---- Point 11: months-into-weeks table ----
@@ -793,6 +786,7 @@ async function loadOptions() {
 
     el("mode-transfer").hidden = !transfersEnabled;
     recentPairs = data.recent || [];
+    fetch("/api/events", { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (!d || !d.events || !d.events.length) return; const sel = el("event-id"); sel.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: "No event" })); d.events.forEach((ev) => sel.appendChild(Object.assign(document.createElement("option"), { value: ev.id, textContent: ev.name }))); el("event-wrap").hidden = false; }).catch(() => {}); 
     if (data.last_account_id && [...el("account").options].some((o) => o.value === String(data.last_account_id))) el("account").value = String(data.last_account_id);
     renderRecent();
     populateLedgerAccounts();
@@ -835,7 +829,9 @@ function parseLiteral(tok) {
   const v = Number(t); return Number.isFinite(v) ? (neg ? -v : v) : NaN;
 }
 function evalAmount(raw) {
-  const s = String(raw || "").trim(); if (!s) return { ok: false };
+  const raw2 = String(raw || "").trim();
+  if (/^-[\d.,]+$/.test(raw2)) { const v = parseLiteral(raw2.slice(1)) * -1; return Number.isFinite(v) && v !== 0 ? { ok: true, value: v, hint: "= Rp " + Math.abs(v).toLocaleString("id-ID") } : { ok: false, error: "Could not read that number" }; }
+  const s = raw2; if (!s) return { ok: false };
   if (!/^[-+0-9.,\/*\s]+$/.test(s)) return { ok: false, error: "Use digits and + - * / only" };
   const tokens = s.match(/[-+*/]|[0-9.,]+/g); if (!tokens) return { ok: false };
   let value = parseLiteral(tokens[0]); if (Number.isNaN(value)) return { ok: false, error: "Could not read that number" };
@@ -863,10 +859,6 @@ function bindMoney(input) {
   input.addEventListener("blur", () => { const r = evalAmount(input.value); if (r.ok) input.value = String(r.value); });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { const r = evalAmount(input.value); if (r.ok) { input.value = String(r.value); show(); } e.preventDefault(); } });
 }
-el("split-chips").querySelectorAll(".splitchip").forEach((b) => b.addEventListener("click", () => {
-  const r = evalAmount(el("amount").value); if (!r.ok || !r.value) return;
-  const n = Number(b.dataset.n); el("amount").value = String(Math.round((r.value / n) * 100) / 100); el("amount").dispatchEvent(new Event("input"));
-}));
 async function saveTransfer() {
   const from = accById(el("from_account").value);
   const to = accById(el("to_account").value);
@@ -1520,6 +1512,7 @@ function renderDashboard(d) {
     row.addEventListener("click", go); row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
     acc.appendChild(row);
   }
+  renderMonthsTable(d.year);
   el("dash-body").hidden = false;
   setDashMsg(d.meta.entries_in_month === 0 ? "Nothing logged for " + MONTHS[d.month - 1] + " " + d.year + " yet. The plan is shown for reference." : "");
 }

@@ -1,0 +1,33 @@
+# Changelog
+
+## v2.0.0 — 2026-11-29
+
+### New features
+- **Round 1 — Log form polish:** amount field first with decimal support and an in-field calculator (expressions, ÷2 ÷3 ÷4 split chips); Used By shows Dheny and Livia first with a "More" button, nobody preselected; description before tags; Cashflow boxes in one line with k/m notation; Ledger rows remark-first two-line layout; Calendar Net tab first and default, day view filtered by active tab.
+- **Round 2 — Explore drill-down:** tap a spending/income category, a Budget row, or an account to open a 12-month bar chart and a breakdown list that drills to transactions; months table in Cashflow (12 months, expand into Sun–Sat weeks, tap to open entries in Explore); "Since Sep 2026 / Full year" toggle on Budget YTD chart, stored locally.
+- **Round 3 — Events and negative amounts:** `events` table with optional budget, Event dropdown on the Log form; negative amounts accepted as refunds (save button labels "Save refund", bot labels "Refund Rp X").
+- **Round 4 — Livia claimable and balance override:** Claimable toggle on Log form when Livia_Duit_temporary is selected (defaults on, non-claimable entries excluded from the running balance); Balance adjustments section in Close tab (capped Rp 500.000, stored in `balance_overrides`).
+
+### Migrations required
+- `migration_v9_events_refunds.sql` — drop positive-amount constraint, add `events` table, link `event_id` to `expense_ledger`
+- `migration_v10_claimable_override.sql` — add `is_claimable` to `expense_ledger`, add `balance_overrides` table
+
+### Assets
+- `asset_snapshot_template.csv` — fill and import to Supabase to activate the Assets tab and net-worth drift
+
+---
+
+## v1.x — 2026-07 to 2026-10
+
+Original Telegram Mini App: Log, Transfer, Ledger, Calendar, Dashboard (Cashflow / Budget / Assets / Close), month-end close checklist, PDF + Excel + CSV report pack, bot commands /close /report /export /health.
+
+## v2.0.1 — 2026-11-30
+
+### Bug fixes
+1. Split-bill chips (÷2 ÷3 ÷4) removed from the Log form — they were making the layout chaotic. The calculator still evaluates expressions like `250000/3` typed directly into the amount field.
+2. Months table now renders correctly in Cashflow (the render call was missing from the dashboard load).
+3. Records-start toggle now rerenders the full Budget (all category rows, totals and the YTD chart), not just the YTD chart.
+4. Negative amounts like `-5000` in the amount field no longer show "finish the sum" — they are parsed correctly as refunds.
+5. Event dropdown now appears on the Log form once events exist in the database (the fetch was missing from the options load).
+6. Migration v9 and v10 SQL fixed: `CREATE POLICY IF NOT EXISTS` → `CREATE POLICY` (Postgres syntax error).
+7. Explore transaction list now shows the date and time above each row.

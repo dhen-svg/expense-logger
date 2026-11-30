@@ -20,6 +20,7 @@ def page(b, w=375, start="", opts=OPTIONS):
         u=r.request.url
         if u.endswith("/index.html"): r.fulfill(body=HTML,content_type="text/html")
         elif u.endswith("/api/options"): r.fulfill(json=opts)
+        elif "/api/events" in u: r.fulfill(json={"events":[]})
         elif u.endswith("/api/transfers"): p.posts.append(("transfers",r.request.post_data_json)); r.fulfill(json={"ok":True,"transfer":{"txn_no":"T2610001"}})
         elif u.endswith("/api/expenses"): p.posts.append(("expenses",r.request.post_data_json)); r.fulfill(json={"ok":True,"expense":{}})
         elif "/logos/" in u: r.fulfill(status=404,body="")

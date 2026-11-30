@@ -42,6 +42,7 @@ def page(b,w=375):
         u=r.request.url
         if u.endswith("/index.html"): r.fulfill(body=HTML,content_type="text/html")
         elif u.endswith("/api/options"): r.fulfill(json=OPTIONS)
+        elif "/api/events" in u: r.fulfill(json={"events":[]})
         elif "/api/dashboard" in u:
             import urllib.parse; q=dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query))
             r.fulfill(json=dash(int(q.get("year",2026)),int(q.get("month",10)),q.get("period","month")))
