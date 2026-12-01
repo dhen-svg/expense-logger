@@ -119,14 +119,18 @@
   :root[data-scheme="dark"] button.danger { color: #ff8a80; border-color: #ff8a80; }
   .dayhdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--hint); margin: 16px 0 4px; }
   .entry { border-bottom: 1px solid var(--secondary-bg); }
+  .op-strip { display: flex; gap: 6px; margin: -6px 0 8px; }
+  .op { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 18px; cursor: pointer; }
   #drill-list .lrow { cursor: pointer; min-height: 44px; }
   .toggle-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; }
   .toggle-row input[type=checkbox] { width: 44px; height: 28px; cursor: pointer; accent-color: var(--button); }
   .override-form { display: grid; gap: 8px; margin-top: 10px; }
   .override-form input, .override-form select { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: 0 10px; font: inherit; }
   .mrow { border-bottom: 1px solid var(--secondary-bg); }
-  .mrow > .mhead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 44px; padding: 6px 0; width: 100%; background: transparent; border: 0; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
-  .mrow .chev { color: var(--hint); transition: transform 0.15s; } .mrow[aria-expanded="true"] .chev { transform: rotate(90deg); }
+  .mrow .mhead { display: grid; grid-template-columns: 1fr auto auto; gap: 4px; align-items: center; min-height: 44px; padding: 6px 0; }
+  .mrow .mname { background: transparent; border: 0; font: inherit; font-weight: 600; color: var(--text); cursor: pointer; text-align: left; min-height: 44px; padding: 0; }
+  .mrow .chev { background: transparent; border: 0; font: inherit; color: var(--hint); min-height: 44px; min-width: 44px; cursor: pointer; font-size: 18px; transition: transform 0.15s; }
+  .mrow[aria-expanded="true"] .chev { transform: rotate(90deg); }
   .mrow .weeks { padding: 0 0 8px 28px; }
   .mrow .wk { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; min-height: 40px; align-items: center; padding: 4px 0; background: transparent; border: 0; font: inherit; color: var(--text); cursor: pointer; width: 100%; text-align: left; }
   .mrow .wk span.d { color: var(--hint); font-size: 12px; }
@@ -238,8 +242,15 @@
 
   <div id="form-txn">
     <label for="amount">Amount (IDR)</label>
-    <input type="text" inputmode="decimal" id="amount" placeholder="0, or a sum like 45000+12500" autocomplete="off" />
+    <input type="text" inputmode="text" autocorrect="off" autocapitalize="none" id="amount" placeholder="0 or 45000+12500 or 250000/4" autocomplete="off" />
     <div id="amount-calc" class="calc-hint" hidden></div>
+    <div class="op-strip" id="op-strip" hidden>
+      <button type="button" class="op" data-op="+">+</button>
+      <button type="button" class="op" data-op="-">−</button>
+      <button type="button" class="op" data-op="*">×</button>
+      <button type="button" class="op" data-op="/">÷</button>
+      <button type="button" class="op" data-op="BACK">⌫</button>
+    </div>
     
     <div id="recent-wrap" hidden>
       <label id="recent-label">Recent</label>
@@ -253,6 +264,10 @@
 
     <label for="account">Payment Account</label>
     <select id="account"></select>
+
+    <div id="claimable-wrap" hidden>
+      <label class="toggle-row"><span>Claimable — Livia owes you this back</span><input type="checkbox" id="is-claimable" checked /></label>
+    </div>
 
     <label>Used By</label>
     <div id="used_by_primary" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
@@ -405,7 +420,7 @@
         <div id="dash-income-plan"></div>
         <h2>Biggest deviations</h2>
         <div id="dash-top"></div>
-        <h2>Year to date</h2>
+        <h2 id="ytd-heading">Year to date</h2>
         <div class="seg2" id="records-toggle" role="group" aria-label="Year to date range" style="max-width:260px">
           <button type="button" data-v="clip" aria-pressed="true">Since Sep 2026</button>
           <button type="button" data-v="full" aria-pressed="false">Full year</button>
@@ -689,6 +704,7 @@ el("records-toggle").querySelectorAll("button").forEach((b) => {
     recordsClipped = b.dataset.v === "clip";
     localStorage.setItem("recordsClipped", recordsClipped ? "1" : "0");
     el("records-toggle").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    el("ytd-heading").textContent = recordsClipped ? "Year to date · since Sep 2026" : "Year to date · full year";
     if (lastDashData) renderDashboard(lastDashData);
   });
 });
@@ -711,13 +727,26 @@ function renderMonthsTable(year) {
   const host = el("months-table"); host.replaceChildren();
   for (let m = 1; m <= 12; m++) {
     const wrap = mk("div", "mrow"); wrap.setAttribute("aria-expanded", "false");
-    const hd = mk("button", "mhead"); hd.type = "button";
-    hd.append(mk("span", "", MONTHS[m - 1]), mk("span", "chev", "›"), mk("span", "k", String(year)));
+    const mname = mk("button", "mname"); mname.type = "button"; mname.textContent = MONTHS[m - 1];
+    const chev = mk("span", "chev"); chev.textContent = "›"; chev.setAttribute("aria-hidden", "true");
+    const hd = mk("div", "mhead"); hd.append(mname, chev, mk("span", "k", String(year)));
     wrap.appendChild(hd);
-    const tap = () => { const from = `${year}-${String(m).padStart(2,"0")}-01`; const to = `${year}-${String(m).padStart(2,"0")}-${new Date(year, m, 0).getDate()}`; openDrill({ level: "transactions", type: "all", year, title: MONTHS[m - 1] + " " + year, sub: "All entries", filterFn: (e) => e.date >= from && e.date <= to }); };
-    hd.addEventListener("click", tap);
-    // expand/collapse to show weeks on long press / second click
-    let clicks = 0; hd.addEventListener("click", () => { clicks++; if (clicks === 2) { clicks = 0; const open = wrap.getAttribute("aria-expanded") === "true"; wrap.setAttribute("aria-expanded", String(!open)); if (!open && !wrap.querySelector(".weeks")) { const wk = mk("div", "weeks"); weeksInMonth(year, m).forEach((w) => { const wb = mk("button", "wk"); wb.type = "button"; wb.append(mk("span", "d", w.label)); wk.appendChild(wb); wb.addEventListener("click", (ev) => { ev.stopPropagation(); openDrill({ level: "transactions", type: "all", year, title: w.label, sub: MONTHS[m - 1] + " " + year + " week", filterFn: (e) => e.date >= weekKey(w.start) && e.date <= weekKey(w.end) }); }); }); wrap.appendChild(wk); } } });
+    const toggleWeeks = () => {
+      const open = wrap.getAttribute("aria-expanded") === "true";
+      wrap.setAttribute("aria-expanded", String(!open));
+      if (!open && !wrap.querySelector(".weeks")) {
+        const wk = mk("div", "weeks");
+        weeksInMonth(year, m).forEach((w) => {
+          const wb = mk("button", "wk"); wb.type = "button";
+          wb.append(mk("span", "d", w.label), mk("span", "k", ""));
+          wk.appendChild(wb);
+          wb.addEventListener("click", () => openDrill({ level: "transactions", type: "all", year, title: w.label, sub: MONTHS[m - 1] + " " + year + " week", filterFn: (e) => e.date >= weekKey(w.start) && e.date <= weekKey(w.end) }));
+        });
+        wrap.appendChild(wk);
+      }
+    };
+    mname.addEventListener("click", toggleWeeks);
+    hd.addEventListener("click", (ev) => { if (ev.target === hd || ev.target === chev) toggleWeeks(); });
     host.appendChild(wrap);
   }
 }
@@ -768,7 +797,8 @@ async function loadOptions() {
     populateCategorySelect();
     refreshSubcategoryOptions();
     // The expense form lists only accounts used for daily spending.
-    populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false));
+    populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false || a.account_type === "liability"));
+    refreshClaimable();
     populateTransferSelects();
     refreshTransferLabels();
     populateUsedByCheckboxes(spenders);
@@ -917,6 +947,7 @@ el("save").addEventListener("click", async () => {
     description: el("description").value,
     tags: tagList,
     event_id: el("event-id").value ? Number(el("event-id").value) : null,
+    is_claimable: el("claimable-wrap").hidden ? null : el("is-claimable").checked,
   };
 
   if (!payload.expense_date || !payload.category_id || !payload.subcategory_id ||
@@ -1463,6 +1494,16 @@ function renderDashboard(d) {
     mk("div", "dev " + devText(t.expense_plan, t.expense_actual).c, devText(t.expense_plan, t.expense_actual).t));
   const c2 = mk("div", "card"); c2.append(mk("div", "k", "Income logged"), mk("div", "v", rp(t.income_actual)), mk("div", "s", d.income_budget ? "Plan " + rp(d.income_budget.plan) : "No plan for income yet"));
   const c3 = mk("div", "card"); c3.append(mk("div", "k", "Income minus spending"), mk("div", "v", rp(t.net_actual)), mk("div", "s", "Before transfers to investments"));
+  // YTD card — changes with the records-start toggle
+  if (d.ytd && d.ytd.length) {
+    const clipped = clipYtd(d.ytd, d.year), cur = clipped.find((r) => r.month === d.month) || clipped.filter((r) => r.actual !== null).at(-1);
+    const ytdMonths = clipped.filter((r) => r.actual !== null);
+    const rangeLabel = ytdMonths.length ? MONTHS[ytdMonths[0].month - 1].slice(0,3) + "–" + MONTHS[ytdMonths[ytdMonths.length-1].month - 1].slice(0,3) + " " + d.year : "";
+    if (cur) {
+      const c4 = mk("div", "card"); const ytdPct = cur.plan ? Math.round((cur.actual / cur.plan) * 100) : null;
+      c4.append(mk("div", "k", "Cumulative spending · " + rangeLabel), mk("div", "v", rp(cur.actual)), mk("div", "s", "Plan " + rp(cur.plan) + (ytdPct !== null ? " · " + ytdPct + "% used" : "")), bar(cur.plan, cur.actual)); cards.appendChild(c4);
+    }
+  }
   cards.append(c1, c2, c3);
 
   const cats = el("dash-cats"); cats.replaceChildren();
@@ -1579,7 +1620,26 @@ const askConfirm = (msg) => new Promise((resolve) => { if (tg?.showConfirm) tg.s
 function ensureOption(select, id, name) {
   if (![...select.options].some((o) => o.value === String(id))) { const o = document.createElement("option"); o.value = id; o.textContent = name; select.appendChild(o); }
 }
-function refreshAccountSelect() { populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false)); }
+function refreshAccountSelect() {
+  populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false || a.account_type === "liability"));
+  refreshClaimable();
+}
+function refreshClaimable() {
+  const acc = accounts.find((a) => String(a.id) === el("account").value);
+  const isLivia = acc && acc.account_type === "liability";
+  el("claimable-wrap").hidden = !isLivia;
+  if (!isLivia) el("is-claimable").checked = false;
+}
+el("account").addEventListener("change", refreshClaimable);
+el("amount").addEventListener("focus", () => el("op-strip").hidden = false);
+el("amount").addEventListener("blur", () => setTimeout(() => el("op-strip").hidden = true, 150));
+el("op-strip").querySelectorAll(".op").forEach((b) => b.addEventListener("mousedown", (e) => {
+  e.preventDefault(); // keep focus on amount field
+  if (b.dataset.op === "BACK") { el("amount").value = el("amount").value.slice(0, -1); }
+  else { el("amount").value += b.dataset.op; }
+  el("amount").dispatchEvent(new Event("input"));
+  el("amount").focus();
+}));
 function resetEntryForm() {
   el("date").value = todayISO(); el("time").value = nowHHMM();
   el("amount").value = ""; el("description").value = ""; el("tags").value = ""; el("event-id").value = ""; el("is-claimable").checked = true; el("amount_out").value = ""; el("amount_in").value = ""; el("fee").value = ""; el("t_description").value = "";
@@ -1602,6 +1662,7 @@ function startEdit(e) {
     el("date").value = e.date; el("time").value = e.time || "12:00";
     el("category").value = e.category_id; refreshSubcategoryOptions(); el("subcategory").value = e.subcategory_id;
     el("amount").value = moneyText(String(Math.round(e.amount))); el("account").value = e.account_id;
+    refreshClaimable(); if (!el("claimable-wrap").hidden) el("is-claimable").checked = e.is_claimable !== false;
     allUsedByCheckboxes().forEach((cb) => (cb.checked = (e.used_by_ids || []).includes(Number(cb.value))));
     const hidden = [...el("used_by_more").querySelectorAll("input[type=checkbox]:checked")];
     if (hidden.length) { el("used_by_more").hidden = false; el("used_by_more_btn").textContent = "Fewer people"; }

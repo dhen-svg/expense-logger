@@ -31,3 +31,13 @@ Original Telegram Mini App: Log, Transfer, Ledger, Calendar, Dashboard (Cashflow
 5. Event dropdown now appears on the Log form once events exist in the database (the fetch was missing from the options load).
 6. Migration v9 and v10 SQL fixed: `CREATE POLICY IF NOT EXISTS` → `CREATE POLICY` (Postgres syntax error).
 7. Explore transaction list now shows the date and time above each row.
+
+## v2.0.2 — 2026-12-01
+
+### Bug fixes
+1. **Months table** — tapping the month name or the chevron now expands/collapses the week rows inline. Drill-down to transactions is now only triggered by tapping a week row, not the month header.
+2. **Math operators on the phone keyboard** — a strip of `+`, `−`, `×`, `÷`, `⌫` buttons appears below the amount field when focused. Tap any to append it to the expression. The existing calculator (e.g. `250000/4`) still evaluates on save.
+3. **Records-start toggle** — a "Cumulative spending" card now appears in the Budget tab showing the year-to-date total from September (or January for Full year). The card updates immediately when the toggle is switched, making the effect visible.
+4. **Claimable toggle** — Livia_Duit_temporary (account_type = liability) now appears in the expense account dropdown, and the claimable checkbox appears when that account is selected.
+
+### No migration needed.
