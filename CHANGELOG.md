@@ -63,3 +63,13 @@ Original Telegram Mini App: Log, Transfer, Ledger, Calendar, Dashboard (Cashflow
 - Tapping any person's row opens Explore filtered to that person's entries.
 
 ### No migration needed.
+
+## v2.1.2 — 2026-12-03
+
+### New feature: Mortgage payoff card in Assets tab
+- Shows payments made (26 of 120, 21.7% complete), payoff date (Sep 2034), remaining balance, remaining total outlay, monthly breakdown (Rp 5.000.000 principal + Rp 3.015.682 profit), and profit paid to date.
+- A progress bar fills as payments are made.
+- A bar chart shows how much principal is paid down each remaining year (2026–2034), so you can see the payoff curve at a glance.
+- Computed from fixed contract values (BSI Murabaha, flat rate, started Oct 2024). No data entry needed. Updates automatically month by month.
+
+### No migration needed.
