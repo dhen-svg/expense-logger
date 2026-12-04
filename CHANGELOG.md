@@ -53,3 +53,13 @@ Original Telegram Mini App: Log, Transfer, Ledger, Calendar, Dashboard (Cashflow
 - `/api/ledger` now joins the `events` table and returns `event` (the event name) and `event_id` on every expense entry. No schema change — requires migration v9 to have been run.
 
 ### No migration needed.
+
+## v2.1.1 — 2026-12-02
+
+### New feature: By person view in Cashflow
+- A "By person" section appears in Cashflow when entries with Used By are present for the month.
+- Each spender gets a row showing their share of that month's spending (split equally across all people on each entry), a percentage bar, and their total in compact format.
+- Livia's row also shows how much of her entries this month are claimable vs her own (non-claimable).
+- Tapping any person's row opens Explore filtered to that person's entries.
+
+### No migration needed.

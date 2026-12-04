@@ -120,6 +120,11 @@
   .dayhdr { display: flex; justify-content: space-between; font-size: 12px; color: var(--hint); margin: 16px 0 4px; }
   .entry { border-bottom: 1px solid var(--secondary-bg); }
   .op-strip { display: flex; gap: 6px; margin: -6px 0 8px; }
+  .prow { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; align-items: center; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--secondary-bg); cursor: pointer; }
+  .prow:last-child { border-bottom: 0; }
+  .prow .pname { font-weight: 700; } .prow .pmeta { font-size: 12px; color: var(--muted); } .prow .pamount { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
+  .prow .pbar { height: 4px; border-radius: 2px; background: var(--button); margin-top: 3px; }
+  .livia-balance { font-size: 12px; padding: 6px 10px; background: var(--secondary-bg); border-radius: 10px; margin-top: 6px; }
   .op { flex: 1; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-size: 18px; cursor: pointer; }
   #drill-list .lrow { cursor: pointer; min-height: 44px; }
   .toggle-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px; }
@@ -401,6 +406,10 @@
         <div id="dash-events-section" hidden>
           <h2>By event</h2>
           <div id="dash-donut-events"></div>
+        </div>
+        <div id="dash-person-section" hidden>
+          <h2>By person</h2>
+          <div id="dash-person-rows"></div>
         </div>
         <h2>Money flow</h2>
         <div id="dash-sankey"></div>
@@ -1236,12 +1245,65 @@ function renderSankey(c) {
 }
 let sankeyTimer = null;
 window.addEventListener("resize", () => { clearTimeout(sankeyTimer); sankeyTimer = setTimeout(() => { if (lastComposition) renderSankey(lastComposition); }, 150); });
+
+// By-person breakdown: groups expense entries by used_by_ids, computes Livia's claimable balance.
+function renderPersonSection(filterFn) {
+  const sec = el("dash-person-section"), host = el("dash-person-rows");
+  sec.hidden = true; host.replaceChildren();
+  if (!spenders.length) return;
+  fetchYearEntries(dashYear).then((entries) => {
+    const me = filterFn(entries);
+    if (!me.length) return;
+    // Amount per person: each entry is shared by used_by_ids (split equally)
+    const byPerson = new Map();
+    for (const e of me) {
+      const ids = e.used_by_ids && e.used_by_ids.length ? e.used_by_ids : spenders.map((s) => s.id);
+      const share = e.amount / ids.length;
+      for (const id of ids) byPerson.set(id, (byPerson.get(id) || 0) + share);
+    }
+    if (!byPerson.size) return;
+    const total = [...byPerson.values()].reduce((a, b) => a + b, 0);
+    // Livia's claimable balance: sum of claimable entries on her account minus transfers to her YTD
+    const livia = spenders.find((s) => /livia/i.test(s.name));
+    let liviaBalance = null;
+    if (livia) {
+      const monthStr = `${dashYear}-${String(dashMonth).padStart(2,"0")}`;
+      const liviaEntries = entries.filter((e) => e.kind === "expense" && e.account && e.account.toLowerCase().includes("livia") && e.date.startsWith(monthStr));
+      const claimable = liviaEntries.filter((e) => e.is_claimable !== false).reduce((t, e) => t + e.amount, 0);
+      const nonClaimable = liviaEntries.filter((e) => e.is_claimable === false).reduce((t, e) => t + e.amount, 0);
+      if (liviaEntries.length) liviaBalance = { claimable, nonClaimable };
+    }
+    sec.hidden = false;
+    for (const sp of spenders) {
+      const amt = byPerson.get(sp.id) || 0; if (!amt) continue;
+      const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
+      const row = mk("div", "prow"); row.tabIndex = 0; row.setAttribute("role", "button");
+      const info = mk("div"); info.append(mk("div", "pname", sp.name), mk("div", "pmeta", pct + "% of shared spending"));
+      const barWrap = mk("div"); const bar = mk("div", "pbar"); bar.style.width = pct + "%"; barWrap.appendChild(bar); info.appendChild(barWrap);
+      if (livia && sp.id === livia.id && liviaBalance) {
+        const bl = mk("div", "livia-balance");
+        bl.textContent = "This month on Livia's account: claimable " + rpc(liviaBalance.claimable) + (liviaBalance.nonClaimable ? " · her own " + rpc(liviaBalance.nonClaimable) : "");
+        info.appendChild(bl);
+      }
+      row.append(mk("div", ""), info, mk("div", "pamount", rpc(amt)));
+      const go = () => openDrill({ level: "transactions", type: "expense", year: dashYear, title: sp.name, sub: "Spending by person",
+        filterFn: (e) => e.kind === "expense" && (e.used_by_ids || []).includes(sp.id) });
+      row.addEventListener("click", go); row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+      host.appendChild(row);
+    }
+  }).catch(() => {});
+}
 function renderComposition(c) {
   if (!c) return;
   lastComposition = c; renderSankey(c);
   el("dash-period-note").textContent = c.period === "month" ? "Showing " + MONTHS[dashMonth - 1] + " " + dashYear + "." : "Showing January to " + MONTHS[dashMonth - 1] + " " + dashYear + ".";
   donutBlock("dash-donut-exp", c.expense, "No spending logged for this period.", "Spending by category");
   donutBlock("dash-donut-inc", c.income, "No income logged for this period.", "Income by category");
+  // By-person breakdown
+  renderPersonSection(entries => {
+    const monthStr = `${dashYear}-${String(dashMonth).padStart(2,"0")}`;
+    return entries.filter((e) => e.kind === "expense" && e.date.startsWith(monthStr));
+  });
   // Event breakdown: fetch the year's ledger and group by event for the current month
   el("dash-events-section").hidden = true;
   fetchYearEntries(dashYear).then((entries) => {
