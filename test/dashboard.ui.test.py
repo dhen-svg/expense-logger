@@ -72,6 +72,7 @@ def page(b, w=375, start="dashboard", fail=False):
         if u.endswith("/index.html"): r.fulfill(body=HTML,content_type="text/html")
         elif u.endswith("/api/options"): r.fulfill(json=OPTIONS)
         elif "/api/events" in u: r.fulfill(json={"events":[]})
+        elif "/api/ledger" in u: r.fulfill(json={"entries":[],"has_more":False,"summary":{}})
         elif "/api/dashboard" in u:
             q=dict(x.split("=") for x in u.split("?")[1].split("&")); p.reqs.append((int(q["year"]),int(q["month"]))); p.periods.append(q.get("period","month"))
             if p.fail: r.fulfill(status=502, json={"error":"failed to load data"})

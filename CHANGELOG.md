@@ -41,3 +41,15 @@ Original Telegram Mini App: Log, Transfer, Ledger, Calendar, Dashboard (Cashflow
 4. **Claimable toggle** — Livia_Duit_temporary (account_type = liability) now appears in the expense account dropdown, and the claimable checkbox appears when that account is selected.
 
 ### No migration needed.
+
+## v2.1.0 — 2026-12-02
+
+### New feature: By event breakdown in Cashflow
+- When entries tagged to an event exist in the selected month, a "By event" donut appears in Cashflow below the category donuts.
+- Each event row in the legend is tappable — opens the Explore drill-down filtered to that event's transactions.
+- The section is hidden when no event-tagged entries exist for the month.
+
+### Backend change (no migration)
+- `/api/ledger` now joins the `events` table and returns `event` (the event name) and `event_id` on every expense entry. No schema change — requires migration v9 to have been run.
+
+### No migration needed.

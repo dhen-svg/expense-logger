@@ -37,7 +37,7 @@ export async function onRequestGet(context) {
     fetchAll(env, "expense_categories?select=id,name,type"),
     fetchAll(env, "expense_subcategories?select=id,name,category_id"),
     fetchAll(env, "payment_accounts?select=id,name,currency"),
-    fetchAll(env, `expense_ledger?expense_date=gte.${start}&expense_date=lte.${end}&select=*`),
+    fetchAll(env, `expense_ledger?expense_date=gte.${start}&expense_date=lte.${end}&select=*,events(name)`),
     fetchAll(env, `transfers?transfer_date=gte.${start}&transfer_date=lte.${end}&select=*`),
   ]);
   if (!cats || !subs || !accounts || !ledger) return json({ error: "could not load data" }, 502);
@@ -56,6 +56,7 @@ export async function onRequestGet(context) {
       account_id: r.account_id, account: acc?.name || "", currency: acc?.currency || "IDR",
       amount: n(r.amount), description: r.description || "", tags: r.tags || [], used_by_ids: r.used_by_ids || [],
       repayment: income && cat?.name === "Debt Repayment", locked: feeIds.has(r.id), is_claimable: r.is_claimable ?? null,
+      event_id: r.event_id || null, event: r.events?.name || null,
     });
   }
   for (const t of tr) {

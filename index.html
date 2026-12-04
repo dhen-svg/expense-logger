@@ -398,6 +398,10 @@
           <div><h2>Where the money goes</h2><div id="dash-donut-exp"></div></div>
           <div><h2>Where the money comes from</h2><div id="dash-donut-inc"></div></div>
         </div>
+        <div id="dash-events-section" hidden>
+          <h2>By event</h2>
+          <div id="dash-donut-events"></div>
+        </div>
         <h2>Money flow</h2>
         <div id="dash-sankey"></div>
         <h2>Month by month</h2>
@@ -615,7 +619,7 @@ function fetchYearEntries(year) {
       }
       return out;
     }));
-    return months.flat();
+    return months.flat().map((e) => ({ ...e, event: e.events?.name || null }));
   })();
   yearCache.set(year, p);
   p.catch(() => yearCache.delete(year));
@@ -1145,9 +1149,15 @@ function donutBlock(hostId, items, emptyText, ariaName) {
     const row = mk("div", "lrow"), sw = catBadge(it.name === "Other" ? "Others" : it.name, 26, it.name === "Other" ? OTHER_COLOR : PALETTE[i]);
     const pct = (it.amount / total) * 100;
     row.append(sw, mk("span", "n", it.name), mk("span", "p", pct < 1 ? "<1%" : Math.round(pct) + "%"), mk("span", "a", rpc(it.amount)));
-    if (it.name !== "Other" && (hostId === "dash-donut-exp" || hostId === "dash-donut-inc")) {
+    if (it.name !== "Other" && (hostId === "dash-donut-exp" || hostId === "dash-donut-inc" || hostId === "dash-donut-events")) {
       row.tabIndex = 0; row.setAttribute("role", "button"); row.style.cursor = "pointer";
-      const type = hostId === "dash-donut-exp" ? "expense" : "income", go = () => openDrill({ level: "category", type, year: dashYear, title: it.name, sub: type === "expense" ? "Spending" : "Income", filterFn: (e) => e.kind === type && e.category === it.name });
+      let go;
+      if (hostId === "dash-donut-events") {
+        go = () => openDrill({ level: "transactions", type: "expense", year: dashYear, title: it.name, sub: "Event", filterFn: (e) => e.kind === "expense" && e.event === it.name });
+      } else {
+        const type = hostId === "dash-donut-exp" ? "expense" : "income";
+        go = () => openDrill({ level: "category", type, year: dashYear, title: it.name, sub: type === "expense" ? "Spending" : "Income", filterFn: (e) => e.kind === type && e.category === it.name });
+      }
       row.addEventListener("click", go); row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
     }
     if (it.prev !== undefined) {
@@ -1232,6 +1242,17 @@ function renderComposition(c) {
   el("dash-period-note").textContent = c.period === "month" ? "Showing " + MONTHS[dashMonth - 1] + " " + dashYear + "." : "Showing January to " + MONTHS[dashMonth - 1] + " " + dashYear + ".";
   donutBlock("dash-donut-exp", c.expense, "No spending logged for this period.", "Spending by category");
   donutBlock("dash-donut-inc", c.income, "No income logged for this period.", "Income by category");
+  // Event breakdown: fetch the year's ledger and group by event for the current month
+  el("dash-events-section").hidden = true;
+  fetchYearEntries(dashYear).then((entries) => {
+    const monthEntries = entries.filter((e) => e.kind === "expense" && e.event && e.date >= `${dashYear}-${String(dashMonth).padStart(2,"0")}-01` && e.date <= `${dashYear}-${String(dashMonth).padStart(2,"0")}-${new Date(dashYear, dashMonth, 0).getDate()}`);
+    const byEvent = new Map();
+    for (const e of monthEntries) byEvent.set(e.event, (byEvent.get(e.event) || 0) + e.amount);
+    if (!byEvent.size) return;
+    const items = [...byEvent.entries()].sort((a, b) => b[1] - a[1]).map(([name, amount]) => ({ name, amount }));
+    el("dash-events-section").hidden = false;
+    donutBlock("dash-donut-events", items, "No event-tagged spending this month.", "Spending by event");
+  }).catch(() => {});
 }
 function renderTrend(rows, selMonth) {
   const host = el("dash-trend"); host.replaceChildren();
@@ -1495,6 +1516,7 @@ function renderDashboard(d) {
   const c2 = mk("div", "card"); c2.append(mk("div", "k", "Income logged"), mk("div", "v", rp(t.income_actual)), mk("div", "s", d.income_budget ? "Plan " + rp(d.income_budget.plan) : "No plan for income yet"));
   const c3 = mk("div", "card"); c3.append(mk("div", "k", "Income minus spending"), mk("div", "v", rp(t.net_actual)), mk("div", "s", "Before transfers to investments"));
   // YTD card — changes with the records-start toggle
+  cards.append(c1, c2, c3);
   if (d.ytd && d.ytd.length) {
     const clipped = clipYtd(d.ytd, d.year), cur = clipped.find((r) => r.month === d.month) || clipped.filter((r) => r.actual !== null).at(-1);
     const ytdMonths = clipped.filter((r) => r.actual !== null);
@@ -1504,7 +1526,6 @@ function renderDashboard(d) {
       c4.append(mk("div", "k", "Cumulative spending · " + rangeLabel), mk("div", "v", rp(cur.actual)), mk("div", "s", "Plan " + rp(cur.plan) + (ytdPct !== null ? " · " + ytdPct + "% used" : "")), bar(cur.plan, cur.actual)); cards.appendChild(c4);
     }
   }
-  cards.append(c1, c2, c3);
 
   const cats = el("dash-cats"); cats.replaceChildren();
   if (!d.categories.length) cats.appendChild(mk("p", "hint", "No plan or spending for this month."));
