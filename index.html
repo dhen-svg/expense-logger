@@ -939,6 +939,7 @@ async function saveTransfer() {
     const no = data.transfer?.txn_no || "";
     setStatus(`✓ Transfer ${no}: ${fmtMoney(payload.amount_out, curOf(from))} · ${from.name} → ${to.name}`, "success");
     tg?.HapticFeedback?.notificationOccurred("success");
+    swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:");
     el("amount_out").value = ""; el("amount_in").value = ""; el("fee").value = ""; el("t_description").value = "";
   } catch (err) {
     setStatus("Save failed: " + err.message, "error");
@@ -983,6 +984,7 @@ el("save").addEventListener("click", async () => {
     const catName = categories.find((c) => c.id === Number(payload.category_id))?.name || "";
     const subName = subcategories.find((s) => s.id === Number(payload.subcategory_id))?.name || "";
     setStatus(`✓ Saved: Rp ${Number(payload.amount).toLocaleString("id-ID")} · ${catName} / ${subName}`, "success");
+    swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:");
     tg?.HapticFeedback?.notificationOccurred("success");
 
     el("amount").value = "";
@@ -1573,6 +1575,7 @@ function setDashTab(t) {
   if (t === "budget") el("slot-budget").appendChild(ctl); else if (t === "close") el("slot-close").appendChild(ctl); else el("slot-cash").appendChild(ctl);
   ctl.hidden = t === "assets";
   el("dash-period").hidden = t === "close"; el("dash-period-note").hidden = t === "close";
+  if (t === "assets") renderMortgage();
   if (t === "close" || was === "close") loadDashboard();
   window.scrollTo({ top: 0 });
 }
@@ -1682,17 +1685,55 @@ function renderDashboard(d) {
   el("dash-body").hidden = false;
   setDashMsg(d.meta.entries_in_month === 0 ? "Nothing logged for " + MONTHS[d.month - 1] + " " + d.year + " yet. The plan is shown for reference." : "");
 }
+
+// ---- Stale-while-revalidate cache ----
+const _swrCache = new Map();
+const swrGet = (k) => _swrCache.get(k) ?? null;
+const swrSet = (k, d) => _swrCache.set(k, d);
+function swrInvalidatePrefix(prefix) { for (const k of _swrCache.keys()) if (k.startsWith(prefix)) _swrCache.delete(k); }
+
+async function swr(key, renderFn, fetchFn, loadingFn) {
+  const cached = swrGet(key);
+  if (cached) { renderFn(cached); } else { if (loadingFn) loadingFn(); }
+  try {
+    const fresh = await fetchFn();
+    swrSet(key, fresh);
+    if (!cached || JSON.stringify(fresh) !== JSON.stringify(cached)) renderFn(fresh);
+    if (key.startsWith("dash:")) setTimeout(prefetchAll, 300);
+  } catch (err) {
+    if (!cached) throw err;
+    console.warn("SWR background refresh failed:", key, err.message);
+  }
+}
+
+// ---- Prefetch all tabs on cold start ----
+let _prefetchDone = false;
+function prefetchAll() {
+  if (_prefetchDone || !initData) return; _prefetchDone = true;
+  const y = dashYear, m = dashMonth, p = dashPeriod;
+  [-1, 0, 1].forEach((delta) => {
+    let pm = m + delta, py = y;
+    if (pm < 1) { pm = 12; py--; } else if (pm > 12) { pm = 1; py++; }
+    const key = `dash:${py}:${pm}:${p}`;
+    if (!swrGet(key)) fetch(`/api/dashboard?year=${py}&month=${pm}&period=${p}`, { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (d) swrSet(key, d); }).catch(() => {});
+  });
+  const lk = `ledger:${y}:${m}:all::`;
+  if (!swrGet(lk)) fetch(`/api/ledger?year=${y}&month=${m}&type=all&offset=0&limit=100`, { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (d) swrSet(lk, d); }).catch(() => {});
+  const ck = `cal:${y}:${m}`;
+  if (!swrGet(ck)) fetch(`/api/calendar?year=${y}&month=${m}`, { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (d) swrSet(ck, d); }).catch(() => {});
+}
+
 async function loadDashboard() {
   const seq = ++dashSeq;
   el("dash-month").textContent = MONTHS[dashMonth - 1] + " " + dashYear;
   if (dashTab === "close") { setDashMsg(""); el("dash-body").hidden = false; loadClose(); return; }
-  el("dash-body").hidden = true; setDashMsg("Loading…");
+  const key = `dash:${dashYear}:${dashMonth}:${dashPeriod}`;
   try {
-    const res = await fetch(`/api/dashboard?year=${dashYear}&month=${dashMonth}&period=${dashPeriod}`, { headers: { "X-Telegram-Init-Data": initData } });
-    const data = await res.json();
-    if (seq !== dashSeq) return;
-    if (!res.ok) throw new Error(data.error || "request failed");
-    renderDashboard(data);
+    await swr(key,
+      (data) => { if (seq !== dashSeq) return; renderDashboard(data); },
+      async () => { const res = await fetch(`/api/dashboard?year=${dashYear}&month=${dashMonth}&period=${dashPeriod}`, { headers: { "X-Telegram-Init-Data": initData } }); const data = await res.json(); if (!res.ok) throw new Error(data.error || "request failed"); return data; },
+      () => { if (seq !== dashSeq) return; el("dash-body").hidden = true; setDashMsg("Loading…"); }
+    );
   } catch (err) {
     if (seq !== dashSeq) return;
     setDashMsg("Could not load the dashboard: " + err.message, "error", true);
@@ -1868,19 +1909,22 @@ function renderLedger(summary) {
   el("ld-more").hidden = !ldHasMore;
 }
 async function loadLedger(reset) {
-  const seq = ++ldSeq, offset = reset ? 0 : ldEntries.length;
+  const seq = ++ldSeq;
   el("ld-month").textContent = MONTHS[ldMonth - 1] + " " + ldYear;
   el("ld-next").disabled = ldYear === new Date().getFullYear() && ldMonth >= new Date().getMonth() + 1;
-  if (reset) { ldEntries = []; ldHasMore = false; if (!ldNotice) el("ld-msg").textContent = "Loading…"; }
-  const params = new URLSearchParams({ year: ldYear, month: ldMonth, type: ldType, offset, limit: 100 });
+  const params = new URLSearchParams({ year: ldYear, month: ldMonth, type: ldType, offset: reset ? 0 : ldEntries.length, limit: 100 });
   if (ldAccount) params.set("account_id", ldAccount); if (ldQ) params.set("q", ldQ);
+  if (!reset) {
+    try { const res = await fetch("/api/ledger?" + params, { headers: { "X-Telegram-Init-Data": initData } }); if (!res.ok) throw new Error("status " + res.status); const d = await res.json(); if (seq !== ldSeq) return; ldEntries = ldEntries.concat(d.entries); ldHasMore = d.has_more; renderLedger(d.summary); } catch (err) { if (seq !== ldSeq) return; el("ld-msg").textContent = "Could not load more."; }
+    return;
+  }
+  const key = `ledger:${ldYear}:${ldMonth}:${ldType}:${ldAccount}:${ldQ}`;
   try {
-    const res = await fetch("/api/ledger?" + params, { headers: { "X-Telegram-Init-Data": initData } });
-    if (!res.ok) throw new Error("status " + res.status);
-    const d = await res.json();
-    if (seq !== ldSeq) return;
-    ldEntries = reset ? d.entries : ldEntries.concat(d.entries); ldHasMore = d.has_more;
-    renderLedger(d.summary);
+    await swr(key,
+      (d) => { if (seq !== ldSeq) return; ldEntries = d.entries; ldHasMore = d.has_more; renderLedger(d.summary); },
+      async () => { const res = await fetch("/api/ledger?" + params, { headers: { "X-Telegram-Init-Data": initData } }); if (!res.ok) throw new Error("status " + res.status); return res.json(); },
+      () => { if (seq !== ldSeq) return; ldEntries = []; ldHasMore = false; if (!ldNotice) el("ld-msg").textContent = "Loading…"; }
+    );
   } catch (err) {
     if (seq !== ldSeq) return;
     const m = el("ld-msg"); m.replaceChildren(document.createTextNode("Could not load the ledger. "));
@@ -1932,13 +1976,14 @@ async function loadCalendar() {
   const seq = ++calSeq;
   el("cal-month").textContent = MONTHS[calMonth - 1] + " " + calYear;
   el("cal-next").disabled = calYear === new Date().getFullYear() && calMonth >= new Date().getMonth() + 1;
-  if (!el("cal-msg").textContent) el("cal-msg").textContent = "Loading…";
+  const key = `cal:${calYear}:${calMonth}`;
+  const afterRender = (d) => { el("cal-msg").textContent = calNotice; calNotice = ""; if (calDay && calDay.slice(0,7)===d.year+"-"+String(d.month).padStart(2,"0")) selectCalDay(calDay,true); else { calDay=null; el("cal-day-title").textContent=""; el("cal-day").replaceChildren(); } };
   try {
-    const res = await fetch("/api/calendar?year=" + calYear + "&month=" + calMonth, { headers: { "X-Telegram-Init-Data": initData } });
-    if (!res.ok) throw new Error("status " + res.status);
-    const d = await res.json(); if (seq !== calSeq) return;
-    el("cal-msg").textContent = calNotice; calNotice = ""; renderCalendar(d);
-    if (calDay && calDay.slice(0, 7) === d.year + "-" + String(d.month).padStart(2, "0")) selectCalDay(calDay, true); else { calDay = null; el("cal-day-title").textContent = ""; el("cal-day").replaceChildren(); }
+    await swr(key,
+      (d) => { if (seq !== calSeq) return; renderCalendar(d); afterRender(d); },
+      async () => { const res = await fetch("/api/calendar?year=" + calYear + "&month=" + calMonth, { headers: { "X-Telegram-Init-Data": initData } }); if (!res.ok) throw new Error("status " + res.status); return res.json(); },
+      () => { if (seq !== calSeq) return; if (!el("cal-msg").textContent) el("cal-msg").textContent = "Loading…"; }
+    );
   } catch (err) {
     if (seq !== calSeq) return;
     const m = el("cal-msg"); m.replaceChildren(document.createTextNode("Could not load the calendar. "));

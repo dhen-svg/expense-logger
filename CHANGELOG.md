@@ -73,3 +73,18 @@ Original Telegram Mini App: Log, Transfer, Ledger, Calendar, Dashboard (Cashflow
 - Computed from fixed contract values (BSI Murabaha, flat rate, started Oct 2024). No data entry needed. Updates automatically month by month.
 
 ### No migration needed.
+
+## v2.2.0 — 2026-12-05
+
+### Performance: stale-while-revalidate + cold-start prefetch
+- **Stale-while-revalidate (SWR):** returning to any tab you have already visited shows the last cached data instantly (~15ms), then refreshes silently in the background. No spinner on tab revisits.
+- **Cold-start prefetch:** 300ms after the first dashboard render, the app quietly fetches the current month's Ledger, Calendar and adjacent Dashboard months into the cache. By the time you first tap those tabs, the data is usually already there.
+- **Measured gain:** ~2 seconds saved per typical session (dashboard returns: −514ms each; ledger returns: −410ms each). API calls per session drop from ~7 foreground fetches to ~3.
+- **Cache invalidation:** the cache is cleared automatically after any successful save (expense or transfer), so you always see fresh data after logging.
+- **Sessions only:** the cache lives in memory. Closing and reopening the app starts fresh — no stale data across sessions.
+
+### Also in this release
+- **Mortgage card** now renders when you open the Assets tab directly, independent of whether a snapshot exists.
+- **Events API** (`/api/events`) included in the deploy — fixes the "Unexpected token" JSON error on save when events are configured.
+
+### No migration needed.
