@@ -88,3 +88,14 @@ Original Telegram Mini App: Log, Transfer, Ledger, Calendar, Dashboard (Cashflow
 - **Events API** (`/api/events`) included in the deploy — fixes the "Unexpected token" JSON error on save when events are configured.
 
 ### No migration needed.
+
+## v2.2.1 — 2026-12-07
+
+### Bug fixes
+1. **Save failed on edit** — the PATCH handler in `expenses.js` was missing the `event_id` and `is_claimable` field destructuring, causing a ReferenceError and an HTML 500 response. Fixed.
+2. **Event analysis not showing** — the dashboard API's ledger query didn't fetch `event_id` or `events(name)`, so no event data reached the composition. Both the select and the composition block are now updated. The "By event" donut will appear in Cashflow when entries in the current month have an event tagged.
+3. **Mortgage card not showing** — the mortgage section was inside `assets-body` which is hidden when no snapshot exists. Moved it outside so it always shows when you open the Assets tab.
+4. **Month-to-YTD switch still slow** — `prefetchAll` now fetches both the `month` and `year` periods for each month, so switching between them hits the cache.
+5. **Version badge** — `v2.2.0` label now appears above the navigation bar.
+
+### No migration needed.

@@ -226,6 +226,7 @@
 <body>
   <h1 id="title">New Transaction</h1>
 
+  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.2.0</p>
   <div class="seg" id="mode-switch" role="group" aria-label="View">
     <button type="button" id="mode-txn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8"/></svg><span>Log</span></button>
     <button type="button" id="mode-transfer" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><span>Transfer</span></button>
@@ -480,10 +481,10 @@
           <div class="cards" id="as-stage"></div>
           <h2>Investment split</h2>
           <div id="as-inv"></div>
-          <div id="as-mortgage-section">
-            <h2>Mortgage</h2>
-            <div id="as-mortgage"></div>
-          </div>
+        </div>
+        <div id="as-mortgage-section">
+          <h2>Mortgage</h2>
+          <div id="as-mortgage"></div>
         </div>
       </section>
     </div>

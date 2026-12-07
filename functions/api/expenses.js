@@ -243,6 +243,7 @@ export async function onRequestPatch(context) {
   const val = await validateExpenseBody(env, body);
   if (!val.ok) return json({ error: val.error }, val.status);
   const { expense_date, time, catId, subId, accId, amt, desc, tagNames, usedByIds, cat, sub, acc, spenders } = val.v;
+  const { event_id, is_claimable } = body || {};
   { const lock = await closedMonthError(env, old.expense_date); if (lock) return json({ error: lock }, 409); }
   { const lock = await closedMonthError(env, expense_date); if (lock) return json({ error: lock }, 409); }
 

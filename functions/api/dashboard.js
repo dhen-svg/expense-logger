@@ -100,7 +100,7 @@ export async function onRequestGet(context) {
     return json({ error: "year and month must be valid numbers" }, 400);
   }
   const [mStart, mEnd] = monthRange(year, month);
-  const ledgerPath = (y) => `expense_ledger?expense_date=gte.${y}-01-01&expense_date=lte.${y}-12-31&select=expense_date,category_id,subcategory_id,account_id,amount`;
+  const ledgerPath = (y) => `expense_ledger?expense_date=gte.${y}-01-01&expense_date=lte.${y}-12-31&select=expense_date,category_id,subcategory_id,account_id,amount,event_id,events(name)`;
 
   const [cats, subs, budgets, ledger, transfers] = await Promise.all([
     fetchAll(env, "expense_categories?select=id,name,type"),
@@ -161,11 +161,21 @@ export async function onRequestGet(context) {
   }
   if (prevExp && prevExp.size === 0) prevExp = null; // no spending last month: nothing to compare with
   const toList = (m, prev) => [...m.entries()].map(([id, amount]) => ({ name: catById.get(id)?.name || "Other", amount, ...(prev ? { prev: prev.get(id) || 0 } : {}) })).sort((a, b) => b.amount - a.amount);
+  // Event breakdown: sum expenses by event_id for entries in the chosen period
+  const compEvt = new Map();
+  for (const r of ledger) {
+    if (!r.event_id || kindOf(r) !== "expense") continue;
+    if (period === "month" && monthOf(r.expense_date) !== month) continue;
+    const evtName = r["events"] ? (Array.isArray(r["events"]) ? r["events"][0]?.name : r["events"]?.name) : null;
+    if (!evtName) continue;
+    compEvt.set(evtName, (compEvt.get(evtName) || 0) + n(r.amount));
+  }
   const composition = {
     period,
     label: period === "month" ? `${year}-${pad(month)}` : `${year}-01 to ${year}-${pad(month)}`,
     expense: toList(compExp, prevExp),
     income: toList(compInc),
+    events: [...compEvt.entries()].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount),
   };
   // Spending per day of the chosen month, for the bar strip.
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
