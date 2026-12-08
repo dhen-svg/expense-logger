@@ -1311,17 +1311,10 @@ function renderComposition(c) {
     const monthStr = `${dashYear}-${String(dashMonth).padStart(2,"0")}`;
     return entries.filter((e) => e.kind === "expense" && e.date.startsWith(monthStr));
   });
-  // Event breakdown: fetch the year's ledger and group by event for the current month
-  el("dash-events-section").hidden = true;
-  fetchYearEntries(dashYear).then((entries) => {
-    const monthEntries = entries.filter((e) => e.kind === "expense" && e.event && e.date >= `${dashYear}-${String(dashMonth).padStart(2,"0")}-01` && e.date <= `${dashYear}-${String(dashMonth).padStart(2,"0")}-${new Date(dashYear, dashMonth, 0).getDate()}`);
-    const byEvent = new Map();
-    for (const e of monthEntries) byEvent.set(e.event, (byEvent.get(e.event) || 0) + e.amount);
-    if (!byEvent.size) return;
-    const items = [...byEvent.entries()].sort((a, b) => b[1] - a[1]).map(([name, amount]) => ({ name, amount }));
-    el("dash-events-section").hidden = false;
-    donutBlock("dash-donut-events", items, "No event-tagged spending this month.", "Spending by event");
-  }).catch(() => {});
+  // Event breakdown: use the composition's events array computed server-side
+  const evtItems = c.events && c.events.length ? c.events : [];
+  el("dash-events-section").hidden = !evtItems.length;
+  if (evtItems.length) donutBlock("dash-donut-events", evtItems, "No event-tagged spending this month.", "Spending by event");
 }
 function renderTrend(rows, selMonth) {
   const host = el("dash-trend"); host.replaceChildren();

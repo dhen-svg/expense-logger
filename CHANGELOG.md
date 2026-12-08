@@ -99,3 +99,11 @@ Original Telegram Mini App: Log, Transfer, Ledger, Calendar, Dashboard (Cashflow
 5. **Version badge** — `v2.2.0` label now appears above the navigation bar.
 
 ### No migration needed.
+
+## v2.2.2 — 2026-12-08
+
+### Bug fixes
+1. **Edit save failed** — the PATCH handler was sending `event_id: null` and `is_claimable: null` unconditionally. If migrations v9/v10 haven't been run, those columns don't exist and Supabase rejects the entire update. Now both fields are only included in the PATCH body when non-null, so editing works with or without the migrations.
+2. **Event donut not showing** — the donut was computed from `fetchYearEntries` which requires the year-level ledger cache to have the events join. Switched to use `c.events` from the dashboard API composition instead — simpler, faster, and no cache dependency. The donut will appear as soon as you tag entries with events and the dashboard refreshes.
+
+### No migration needed.
