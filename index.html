@@ -99,6 +99,9 @@
   .stat span { display: block; font-size: 12px; color: var(--hint); }
   .stat b { font-size: 16px; font-variant-numeric: tabular-nums; }
   .periodbar { margin: 10px 0 0; }
+  /* v2.3.4 */
+  #drill-back { width: auto; min-width: 88px; padding: 0 18px; background: var(--button); color: var(--button-text); font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .acc-chips .chip.more { background: transparent; border-style: dashed; color: var(--hint); }
   /* v2.3.3: freshness line, jump chips, collapsible blocks */
   #dash-fresh { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 6px 0 0; padding: 0 4px; border: 0; background: transparent; color: var(--hint); font-size: 12px; font-weight: 600; text-align: left; justify-content: flex-start; }
   #dash-fresh[hidden] { display: none; }
@@ -297,7 +300,7 @@
 <body>
   <h1 id="title">New Transaction</h1>
 
-  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.3.3</p>
+  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.3.4</p>
   <div id="toast" role="status" aria-live="polite" hidden><span class="tmsg" id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
   <div class="seg" id="mode-switch" role="group" aria-label="View">
     <button type="button" id="mode-txn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8"/></svg><span>Log</span></button>
@@ -531,6 +534,12 @@
 
       <section id="dp-budget" hidden>
         <div id="slot-budget"></div>
+        <p class="hint" style="margin:10px 0 4px">Which plan counts in 2026?</p>
+        <div class="seg2" id="records-toggle" role="group" aria-label="Which months of the 2026 plan count" style="max-width:300px">
+          <button type="button" data-v="clip" aria-pressed="true">Plan from Sep 2026</button>
+          <button type="button" data-v="full" aria-pressed="false">Full-year plan</button>
+        </div>
+        <p class="hint" id="plan-from-note"></p>
         <h2>Spending against plan</h2>
         <div class="cards" id="dash-cards"></div>
         <h2>By category</h2>
@@ -541,10 +550,6 @@
         <h2>Biggest deviations</h2>
         <div id="dash-top"></div>
         <h2 id="ytd-heading">Year to date</h2>
-        <div class="seg2" id="records-toggle" role="group" aria-label="Year to date range" style="max-width:260px">
-          <button type="button" data-v="clip" aria-pressed="true">Since Sep 2026</button>
-          <button type="button" data-v="full" aria-pressed="false">Full year</button>
-        </div>
         <div id="dash-ytd"></div>
         <p class="hint">The plan is built on assumptions. Deviations are normal and show what to learn, not what to fix.</p>
       </section>
@@ -613,6 +618,9 @@ let transfersEnabled = false;
 let mode = "txn", drillReturn = "dash";
 const RECORDS_START_MONTH = 9; // September 2026
 let recordsClipped = localStorage.getItem("recordsClipped") !== "0"; // default ON (clipped to Sep)
+// v2.3.4: with "Plan from Sep 2026" on, plan for months before September 2026 counts as 0 everywhere on the Dashboard.
+const planFromFor = (y) => (recordsClipped && y === 2026 ? RECORDS_START_MONTH : 1);
+const dkey = (y, m, p) => `dash:${y}:${m}:${p}:${planFromFor(y)}`;
 
 const el = (id) => document.getElementById(id);
 const statusEl = el("status");
@@ -932,7 +940,7 @@ el("records-toggle").querySelectorAll("button").forEach((b) => {
     localStorage.setItem("recordsClipped", recordsClipped ? "1" : "0");
     el("records-toggle").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     el("ytd-heading").textContent = recordsClipped ? "Year to date · since Sep 2026" : "Year to date · full year";
-    if (lastDashData) renderDashboard(lastDashData);
+    if (dashYear === 2026) { keepDashPlace(); loadDashboard(); } else if (lastDashData) renderDashboard(lastDashData);
   });
 });
 // ---- Point 11: months-into-weeks table ----
@@ -1020,6 +1028,7 @@ function applyOptions(data, first) {
     populateCategorySelect();
     refreshSubcategoryOptions();
     // The expense form lists only accounts used for daily spending.
+    recentPairs = data.recent || [];
     populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false || a.account_type === "liability")); renderAccountChips();
     refreshClaimable();
     populateTransferSelects();
@@ -1060,7 +1069,7 @@ async function loadOptions() {
   }
   // v2.3.0: when the app opens on the Dashboard, ask for it now instead of waiting for the options to arrive first.
   if (startParam === "dashboard" || startParam === "close") {
-    const k = `dash:${dashYear}:${dashMonth}:${dashPeriod}`;
+    const k = dkey(dashYear, dashMonth, dashPeriod);
     fetchDash(dashYear, dashMonth, dashPeriod).then((d) => { if (d && !_swrCache.has(k)) swrSet(k, d); }).catch(() => {});
   }
   // v2.3.0: paint the form from the options saved last time, then refresh them.
@@ -1534,13 +1543,16 @@ function renderPersonSection(filterFn) {
     const me = filterFn(entries);
     if (!me.length) return;
     // Amount per person: each entry is shared by used_by_ids (split equally)
-    const byPerson = new Map();
+    // v2.3.4: an entry with nobody ticked under "Used by" is not split between everyone (that showed the same number for each
+    // person with nothing behind it). It is listed once, as "Not tagged".
+    const byPerson = new Map(); let untagged = 0, untaggedN = 0;
     for (const e of me) {
-      const ids = e.used_by_ids && e.used_by_ids.length ? e.used_by_ids : spenders.map((s) => s.id);
+      const ids = e.used_by_ids || [];
+      if (!ids.length) { untagged += e.amount; untaggedN++; continue; }
       const share = e.amount / ids.length;
       for (const id of ids) byPerson.set(id, (byPerson.get(id) || 0) + share);
     }
-    if (!byPerson.size) return;
+    if (!byPerson.size && !untaggedN) return;
     const total = [...byPerson.values()].reduce((a, b) => a + b, 0);
     // Livia's claimable balance: sum of claimable entries on her account minus transfers to her YTD
     const livia = spenders.find((s) => /livia/i.test(s.name));
@@ -1557,7 +1569,7 @@ function renderPersonSection(filterFn) {
       const amt = byPerson.get(sp.id) || 0; if (!amt) continue;
       const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
       const row = mk("div", "prow"); row.tabIndex = 0; row.setAttribute("role", "button");
-      const info = mk("div"); info.append(mk("div", "pname", sp.name), mk("div", "pmeta", pct + "% of shared spending"));
+      const info = mk("div"); info.append(mk("div", "pname", sp.name), mk("div", "pmeta", pct + "% of tagged spending"));
       const barWrap = mk("div"); const bar = mk("div", "pbar"); bar.style.width = pct + "%"; barWrap.appendChild(bar); info.appendChild(barWrap);
       if (livia && sp.id === livia.id && liviaBalance) {
         const bl = mk("div", "livia-balance");
@@ -1567,6 +1579,14 @@ function renderPersonSection(filterFn) {
       row.append(mk("div", ""), info, mk("div", "pamount", rpc(amt)));
       const go = () => openDrill({ level: "transactions", type: "expense", year: dashYear, title: sp.name, sub: "Spending by person",
         filterFn: (e) => e.kind === "expense" && (e.used_by_ids || []).includes(sp.id) });
+      row.addEventListener("click", go); row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+      host.appendChild(row);
+    }
+    if (untaggedN) {
+      const row = mk("div", "prow"); row.tabIndex = 0; row.setAttribute("role", "button");
+      const info = mk("div"); info.append(mk("div", "pname", "Not tagged"), mk("div", "pmeta", untaggedN + (untaggedN === 1 ? " entry has" : " entries have") + " no \"Used by\""));
+      row.append(mk("div", ""), info, mk("div", "pamount", rpc(untagged)));
+      const go = () => openDrill({ level: "transactions", type: "expense", year: dashYear, title: "Not tagged", sub: "Spending with no \"Used by\"", filterFn: (e) => e.kind === "expense" && !(e.used_by_ids || []).length });
       row.addEventListener("click", go); row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
       host.appendChild(row);
     }
@@ -1949,8 +1969,9 @@ function renderDashboardCore(d) {
     top.appendChild(row);
   }
 
+  el("plan-from-note").textContent = d.year === 2026 ? (recordsClipped ? "Plan before September 2026 counts as zero, because records start in September." : "The whole 2026 plan counts, including months before records started.") : "";
   const ytd = el("dash-ytd"); ytd.replaceChildren(); const clipped = clipYtd(d.ytd, d.year); const spanLabel = (recordsClipped && d.year === 2026) ? "since Sep 2026" : "this year"; ytd.appendChild(ytdChart(clipped, spanLabel));
-  const lg = mk("div", "legend"); lg.append(mk("span", "", "Dashed: plan, whole year"), mk("span", "", "Solid: actual so far")); ytd.appendChild(lg);
+  const lg = mk("div", "legend"); lg.append(mk("span", "", (recordsClipped && d.year === 2026) ? "Dashed: plan, Sep to Dec 2026" : "Dashed: plan, whole year"), mk("span", "", "Solid: actual so far")); ytd.appendChild(lg);
   const lastRow = d.ytd.filter((r) => r.actual !== null).at(-1);
   const planToDate = d.ytd[d.month - 1].plan;
   ytd.appendChild(mk("p", "hint", "To date: actual " + rp(lastRow ? lastRow.actual : 0) + " against a plan of " + rp(planToDate) + (d.meta.first_entry_date ? ". Logging started " + d.meta.first_entry_date + ", so earlier months show plan only." : ".")));
@@ -1997,10 +2018,10 @@ function swrInvalidatePrefix(prefix) { for (const k of _swrCache.keys()) if (k.s
 // One dashboard request per month at a time, shared by the warm-up, the prefetch and a tap on Dashboard.
 const dashInflight = new Map();
 function fetchDash(y, m, p) {
-  const key = `dash:${y}:${m}:${p}`;
+  const key = dkey(y, m, p);
   if (dashInflight.has(key)) return dashInflight.get(key);
   const pr = (async () => {
-    const res = await fetch(`/api/dashboard?year=${y}&month=${m}&period=${p}`, { headers: { "X-Telegram-Init-Data": initData } });
+    const res = await fetch(`/api/dashboard?year=${y}&month=${m}&period=${p}&plan_from=${planFromFor(y)}`, { headers: { "X-Telegram-Init-Data": initData } });
     const data = await res.json(); if (!res.ok) throw new Error(data.error || "request failed"); return data;
   })().finally(() => dashInflight.delete(key));
   dashInflight.set(key, pr); return pr;
@@ -2046,7 +2067,7 @@ setInterval(() => { if (mode === "dash" && (freshState === "ok" || freshState ==
 // v2.3.0: while you are on the Log form, quietly load this month's dashboard so the first tap on Dashboard is instant.
 function warmDashboard() {
   if (!initData || mode === "dash") return;
-  const key = `dash:${dashYear}:${dashMonth}:${dashPeriod}`;
+  const key = dkey(dashYear, dashMonth, dashPeriod);
   if (_swrCache.has(key)) return;
   fetchDash(dashYear, dashMonth, dashPeriod).then((d) => { if (d && !_swrCache.has(key)) swrSet(key, d); }).catch(() => {});
 }
@@ -2058,7 +2079,7 @@ function prefetchAll() {
   [-1, 0, 1].forEach((delta) => {
     let pm = m + delta, py = y;
     if (pm < 1) { pm = 12; py--; } else if (pm > 12) { pm = 1; py++; }
-    const key = `dash:${py}:${pm}:${p}`;
+    const key = dkey(py, pm, p);
     if (!_swrCache.has(key)) fetchDash(py, pm, p).then((d) => { if (d) swrSet(key, d); }).catch(() => {});
   });
   const lk = `ledger:${y}:${m}:all::`;
@@ -2071,7 +2092,7 @@ async function loadDashboard() {
   const seq = ++dashSeq;
   el("dash-month").textContent = MONTHS[dashMonth - 1] + " " + dashYear;
   if (dashTab === "close") { setDashMsg(""); el("dash-body").hidden = false; el("dash-fresh").hidden = true; loadClose(); return; }
-  const key = `dash:${dashYear}:${dashMonth}:${dashPeriod}`;
+  const key = dkey(dashYear, dashMonth, dashPeriod);
   try {
     await swr(key,
       (data) => { if (seq !== dashSeq) return; renderDashboard(data); },
@@ -2183,18 +2204,35 @@ function ensureOption(select, id, name) {
   if (![...select.options].some((o) => o.value === String(id))) { const o = document.createElement("option"); o.value = id; o.textContent = name; select.appendChild(o); }
 }
 // v2.3.1: the payment account is a row of chips. The hidden <select id="account"> stays the single source of truth.
+let accountsExpanded = false;
 function renderAccountChips() {
   const host = el("account-chips"); host.replaceChildren();
-  for (const o of el("account").options) {
-    if (!o.value) continue;
+  const opts = [...el("account").options].filter((o) => o.value);
+  // rank by how often each account appears in the recent entries; the form's own order breaks ties
+  const use = new Map(); for (const r of recentPairs || []) use.set(String(r.account_id), (use.get(String(r.account_id)) || 0) + 1);
+  const ranked = opts.map((o, i) => ({ o, i, n: use.get(o.value) || 0 })).sort((x, y) => y.n - x.n || x.i - y.i);
+  const top = new Set(ranked.slice(0, 4).map((x) => x.o.value));
+  const sel = el("account").value;
+  const shown = (o) => accountsExpanded || opts.length <= 4 || top.has(o.value) || o.value === sel;
+  for (const o of opts) {
+    if (!shown(o)) continue;
     const b = mk("button", "chip", o.textContent); b.type = "button"; b.dataset.v = o.value; b.setAttribute("role", "radio");
-    b.addEventListener("click", () => { el("account").value = o.value; el("account").dispatchEvent(new Event("change", { bubbles: true })); });
+    b.addEventListener("click", () => { el("account").value = o.value; accountsExpanded = false; el("account").dispatchEvent(new Event("change", { bubbles: true })); renderAccountChips(); });
     host.appendChild(b);
+  }
+  const hidden = opts.filter((o) => !shown(o)).length;
+  if (opts.length > 4 && (hidden || accountsExpanded)) {
+    const m = mk("button", "chip more", accountsExpanded ? "Show less" : "+" + hidden + " more"); m.type = "button"; m.setAttribute("aria-expanded", String(accountsExpanded));
+    m.addEventListener("click", () => { accountsExpanded = !accountsExpanded; renderAccountChips(); });
+    host.appendChild(m);
   }
   syncAccountChips();
 }
 function syncAccountChips() {
-  for (const b of el("account-chips").children) { const on = b.dataset.v === el("account").value; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); }
+  const sel = el("account").value;
+  // a chosen account that is tucked away (set by code, e.g. when editing) must be visible
+  if (sel && [...el("account").options].some((o) => o.value === sel) && ![...el("account-chips").children].some((b) => b.dataset.v === sel)) { renderAccountChips(); return; }
+  for (const b of el("account-chips").children) { if (!b.dataset.v) continue; const on = b.dataset.v === sel; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); }
 }
 // v2.3.1: the Save button says what it is about to save, e.g. "Save Rp 45.000 · Dining".
 function updateSaveLabel() {
@@ -2480,7 +2518,7 @@ function setCollapsed(c, collapsed, save) {
 }
 for (const c of COLLAPSIBLE) {
   const h = el(c.id); h.classList.add("collapsible"); h.tabIndex = 0; h.setAttribute("role", "button"); h.appendChild(mk("span", "chev", "\u25BE"));
-  setCollapsed(c, !!(uiGet().collapsed || {})[c.id], false);
+  { const sv = uiGet().collapsed || {}; setCollapsed(c, c.id in sv ? !!sv[c.id] : true, false); }
   const toggle = () => { setCollapsed(c, h.getAttribute("aria-expanded") === "true", true); renderJump(); };
   h.addEventListener("click", toggle); h.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
 }

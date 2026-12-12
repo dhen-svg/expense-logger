@@ -33,7 +33,7 @@ E_SEP={"key":"e5","kind":"expense","id":5,"txn_no":"26090001","date":"2026-09-15
 OCT=[E_FEE,E_MORT,E_FUN,E_PAY,T1]
 res=[]
 def check(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n+("" if c else "  "+str(x)))
-def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'dashboard'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};"
+def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'dashboard'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:ui','{\"collapsed\":{\"sec-flow\":false,\"sec-acc\":false,\"sec-months\":false}}')}catch(e){}"
 def page(b,w=375):
     ctx=b.new_context(viewport={"width":w,"height":560}); ctx.add_init_script(stub()); p=ctx.new_page()
     p.errs=[]; p.on("pageerror",lambda e:p.errs.append(str(e))); p.on("console",lambda m:p.errs.append(m.text) if (m.type=="error" and "404" not in m.text) else None)
@@ -142,7 +142,7 @@ with sync_playwright() as pw:
     p.evaluate(SWIPE, ["#cal-grid", -120, 300]); p.wait_for_timeout(300)
     check("a mostly vertical swipe is ignored", "Oct" in p.inner_text("#cal-month"))
     p.click("#cal-today"); p.wait_for_timeout(600)
-    check("Today jumps to this month and selects today", p.inner_text("#cal-month").startswith("Dec") and p.evaluate("document.querySelector('#cal-grid .calcell[aria-pressed=true]')?.textContent.startsWith('11')"), p.inner_text("#cal-month"))
+    check("Today jumps to this month and selects today", p.inner_text("#cal-month").startswith("Dec") and p.evaluate("document.querySelector('#cal-grid .calcell[aria-pressed=true]')?.textContent.startsWith(String(new Date().getDate()))"), p.inner_text("#cal-month"))
     check("Today button is hidden once today is selected", p.evaluate("document.getElementById('cal-today').hidden"))
     p.evaluate(SWIPE, ["#cal-grid", -120, 4]); p.wait_for_timeout(400)
     check("swiping forward from the current month does nothing", p.inner_text("#cal-month").startswith("Dec"), p.inner_text("#cal-month"))

@@ -64,7 +64,7 @@ res=[]
 def check(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n+("" if c else "  "+str(x)))
 FIXED = "const _D=Date; Date=class extends _D{constructor(...a){ if(a.length===0) super(2026,9,9,10); else super(...a);} static now(){return new _D(2026,9,9,10).getTime();}};"
 def page(b, w=375, start="dashboard", fail=False):
-    ctx=b.new_context(viewport={"width":w,"height":800}); ctx.add_init_script(FIXED + "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:%s},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};" % json.dumps(start))
+    ctx=b.new_context(viewport={"width":w,"height":800}); ctx.add_init_script(FIXED + "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:%s},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:ui','{\"collapsed\":{\"sec-flow\":false,\"sec-acc\":false,\"sec-months\":false}}')}catch(e){}" % json.dumps(start))
     p=ctx.new_page(); p.errs=[]; p.reqs=[]; p.periods=[]; p.fail=fail
     p.on("pageerror",lambda e:p.errs.append(str(e))); p.on("console",lambda m:p.errs.append(m.text) if (m.type=="error" and "502" not in m.text and "404" not in m.text) else None)
     def route(r):

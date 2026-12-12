@@ -68,7 +68,7 @@ async def make(b, start="dashboard", seed=False, delays=None, today_key=True):
     ctx = await b.new_context(viewport={"width":375,"height":800})
     seedjs = ""
     if seed:
-        seedjs = """(() => { const d = new Date(); const k = 'lgr:u:dash:' + d.getFullYear() + ':' + (d.getMonth()+1) + ':month';
+        seedjs = """(() => { const d = new Date(); const k = 'lgr:u:dash:' + d.getFullYear() + ':' + (d.getMonth()+1) + ':month:9';
           localStorage.setItem('lgr:u:options', JSON.stringify({t: Date.now(), d: %s}));
           localStorage.setItem(k, JSON.stringify({t: Date.now(), d: %s})); })();""" % (json.dumps(OPTIONS), json.dumps(dash(2026,10)))
     await ctx.add_init_script("window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'%s'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};" % start + seedjs)

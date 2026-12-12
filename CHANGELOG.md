@@ -219,3 +219,14 @@ Upload `index.html` and the whole `functions` folder (changed: `_utils.js`, `das
 5. The empty message line under the tabs no longer leaves a 40 px gap.
 
 ### No migration needed. Only `index.html` changed.
+
+## v2.3.4 — 2026-12-12 (fixes from first real use)
+
+1. **"Used by" showed the same amount for everyone** — an entry with nobody ticked under "Used by" was being split equally between all people, so every name showed the same figure (e.g. 566) with nothing behind it, and tapping a name opened an empty list. Untagged entries are no longer split. By person now shows the people who are actually tagged, plus one **Not tagged** row (with a count; tap it to see those entries) so the total still adds up. Percentages are of tagged spending.
+2. **Back button** — it was squeezed into a 44 px square (the word "Back" spilled underneath) and was white on light grey. It is now a solid accent button, one line, with a contrast above 4.5 in light and dark mode.
+3. **Payment account chips** — the four most used accounts (from your recent entries) are shown, the rest sit behind **+N more**; **Show less** folds them again. The chosen account is always visible. With four accounts or fewer there is no button.
+4. **Foldable blocks start folded** — Money flow, Money in and out by account, and Months. Tap a heading or a jump chip to open one; what you open is remembered.
+5. **"Plan from Sep 2026"** now means what it says: with it on, plan for months before September 2026 counts as zero **everywhere on the Dashboard** (spending against plan, categories, income plan, biggest deviations, the year-to-date chart and its "to date" line), not just the chart. The switch moved to the top of Budget (it used to be at the bottom and only changed the chart), and a note under it says what is counted. "Full-year plan" counts all twelve months. Other years are unaffected. The server takes a new `plan_from` setting (default 1).
+
+### Deploy
+Upload `index.html` and the `functions` folder (changed: `dashboard.js`). No migration.

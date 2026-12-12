@@ -33,7 +33,7 @@ E_SEP={"key":"e5","kind":"expense","id":5,"txn_no":"26090001","date":"2026-09-15
 OCT=[E_FEE,E_MORT,E_FUN,E_PAY,T1]
 res=[]
 def check(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n+("" if c else "  "+str(x)))
-def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'dashboard'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};"
+def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'dashboard'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:ui','{\"collapsed\":{\"sec-flow\":false,\"sec-acc\":false,\"sec-months\":false}}')}catch(e){}"
 def page(b,w=375):
     ctx=b.new_context(viewport={"width":w,"height":800}); ctx.add_init_script(stub()); p=ctx.new_page()
     p.errs=[]; p.on("pageerror",lambda e:p.errs.append(str(e))); p.on("console",lambda m:p.errs.append(m.text) if (m.type=="error" and "404" not in m.text) else None)

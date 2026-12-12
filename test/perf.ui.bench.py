@@ -10,7 +10,7 @@ async def make(b, start, seed=False):
     seedjs = ""
     if seed:
         seedjs = """(() => { const d = new Date(); localStorage.setItem('lgr:u:options', JSON.stringify({t: Date.now(), d: %s}));
-          localStorage.setItem('lgr:u:dash:' + d.getFullYear() + ':' + (d.getMonth()+1) + ':month', JSON.stringify({t: Date.now(), d: %s})); })();""" % (json.dumps(OPTIONS), json.dumps(dash(2026, 10)))
+          localStorage.setItem('lgr:u:dash:' + d.getFullYear() + ':' + (d.getMonth()+1) + ':month:9', JSON.stringify({t: Date.now(), d: %s})); })();""" % (json.dumps(OPTIONS), json.dumps(dash(2026, 10)))
     await ctx.add_init_script("window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'%s'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};" % start + seedjs)
     p = await ctx.new_page(); p.n = {"ledger": 0, "dashboard": 0, "options": 0}
     async def route(r):

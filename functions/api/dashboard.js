@@ -184,19 +184,22 @@ export async function onRequestGet(context) {
 
   // ---- Plan against actual for the chosen period (expenses from budgets, income from income_plan)
   const inP = (m) => (period === "month" ? m === month : m <= month);
+  // plan_from: plan for months before this month counts as 0 (used for "records start in September 2026").
+  const planFrom = Math.min(12, Math.max(1, parseInt(url.searchParams.get("plan_from"), 10) || 1));
   const planByMonth = Array(13).fill(0), actualExpByMonth = Array(13).fill(0);
   const planBySub = new Map(), actualBySub = new Map(), incPlanCat = new Map(), incActCat = new Map();
   let incomeActual = 0, firstActual = null, entriesInMonth = 0;
   for (const b of budgets) {
     const cat = catById.get(b.category_id);
     if (cat && cat.type === "income") continue;
+    if (b.month < planFrom) continue;
     planByMonth[b.month] += n(b.planned_amount);
     if (inP(b.month)) { const key = b.subcategory_id ?? `c${b.category_id}`; planBySub.set(key, (planBySub.get(key) || 0) + n(b.planned_amount)); }
   }
   if (incomePlan) {
     for (const b of incomePlan) {
       const cat = catById.get(b.category_id);
-      if (!inP(b.month) || !cat || cat.name === "Debt Repayment") continue;
+      if (b.month < planFrom || !inP(b.month) || !cat || cat.name === "Debt Repayment") continue;
       incPlanCat.set(b.category_id, (incPlanCat.get(b.category_id) || 0) + n(b.planned_amount));
     }
   }
