@@ -6,7 +6,9 @@
 <title>Expense Logger</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap"></noscript>
 <script>document.documentElement.dataset.scheme = (window.Telegram && Telegram.WebApp && Telegram.WebApp.colorScheme) || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
 <style>
   :root {
@@ -62,6 +64,7 @@
   .monthlabel { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
   .dmsg { font-size: 14px; color: var(--hint); text-align: center; min-height: 20px; margin: 10px 0; }
   .dmsg.error { color: #d32f2f; }
+  #dash-msg:empty { min-height: 0; margin: 0; }
   .dmsg button { margin-top: 12px; width: auto; padding: 10px 18px; }
   .cards { display: grid; gap: 8px; }
   .card { background: var(--secondary-bg); border-radius: 12px; padding: 12px 14px; }
@@ -96,6 +99,74 @@
   .stat span { display: block; font-size: 12px; color: var(--hint); }
   .stat b { font-size: 16px; font-variant-numeric: tabular-nums; }
   .periodbar { margin: 10px 0 0; }
+  /* v2.3.3: freshness line, jump chips, collapsible blocks */
+  #dash-fresh { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin: 6px 0 0; padding: 0 4px; border: 0; background: transparent; color: var(--hint); font-size: 12px; font-weight: 600; text-align: left; justify-content: flex-start; }
+  #dash-fresh[hidden] { display: none; }
+  #dash-fresh .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hint); flex: none; }
+  #dash-fresh.ok .dot { background: #2BA87D; } #dash-fresh.err .dot { background: #D64550; }
+  #dash-fresh.updating .dot { background: #5B53E0; animation: pulsedot 1s ease-in-out infinite; }
+  @keyframes pulsedot { 50% { opacity: 0.25; } }
+  @media (prefers-reduced-motion: reduce) { #dash-fresh.updating .dot { animation: none; } }
+  .jump { display: flex; gap: 8px; overflow-x: auto; margin: 10px 0 0; padding: 2px 0 4px; scrollbar-width: none; }
+  .jump::-webkit-scrollbar { display: none; }
+  .jump button { flex: none; width: auto; margin: 0; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--secondary-bg); color: var(--text); font-size: 13px; font-weight: 700; }
+  h2.collapsible { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; user-select: none; }
+  h2.collapsible .chev { font-size: 18px; color: var(--hint); transition: transform 0.15s; }
+  h2.collapsible[aria-expanded="false"] .chev { transform: rotate(-90deg); }
+  #sec-spend, #dash-events-section, #dash-livia-section, #dash-person-section, #sec-flow, #sec-acc, #sec-months { scroll-margin-top: 64px; }
+  /* v2.3.2: Calendar: sticky month bar, Today, day panel */
+  #cal-sticky-wrap { position: sticky; top: 0; height: 0; z-index: 30; }
+  #cal-sticky { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 4px 0; background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 4px 10px rgba(20, 26, 46, 0.08); }
+  #cal-sticky[hidden] { display: none; }
+  #cal-sticky button { margin: 0; flex: none; min-height: 44px; border-radius: 14px; background: var(--surface); color: var(--text); padding: 0; }
+  #cal-sticky .sb-step { width: 44px; font-size: 22px; }
+  #cal-sticky .sb-label { flex: 1; text-align: center; font-size: 15px; font-weight: 800; }
+  #cal-sticky .sb-period, #view-cal .monthnav .cal-today { width: auto; padding: 0 12px; font-size: 13px; font-weight: 700; background: var(--secondary-bg); }
+  #view-cal .monthnav .cal-today[hidden], #cal-sticky .cal-today[hidden] { display: none; }
+  #cal-day-title { scroll-margin-top: 60px; }
+  /* v2.3.1: account chips and a sticky Save */
+  .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px !important; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .acc-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
+  .acc-chips .chip { padding: 6px 14px; font-weight: 600; }
+  .acc-chips .chip.on { background: var(--button); color: var(--button-text); border-color: var(--button); }
+  #save { position: sticky; bottom: calc(var(--nav-h, 64px) + 10px); z-index: 15; box-shadow: 0 6px 16px rgba(20, 26, 46, 0.22); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* v2.3.0: loading skeleton, faster taps */
+  button, select, input, summary, .lrow, .prow, .acc, .linkcard { touch-action: manipulation; }
+  .skel { margin-top: 10px; }
+  .sk { border-radius: 14px; background: linear-gradient(90deg, var(--secondary-bg) 25%, var(--line) 50%, var(--secondary-bg) 75%); background-size: 200% 100%; animation: skshine 1.2s linear infinite; margin-bottom: 10px; }
+  .sk-h { height: 22px; width: 45%; } .sk-card { height: 96px; } .sk-line { height: 14px; } .sk-line.short { width: 60%; }
+  @keyframes skshine { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+  .skel[hidden] { display: none; }
+  /* v2.2.8: Livia claimable view and event summary */
+  #drill-tools { flex-wrap: wrap; }
+  #drill-tools #drill-kind { flex: 1 1 100%; width: auto; }
+  .sumcard { background: var(--secondary-bg); border-radius: 14px; padding: 12px 14px; margin: 8px 0; }
+  .sumcard .big { font-size: 20px; font-weight: 800; }
+  .sumcard .sub { font-size: 12px; color: var(--hint); margin-top: 2px; }
+  .sumcard .cl-row { display: grid; grid-template-columns: minmax(0, 1.1fr) 1fr 1fr 1.1fr; gap: 6px; font-size: 12px; padding: 5px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .sumcard .cl-row > span:not(:first-child) { text-align: right; }
+  .sumcard .cl-row.hd { color: var(--hint); font-weight: 700; border-top: 0; margin-top: 8px; }
+  .sumcard .evcat { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+  .linkcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 56px; padding: 10px 14px; border-radius: 14px; background: var(--secondary-bg); cursor: pointer; }
+  .linkcard .big { font-weight: 800; font-size: 16px; } .linkcard .sub { font-size: 12px; color: var(--hint); } .linkcard .chev { font-size: 22px; color: var(--hint); }
+  /* v2.2.6: undo toast and Explore search / sort */
+  #toast { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--text); color: var(--bg); box-shadow: 0 6px 18px rgba(20, 26, 46, 0.3); max-width: 600px; margin: 0 auto; }
+  #toast[hidden] { display: none; }
+  #toast .tmsg { flex: 1; font-size: 14px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  #toast button { margin: 0; flex: none; width: auto; min-height: 44px; min-width: 72px; padding: 0 14px; border-radius: 10px; background: transparent; color: var(--bg); font-weight: 800; border: 1px solid var(--bg); }
+  #drill-tools { display: flex; gap: 8px; margin: 8px 0 4px; }
+  #drill-tools[hidden] { display: none; }
+  #drill-tools input { flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0 12px; }
+  #drill-tools select { flex: none; width: 118px; min-height: 44px; margin: 0; }
+  /* v2.2.4: sticky month bar. A zero-height sticky wrapper keeps it out of the page flow, so it never shifts content. */
+  #dash-sticky-wrap { position: sticky; top: 0; height: 0; z-index: 30; }
+  #dash-sticky { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 4px 0; background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 4px 10px rgba(20, 26, 46, 0.08); }
+  #dash-sticky[hidden] { display: none; }
+  #dash-sticky button { margin: 0; flex: none; min-height: 44px; border-radius: 14px; background: var(--surface); color: var(--text); padding: 0; }
+  #dash-sticky .sb-step { width: 44px; font-size: 22px; }
+  #dash-sticky .sb-label { flex: 1; text-align: center; font-size: 15px; font-weight: 800; }
+  #dash-sticky .sb-period { width: auto; padding: 0 12px; font-size: 13px; font-weight: 700; background: var(--secondary-bg); }
   svg.donut { width: 168px; height: 168px; display: block; margin: 6px auto 4px; }
   .lrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 0; font-size: 14px; border-bottom: 1px solid var(--secondary-bg); }
   .lrow i { width: 12px; height: 12px; border-radius: 3px; display: block; }
@@ -226,7 +297,8 @@
 <body>
   <h1 id="title">New Transaction</h1>
 
-  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.2.0</p>
+  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.3.3</p>
+  <div id="toast" role="status" aria-live="polite" hidden><span class="tmsg" id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
   <div class="seg" id="mode-switch" role="group" aria-label="View">
     <button type="button" id="mode-txn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8"/></svg><span>Log</span></button>
     <button type="button" id="mode-transfer" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg><span>Transfer</span></button>
@@ -268,11 +340,12 @@
     <label for="subcategory">Subcategory</label>
     <select id="subcategory"></select>
 
-    <label for="account">Payment Account</label>
-    <select id="account"></select>
+    <label for="account" id="account-label">Payment Account</label>
+    <select id="account" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+    <div id="account-chips" class="acc-chips" role="radiogroup" aria-labelledby="account-label"></div>
 
     <div id="claimable-wrap" hidden>
-      <label class="toggle-row"><span>Claimable — Livia owes you this back</span><input type="checkbox" id="is-claimable" checked /></label>
+      <label class="toggle-row"><span>Claimable — you owe Livia this back</span><input type="checkbox" id="is-claimable" checked /></label>
     </div>
 
     <label>Used By</label>
@@ -340,10 +413,19 @@
   </div>
 
   <div id="view-cal" hidden>
-    <div class="monthnav">
+    <div id="cal-sticky-wrap">
+      <div id="cal-sticky" hidden>
+        <button type="button" class="sb-step" id="cs-prev" aria-label="Previous month">&lsaquo;</button>
+        <div class="sb-label" id="cs-label" aria-live="polite"></div>
+        <button type="button" class="sb-step" id="cs-next" aria-label="Next month">&rsaquo;</button>
+        <button type="button" class="sb-period cal-today" id="cs-today" hidden>Today</button>
+      </div>
+    </div>
+    <div class="monthnav" id="cal-nav">
       <button type="button" id="cal-prev" aria-label="Previous month">&lsaquo;</button>
       <div id="cal-month" class="monthlabel" aria-live="polite"></div>
       <button type="button" id="cal-next" aria-label="Next month">&rsaquo;</button>
+      <button type="button" class="cal-today" id="cal-today" hidden>Today</button>
     </div>
     <div class="seg periodbar" id="cal-metric" role="group" aria-label="Show">
       <button type="button" data-metric="net" aria-pressed="true">Net</button>
@@ -367,20 +449,40 @@
     <p class="hint" id="drill-sub"></p>
     <div id="drill-chart"></div>
     <div id="drill-msg" class="dmsg" role="status"></div>
+    <div id="drill-tools" hidden>
+      <input type="search" id="drill-q" placeholder="Search remarks, tags, amount" aria-label="Search these entries" autocomplete="off">
+      <select id="drill-sort" aria-label="Sort entries">
+        <option value="new">Newest</option><option value="old">Oldest</option><option value="big">Largest</option><option value="small">Smallest</option>
+      </select>
+      <select id="drill-kind" aria-label="Filter by type" hidden>
+        <option value="all">Everything on her account</option><option value="claim">Claimable</option><option value="own">Her own</option><option value="paid">Paid back</option>
+      </select>
+    </div>
     <div id="drill-list"></div>
   </div>
 
   <div id="view-dash" hidden>
+    <div id="dash-sticky-wrap">
+      <div id="dash-sticky" hidden>
+        <button type="button" class="sb-step" id="sb-prev" aria-label="Previous month">&lsaquo;</button>
+        <div class="sb-label" id="sb-label" aria-live="polite"></div>
+        <button type="button" class="sb-step" id="sb-next" aria-label="Next month">&rsaquo;</button>
+        <button type="button" class="sb-period" id="sb-period" aria-label="Switch between month and year to date"></button>
+      </div>
+    </div>
     <div class="seg" id="dash-tabs" role="group" aria-label="Dashboard view">
       <button type="button" id="dt-cash" aria-pressed="true">Cashflow</button>
       <button type="button" id="dt-budget" aria-pressed="false">Budget</button>
       <button type="button" id="dt-assets" aria-pressed="false">Assets</button>
       <button type="button" id="dt-close" aria-pressed="false">Close</button>
     </div>
+    <button type="button" id="dash-fresh" hidden aria-live="polite"><span class="dot"></span><span id="dash-fresh-text"></span></button>
     <div id="dash-msg" class="dmsg" role="status"></div>
+    <div id="dash-skel" class="skel" aria-hidden="true" hidden><div class="sk sk-h"></div><div class="sk sk-card"></div><div class="sk sk-card"></div><div class="sk sk-line"></div><div class="sk sk-line short"></div></div>
     <div id="dash-body" hidden>
 
       <section id="dp-cash">
+        <div id="dash-jump" class="jump" role="navigation" aria-label="Jump to a section" hidden></div>
         <h2 style="margin-top:12px">Right now</h2>
         <div class="cards" id="dash-now"></div>
         <p class="hint" id="dash-now-note"></p>
@@ -400,7 +502,7 @@
             <p class="hint" id="dash-period-note"></p>
           </div>
         </div>
-        <div class="pair">
+        <div class="pair" id="sec-spend">
           <div><h2>Where the money goes</h2><div id="dash-donut-exp"></div></div>
           <div><h2>Where the money comes from</h2><div id="dash-donut-inc"></div></div>
         </div>
@@ -408,18 +510,22 @@
           <h2>By event</h2>
           <div id="dash-donut-events"></div>
         </div>
+        <div id="dash-livia-section" hidden>
+          <h2>Livia claimable</h2>
+          <div id="dash-livia-card"></div>
+        </div>
         <div id="dash-person-section" hidden>
           <h2>By person</h2>
           <div id="dash-person-rows"></div>
         </div>
-        <h2>Money flow</h2>
+        <h2 id="sec-flow">Money flow</h2>
         <div id="dash-sankey"></div>
         <h2>Month by month</h2>
         <div id="dash-trend"></div>
-        <h2>Money in and out, by account</h2>
+        <h2 id="sec-acc">Money in and out, by account</h2>
         <div id="dash-acc"></div>
-        <h2>Months</h2>
-        <p class="hint">Tap a month to see its entries, or open it to see its weeks (Sunday to Saturday). A week can span two months.</p>
+        <h2 id="sec-months">Months</h2>
+        <p class="hint" id="months-hint">Tap a month to see its entries, or open it to see its weeks (Sunday to Saturday). A week can span two months.</p>
         <div id="months-table"></div>
       </section>
 
@@ -620,20 +726,12 @@ function refreshTransferLabels() {
 const yearCache = new Map(); // year -> Promise<entries[]>
 function fetchYearEntries(year) {
   if (yearCache.has(year)) return yearCache.get(year);
+  // v2.3.0: one request for the whole year (was twelve, one per month)
   const p = (async () => {
-    const months = await Promise.all(Array.from({ length: 12 }, (_, i) => i + 1).map(async (m) => {
-      let offset = 0, out = [];
-      for (;;) {
-        const res = await fetch("/api/ledger?year=" + year + "&month=" + m + "&type=all&limit=200&offset=" + offset, { headers: { "X-Telegram-Init-Data": initData } });
-        if (!res.ok) throw new Error("status " + res.status);
-        const d = await res.json();
-        out = out.concat(d.entries);
-        if (!d.has_more) break;
-        offset += 200;
-      }
-      return out;
-    }));
-    return months.flat().map((e) => ({ ...e, event: e.events?.name || null }));
+    const res = await fetch("/api/ledger?year=" + year + "&scope=year", { headers: { "X-Telegram-Init-Data": initData } });
+    if (!res.ok) throw new Error("status " + res.status);
+    const d = await res.json();
+    return d.entries.map((e) => ({ ...e, event: e.event ?? e.events?.name ?? null }));
   })();
   yearCache.set(year, p);
   p.catch(() => yearCache.delete(year));
@@ -660,12 +758,99 @@ function drillBarChart(series, year, highlightMonth) {
   return svg;
 }
 // state: { level: "category"|"subcategory"|"transactions", type, year, categoryName, subName, accountName, filterFn, title, sub }
-let drillState = null;
+let drillState = null, dashSaved = null;
+let drillStack = [], drillEditY = 0, drillQ = "", drillSort = "new", drillKind = "all", drillMatches = [];
+let eventList = [], liviaSeq = 0;
+const isTxLevel = (st) => !!st && (st.level === "transactions" || st.level === "claimable");
+// ---- v2.2.8: Livia claimable. Entries on a liability account: expenses she paid (claimable, or "her own"), transfers into it are paid back.
+const liabilityNames = () => new Set(accounts.filter((a) => a.account_type === "liability").map((a) => a.name));
+function claimKind(e) {
+  const libs = liabilityNames();
+  if (e.kind === "transfer") return libs.has(e.to) ? "paid" : libs.has(e.from) ? "out" : "";
+  if (e.kind === "expense" && libs.has(e.account)) return e.is_claimable === false ? "own" : "claim";
+  return "";
+}
+async function claimableData(untilYear) {
+  const ys = []; for (let y = Math.min(2026, untilYear); y <= untilYear; y++) ys.push(y);
+  const all = (await Promise.all(ys.map((y) => fetchYearEntries(y)))).flat();
+  const touches = all.filter((e) => claimKind(e));
+  const d = { touches, claim: 0, own: 0, paid: 0, outCount: 0, months: new Map() };
+  for (const e of touches) {
+    const k = claimKind(e), m = e.date.slice(0, 7), row = d.months.get(m) || { claim: 0, own: 0, paid: 0 };
+    if (k === "claim") { d.claim += e.amount; row.claim += e.amount; }
+    else if (k === "own") { d.own += e.amount; row.own += e.amount; }
+    else if (k === "paid") { const a = e.amount_in ?? e.amount; d.paid += a; row.paid += a; }
+    else d.outCount++;
+    d.months.set(m, row);
+  }
+  d.owed = d.claim - d.paid;
+  return d;
+}
+const owedText = (owed) => owed > 0 ? "You owe Livia " + rp(owed) : owed < 0 ? "Livia owes you " + rp(-owed) : "All settled";
+function claimableSummary(d) {
+  const card = mk("div", "sumcard");
+  card.append(mk("div", "big", owedText(d.owed)), mk("div", "sub", "Claimable " + rp(d.claim) + " · paid back " + rp(d.paid) + (d.own ? " · her own " + rp(d.own) : "")));
+  if (d.outCount) card.appendChild(mk("div", "sub", d.outCount + (d.outCount === 1 ? " transfer out of her account is" : " transfers out of her account are") + " listed below but not counted."));
+  const keys = [...d.months.keys()].sort(); let run = 0; const rows = [];
+  for (const k of keys) { const r = d.months.get(k); run += r.claim - r.paid; rows.push({ k, r, bal: run }); }
+  const hd = mk("div", "cl-row hd"); ["Month", "Added", "Paid", "Balance"].forEach((t) => hd.appendChild(mk("span", "", t))); card.appendChild(hd);
+  for (const { k, r, bal } of rows.reverse().slice(0, 12)) {
+    const row = mk("div", "cl-row"); const [y, m] = k.split("-");
+    row.append(mk("span", "", MONTHS[Number(m) - 1] + " " + y), mk("span", "", r.claim ? rpc(r.claim) : "–"), mk("span", "", r.paid ? rpc(r.paid) : "–"), mk("span", "", rpc(bal)));
+    card.appendChild(row);
+  }
+  return card;
+}
+function renderLiviaCard() {
+  const sec = el("dash-livia-section"), host = el("dash-livia-card"); sec.hidden = true; host.replaceChildren();
+  if (!liabilityNames().size) return;
+  const seq = ++liviaSeq;
+  claimableData(dashYear).then((d) => {
+    if (seq !== liviaSeq || !d.touches.length) return;
+    const card = mk("div", "linkcard"), info = mk("div");
+    info.append(mk("div", "big", owedText(d.owed)), mk("div", "sub", "Claimable " + rpc(d.claim) + " · paid back " + rpc(d.paid)));
+    card.append(info, mk("span", "chev", "\u203a")); card.tabIndex = 0; card.setAttribute("role", "button");
+    const go = () => openDrill({ level: "claimable", type: "expense", year: dashYear, title: "Livia claimable", sub: "Everything on her account", rangeLabel: "on her account", filterFn: () => true });
+    card.addEventListener("click", go); card.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } });
+    host.appendChild(card); sec.hidden = false;
+  }).catch(() => {});
+}
+// ---- v2.2.8: event summary at the top of an event's Explore page
+function eventSummary(matches, state) {
+  const ev = eventList.find((x) => x.name === state.event);
+  const exp = matches.filter((e) => e.kind === "expense"), spent = exp.reduce((t, e) => t + e.amount, 0);
+  const card = mk("div", "sumcard"), budget = ev && ev.budget ? Number(ev.budget) : 0;
+  card.appendChild(mk("div", "big", "Spent " + rp(spent)));
+  if (budget > 0) {
+    const left = budget - spent;
+    card.append(mk("div", "sub", "Budget " + rp(budget) + " · " + Math.round((spent / budget) * 100) + "% used"), bar(budget, spent), mk("div", "dev " + (left < 0 ? "over" : "under"), left < 0 ? "Over by " + rp(-left) : rp(left) + " left"));
+  } else card.appendChild(mk("div", "sub", "No budget set for this event."));
+  const by = new Map(); for (const e of exp) by.set(e.category, (by.get(e.category) || 0) + e.amount);
+  const top = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  if (top.length > 1) { const h = mk("div", "sub", "Biggest categories"); h.style.marginTop = "8px"; card.appendChild(h); for (const [n, v] of top) { const r = mk("div", "evcat"); r.append(mk("span", "", n), mk("span", "", rpc(v))); card.appendChild(r); } }
+  return card;
+}
 async function openDrill(state) {
-  drillState = state; setMode("drill");
+  if (mode === "dash") {
+    dashSaved = { y: window.scrollY, tab: dashTab, open: [...document.querySelectorAll("#dash-cats details.cat[open] > summary b")].map((b) => b.textContent) };
+    drillStack = [];
+  } else if (mode === "drill") drillStack.push({ state: drillState, y: window.scrollY });
+  else drillStack = [];
+  drillState = state; drillQ = ""; drillSort = "new"; drillKind = "all"; setMode("drill"); window.scrollTo({ top: 0 });
+  await renderDrill(state);
+}
+async function renderDrill(state, notice) {
   el("drill-title").textContent = state.title; el("drill-sub").textContent = state.sub || "";
-  el("drill-chart").replaceChildren(); el("drill-list").replaceChildren(); el("drill-msg").textContent = "Loading…";
+  el("drill-chart").replaceChildren(); el("drill-list").replaceChildren(); el("drill-msg").textContent = "Loading…"; el("drill-tools").hidden = true;
   try {
+   if (state.level === "claimable") {
+    const d = await claimableData(state.year);
+    el("drill-msg").textContent = "";
+    el("drill-chart").appendChild(claimableSummary(d));
+    drillMatches = d.touches;
+    el("drill-q").value = drillQ; el("drill-sort").value = drillSort; el("drill-kind").value = drillKind;
+    renderDrillTransactions(d.touches, state);
+   } else {
     const entries = await fetchYearEntries(state.year);
     el("drill-msg").textContent = "";
     const matches = entries.filter(state.filterFn);
@@ -675,13 +860,21 @@ async function openDrill(state) {
       renderDrillGroups(matches, state);
     } else {
       const series = monthlySeries(matches.filter((e) => e.kind !== "transfer"), () => true);
+      if (state.event) el("drill-chart").appendChild(eventSummary(matches, state));
       el("drill-chart").appendChild(drillBarChart(series, state.year));
+      drillMatches = matches;
+      el("drill-q").value = drillQ; el("drill-sort").value = drillSort;
       renderDrillTransactions(matches, state);
     }
+   }
+    el("drill-tools").hidden = !isTxLevel(state); el("drill-kind").hidden = state.level !== "claimable";
   } catch (err) {
     el("drill-msg").textContent = "Could not load this. " + err.message;
   }
+  if (notice) el("drill-msg").textContent = notice;
 }
+// v2.2.4: return from an edit to the same Explore page and scroll position
+async function backToDrill(notice) { setMode("drill"); await renderDrill(drillState, notice); window.scrollTo({ top: drillEditY }); }
 function renderDrillGroups(matches, state) {
   const host = el("drill-list"); host.replaceChildren();
   const by = new Map();
@@ -706,13 +899,29 @@ function renderDrillGroups(matches, state) {
 }
 function renderDrillTransactions(matches, state) {
   const host = el("drill-list"); host.replaceChildren();
-  const rows = matches.slice().sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+  const words = drillQ.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay = (e) => [e.description, e.event, (e.tags || []).join(" "), e.account, e.category, e.subcategory, e.from, e.to, e.txn_no, e.date, String(e.amount), spenderNames(e.used_by_ids)].filter(Boolean).join(" ").toLowerCase();
+  const base = state.level === "claimable" && drillKind !== "all" ? matches.filter((e) => claimKind(e) === drillKind) : matches;
+  const shown = words.length ? base.filter((e) => { const h = hay(e); return words.every((w) => h.includes(w)); }) : base;
+  const byDate = (a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""));
+  const sorter = { new: (a, b) => byDate(b, a), old: byDate, big: (a, b) => b.amount - a.amount || byDate(b, a), small: (a, b) => a.amount - b.amount || byDate(b, a) }[drillSort] || byDate;
+  const rows = shown.slice().sort(sorter);
   const total = rows.filter((e) => e.kind !== "transfer").reduce((t, e) => t + (e.kind === "income" ? e.amount : -e.amount), 0);
-  host.appendChild(mk("p", "hint", rows.length + (rows.length === 1 ? " entry" : " entries") + " in " + state.year + (rows.filter((e) => e.kind !== "transfer").length ? " · net " + rpc(total) : "")));
-  if (!rows.length) { host.appendChild(mk("p", "hint", "Nothing here.")); return; }
+  const count = words.length || base.length !== matches.length ? rows.length + " of " + matches.length + " entries" : rows.length + (rows.length === 1 ? " entry" : " entries");
+  host.appendChild(mk("p", "hint", count + (state.rangeLabel ? " " + state.rangeLabel : " in " + state.year) + (state.level !== "claimable" && rows.filter((e) => e.kind !== "transfer").length ? " · net " + rpc(total) : "")));
+  if (!rows.length) { host.appendChild(mk("p", "hint", words.length ? "No entries match your search." : "Nothing here.")); return; }
   for (const e of rows) { const wrap = mk("div"); wrap.style.cssText = "border-bottom:1px solid var(--secondary-bg)"; const dl = mk("div", "hint", e.date + (e.time ? "  " + e.time : "")); dl.style.cssText = "font-size:11px;padding:4px 0 0 44px"; wrap.appendChild(dl); wrap.appendChild(entryNode(e)); host.appendChild(wrap); }
 }
-el("drill-back").addEventListener("click", () => setMode(drillReturn));
+el("drill-q").addEventListener("input", () => { drillQ = el("drill-q").value.trim(); if (isTxLevel(drillState)) renderDrillTransactions(drillMatches, drillState); });
+el("drill-sort").addEventListener("change", () => { drillSort = el("drill-sort").value; if (isTxLevel(drillState)) renderDrillTransactions(drillMatches, drillState); });
+el("drill-kind").addEventListener("change", () => { drillKind = el("drill-kind").value; if (isTxLevel(drillState)) renderDrillTransactions(drillMatches, drillState); });
+async function drillBack() {
+  if (drillStack.length) { const prev = drillStack.pop(); drillState = prev.state; await renderDrill(prev.state); window.scrollTo({ top: prev.y }); return; }
+  if (drillReturn === "dash" && dashSaved) dashRestore = { y: dashSaved.y, open: dashSaved.open };
+  setMode(drillReturn);
+}
+el("drill-back").addEventListener("click", drillBack);
+if (tg?.BackButton) tg.BackButton.onClick(() => { if (mode === "drill") drillBack(); });
 
 
 // ---- Point 14: records-start toggle wiring ----
@@ -788,26 +997,22 @@ function setMode(next) {
   el("mode-transfer").setAttribute("aria-pressed", String(next === "transfer"));
   el("mode-dash").setAttribute("aria-pressed", String(dash || drill));
   el("title").textContent = next === "txn" ? "New Transaction" : next === "transfer" ? "New Transfer" : ledger ? "Ledger" : cal ? "Calendar" : drill ? "Explore" : "Dashboard";
-  el("save").textContent = next === "txn" ? "Save" : "Save transfer";
-  if (editing && (next === "txn" || next === "transfer")) { el("title").textContent = next === "txn" ? "Edit entry" : "Edit transfer"; el("save").textContent = "Save changes"; }
+  if (editing && (next === "txn" || next === "transfer")) el("title").textContent = next === "txn" ? "Edit entry" : "Edit transfer";
+  updateSaveLabel(); syncNavH();
   setStatus("");
+  if (tg?.BackButton) { if (drill) tg.BackButton.show(); else tg.BackButton.hide(); }
+  if (!dash) { el("dash-sticky").hidden = true; el("dash-fresh").hidden = true; }
+  if (next !== "cal") el("cal-sticky").hidden = true;
+  if (next !== "txn" && next !== "transfer") el("toast").hidden = true;
   if (dash) loadDashboard();
   if (ledger) loadLedger(true);
   if (cal) loadCalendar();
 }
 
-async function loadOptions() {
-  if (!initData) {
-    setStatus("Open this from the Telegram bot menu, not a browser.", "error");
-    el("save").disabled = true;
-    return;
-  }
-  try {
-    const res = await fetch("/api/options", {
-      headers: { "X-Telegram-Init-Data": initData },
-    });
-    if (!res.ok) throw new Error("options request failed: " + res.status);
-    const data = await res.json();
+// Fills the Log form and the selectors from the options. `first` is the first time this page load applies them;
+// a later, changed set (after the cached one) keeps whatever the person has already chosen or typed.
+function applyOptions(data, first) {
+  const keep = first ? null : { c: el("category").value, s: el("subcategory").value, a: el("account").value };
     categories = data.categories; subcategories = data.subcategories;
     accounts = data.accounts; spenders = data.spenders; knownTags = data.tags || [];
     transfersEnabled = !!data.transfers_enabled;
@@ -815,7 +1020,7 @@ async function loadOptions() {
     populateCategorySelect();
     refreshSubcategoryOptions();
     // The expense form lists only accounts used for daily spending.
-    populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false || a.account_type === "liability"));
+    populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false || a.account_type === "liability")); renderAccountChips();
     refreshClaimable();
     populateTransferSelects();
     refreshTransferLabels();
@@ -829,19 +1034,48 @@ async function loadOptions() {
       dl.appendChild(opt);
     }
 
-    el("date").value = todayISO();
-    el("time").value = nowHHMM();
+    if (first) { el("date").value = todayISO(); el("time").value = nowHHMM(); }
 
     el("mode-transfer").hidden = !transfersEnabled;
     recentPairs = data.recent || [];
-    fetch("/api/events", { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (!d || !d.events || !d.events.length) return; const sel = el("event-id"); sel.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: "No event" })); d.events.forEach((ev) => sel.appendChild(Object.assign(document.createElement("option"), { value: ev.id, textContent: ev.name }))); el("event-wrap").hidden = false; }).catch(() => {}); 
-    if (data.last_account_id && [...el("account").options].some((o) => o.value === String(data.last_account_id))) el("account").value = String(data.last_account_id);
+    if (first) fetch("/api/events", { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (!d || !d.events || !d.events.length) return; eventList = d.events; const sel = el("event-id"); sel.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: "No event" })); d.events.forEach((ev) => sel.appendChild(Object.assign(document.createElement("option"), { value: ev.id, textContent: ev.name }))); el("event-wrap").hidden = false; }).catch(() => {}); 
+    if (first && data.last_account_id && [...el("account").options].some((o) => o.value === String(data.last_account_id))) { el("account").value = String(data.last_account_id); syncAccountChips(); updateSaveLabel(); }
     renderRecent();
     populateLedgerAccounts();
-    setMode(startParam === "dashboard" ? "dash" : startParam === "ledger" ? "ledger" : startParam === "calendar" ? "cal" : startParam === "close" ? "dash" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
-    if (startParam === "close") setDashTab("close");
+    if (keep) {
+      const pick = (id, v) => { if (v && [...el(id).options].some((o) => o.value === v)) el(id).value = v; };
+      pick("category", keep.c); refreshSubcategoryOptions(); pick("subcategory", keep.s); pick("account", keep.a); refreshClaimable();
+    }
+    if (first) {
+      setMode(startParam === "dashboard" ? "dash" : startParam === "ledger" ? "ledger" : startParam === "calendar" ? "cal" : startParam === "close" ? "dash" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
+      if (startParam === "close") setDashTab("close");
+      if (window.requestIdleCallback) window.requestIdleCallback(warmDashboard, { timeout: 400 }); else setTimeout(warmDashboard, 50);
+    }
+}
+async function loadOptions() {
+  if (!initData) {
+    setStatus("Open this from the Telegram bot menu, not a browser.", "error");
+    el("save").disabled = true;
+    return;
+  }
+  // v2.3.0: when the app opens on the Dashboard, ask for it now instead of waiting for the options to arrive first.
+  if (startParam === "dashboard" || startParam === "close") {
+    const k = `dash:${dashYear}:${dashMonth}:${dashPeriod}`;
+    fetchDash(dashYear, dashMonth, dashPeriod).then((d) => { if (d && !_swrCache.has(k)) swrSet(k, d); }).catch(() => {});
+  }
+  // v2.3.0: paint the form from the options saved last time, then refresh them.
+  const cached = pGet("options"); let applied = false;
+  if (cached) { try { applyOptions(cached, true); applied = true; } catch (err) { console.warn("cached options skipped:", err.message); } }
+  try {
+    const res = await fetch("/api/options", { headers: { "X-Telegram-Init-Data": initData } });
+    if (!res.ok) throw new Error("options request failed: " + res.status);
+    const data = await res.json();
+    const core = (o) => JSON.stringify({ ...o, recent: 0, last_account_id: 0, app_version: 0 });
+    if (!applied) applyOptions(data, true);
+    else if (core(data) !== core(cached)) applyOptions(data, false);
+    pSet("options", data);
   } catch (err) {
-    setStatus("Could not load categories. Pull down to retry.", "error");
+    if (!applied) setStatus("Could not load categories. Pull down to retry.", "error");
   }
 }
 
@@ -937,11 +1171,14 @@ async function saveTransfer() {
   try {
     if (editing) { await api("PATCH", "/api/transfers?id=" + editing.id, payload); finishEdit("Transfer updated."); return; }
     const data = await post("/api/transfers", payload);
+    const tKeep = { out: el("amount_out").value, inn: el("amount_in").value, fee: el("fee").value, desc: el("t_description").value };
     const no = data.transfer?.txn_no || "";
     setStatus(`✓ Transfer ${no}: ${fmtMoney(payload.amount_out, curOf(from))} · ${from.name} → ${to.name}`, "success");
     tg?.HapticFeedback?.notificationOccurred("success");
-    swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:");
+    yearCache.clear(); swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:");
     el("amount_out").value = ""; el("amount_in").value = ""; el("fee").value = ""; el("t_description").value = "";
+    updateSaveLabel(); el("amount_out").focus({ preventScroll: true });
+    if (data.transfer?.id) showToast("Transfer saved", { url: "/api/transfers?id=" + data.transfer.id, mode: "transfer", restore: () => { el("amount_out").value = tKeep.out; el("amount_in").value = tKeep.inn; el("fee").value = tKeep.fee; el("t_description").value = tKeep.desc; } });
   } catch (err) {
     setStatus("Save failed: " + err.message, "error");
     tg?.HapticFeedback?.notificationOccurred("error");
@@ -950,6 +1187,28 @@ async function saveTransfer() {
   }
 }
 
+// ---- v2.2.6: undo toast after saving ----
+let toastTimer = null, toastUndo = null;
+function hideToast() { clearTimeout(toastTimer); toastUndo = null; el("toast").hidden = true; }
+function showToast(msg, undo, ms) {
+  clearTimeout(toastTimer); toastUndo = undo || null;
+  el("toast-msg").textContent = msg; el("toast-undo").hidden = !undo; el("toast-undo").disabled = false; el("toast").hidden = false;
+  toastTimer = setTimeout(hideToast, ms || 8000);
+}
+el("toast-undo").addEventListener("click", async () => {
+  const u = toastUndo; if (!u) return;
+  el("toast-undo").disabled = true; clearTimeout(toastTimer);
+  try {
+    await api("DELETE", u.url);
+    yearCache.clear(); swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:");
+    tg?.HapticFeedback?.notificationOccurred("success");
+    if (u.restore && mode === u.mode && !el("amount").value) { u.restore(); updateSaveLabel(); }
+    showToast("Undone. The entry was deleted.", null, 3500);
+  } catch (err) {
+    tg?.HapticFeedback?.notificationOccurred("error");
+    showToast("Could not undo: " + err.message, null, 5000);
+  }
+});
 el("save").addEventListener("click", async () => {
   if (mode === "transfer") return saveTransfer();
 
@@ -980,17 +1239,20 @@ el("save").addEventListener("click", async () => {
 
   try {
     if (editing) { await api("PATCH", "/api/expenses?id=" + editing.id, payload); finishEdit("Entry updated."); return; }
-    await post("/api/expenses", payload);
+    const saved = await post("/api/expenses", payload);
+    const keep = { amount: el("amount").value, description: el("description").value, tags: el("tags").value };
 
     const catName = categories.find((c) => c.id === Number(payload.category_id))?.name || "";
     const subName = subcategories.find((s) => s.id === Number(payload.subcategory_id))?.name || "";
     setStatus(`✓ Saved: Rp ${Number(payload.amount).toLocaleString("id-ID")} · ${catName} / ${subName}`, "success");
-    swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:");
+    yearCache.clear(); swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:");
     tg?.HapticFeedback?.notificationOccurred("success");
 
     el("amount").value = "";
     el("description").value = "";
     el("tags").value = "";
+    updateSaveLabel(); el("amount").focus({ preventScroll: true });
+    if (saved?.expense?.id) showToast("Saved Rp " + Number(payload.amount).toLocaleString("id-ID") + " · " + subName, { url: "/api/expenses?id=" + saved.expense.id, mode: "txn", restore: () => { el("amount").value = keep.amount; el("description").value = keep.description; el("tags").value = keep.tags; } });
   } catch (err) {
     setStatus("Save failed: " + err.message, "error");
     tg?.HapticFeedback?.notificationOccurred("error");
@@ -1169,7 +1431,7 @@ function donutBlock(hostId, items, emptyText, ariaName) {
       row.tabIndex = 0; row.setAttribute("role", "button"); row.style.cursor = "pointer";
       let go;
       if (hostId === "dash-donut-events") {
-        go = () => openDrill({ level: "transactions", type: "expense", year: dashYear, title: it.name, sub: "Event", filterFn: (e) => e.kind === "expense" && e.event === it.name });
+        go = () => openDrill({ level: "transactions", type: "expense", year: dashYear, title: it.name, sub: "Event", event: it.name, filterFn: (e) => e.kind === "expense" && e.event === it.name });
       } else {
         const type = hostId === "dash-donut-exp" ? "expense" : "income";
         go = () => openDrill({ level: "category", type, year: dashYear, title: it.name, sub: type === "expense" ? "Spending" : "Income", filterFn: (e) => e.kind === type && e.category === it.name });
@@ -1181,6 +1443,16 @@ function donutBlock(hostId, items, emptyText, ariaName) {
       const txt = chg === "new" || chg === "" ? chg : (chg > 0 ? "+" : "") + chg + "%";
       const d = mk("span", "d " + (chg === "new" || chg > 0 ? "up" : chg < 0 ? "down" : "flat"), txt);
       d.title = "Compared with last month"; row.style.gridTemplateColumns = "auto minmax(0, 1fr) auto auto auto"; row.appendChild(d);
+    }
+    // v2.2.7: planned vs actual under each spending category (month view, categories that have a plan)
+    if (hostId === "dash-donut-exp" && it.name !== "Other" && lastComposition?.period === "month" && lastDashData?.categories) {
+      const cat = lastDashData.categories.find((c) => c.name === it.name);
+      if (cat && cat.plan > 0) {
+        const used = Math.round((cat.actual / cat.plan) * 100), left = cat.plan - cat.actual;
+        const wrap = mk("div", "planline"); wrap.style.gridColumn = "1 / -1";
+        wrap.append(bar(cat.plan, cat.actual), mk("div", "dev " + (left < 0 ? "over" : "under"), used + "% of plan · " + (left < 0 ? "over by " + rp(-left) : rp(left) + " left")));
+        row.appendChild(wrap);
+      }
     }
     host.appendChild(row);
   });
@@ -1311,6 +1583,7 @@ function renderComposition(c) {
     const monthStr = `${dashYear}-${String(dashMonth).padStart(2,"0")}`;
     return entries.filter((e) => e.kind === "expense" && e.date.startsWith(monthStr));
   });
+  renderLiviaCard();
   // Event breakdown: use the composition's events array computed server-side
   const evtItems = c.events && c.events.length ? c.events : [];
   el("dash-events-section").hidden = !evtItems.length;
@@ -1560,7 +1833,7 @@ function renderClose(d) {
 }
 el("cl-notes").addEventListener("change", async () => { if (!closeData || closeData.status === "closed") return; try { await closeCall("POST", "/api/close", { year: dashYear, month: dashMonth, action: "notes", notes: el("cl-notes").value }); } catch (err) { el("cl-report-msg").textContent = err.message; } });
 function setDashTab(t) {
-  const was = dashTab; dashTab = t;
+  const was = dashTab; dashTab = t; dashRestore = null;
   [["cash", "dt-cash", "dp-cash"], ["budget", "dt-budget", "dp-budget"], ["assets", "dt-assets", "dp-assets"], ["close", "dt-close", "dp-close"]].forEach(([k, b, panel]) => {
     el(b).setAttribute("aria-pressed", String(k === t)); el(panel).hidden = k !== t;
   });
@@ -1570,6 +1843,7 @@ function setDashTab(t) {
   ctl.hidden = t === "assets";
   el("dash-period").hidden = t === "close"; el("dash-period-note").hidden = t === "close";
   if (t === "assets") renderMortgage();
+  syncStickyBar();
   if (t === "close" || was === "close") loadDashboard();
   window.scrollTo({ top: 0 });
 }
@@ -1604,7 +1878,23 @@ function renderHero(d) {
   host.appendChild(card);
 }
 let lastDashData = null;
+// v2.2.3: after a drill-down, return to the same scroll position and the same expanded groups
+let dashRestore = null, lastRenderKey = "";
 function renderDashboard(d) {
+  const key = d.year + ":" + d.month;
+  // keep expanded groups open across silent background refreshes of the same month
+  const openNow = key === lastRenderKey ? [...document.querySelectorAll("#dash-cats details.cat[open] > summary b")].map((b) => b.textContent) : [];
+  lastRenderKey = key;
+  renderDashboardCore(d);
+  const r = dashRestore; dashRestore = null;
+  const open = r ? r.open : openNow;
+  if (open.length) document.querySelectorAll("#dash-cats details.cat").forEach((det) => {
+    const b = det.querySelector("summary b");
+    if (b && open.includes(b.textContent)) det.open = true;
+  });
+  if (r) requestAnimationFrame(() => window.scrollTo({ top: r.y }));
+}
+function renderDashboardCore(d) {
   lastDashData = d;
   renderHero(d);
   renderNow(d.now); renderComposition(d.composition); renderTrend(d.trend, d.month); renderIncomePlan(d.income_budget); renderAssets(d.assets);
@@ -1676,30 +1966,90 @@ function renderDashboard(d) {
     acc.appendChild(row);
   }
   renderMonthsTable(d.year);
-  el("dash-body").hidden = false;
+  el("dash-body").hidden = false; el("dash-skel").hidden = true;
   setDashMsg(d.meta.entries_in_month === 0 ? "Nothing logged for " + MONTHS[d.month - 1] + " " + d.year + " yet. The plan is shown for reference." : "");
 }
 
 // ---- Stale-while-revalidate cache ----
 const _swrCache = new Map();
-const swrGet = (k) => _swrCache.get(k) ?? null;
-const swrSet = (k, d) => _swrCache.set(k, d);
-function swrInvalidatePrefix(prefix) { for (const k of _swrCache.keys()) if (k.startsWith(prefix)) _swrCache.delete(k); }
+// v2.3.0: the last dashboards and the form options are also kept on this phone, so the next time the app opens it
+// paints at once from them and then refreshes. Kept per Telegram user, for 3 days, and never more than 4 dashboards.
+const P_PREFIX = "lgr:" + (() => { try { return JSON.parse(new URLSearchParams(initData).get("user")).id; } catch { return "u"; } })() + ":";
+const P_MAX_AGE = 3 * 24 * 3600 * 1000;
+function pGet(k) {
+  try { const raw = localStorage.getItem(P_PREFIX + k); if (!raw) return null; const o = JSON.parse(raw); return Date.now() - o.t > P_MAX_AGE ? null : o.d; } catch { return null; }
+}
+function pSet(k, d) {
+  try {
+    localStorage.setItem(P_PREFIX + k, JSON.stringify({ t: Date.now(), d }));
+    if (k.startsWith("dash:")) {
+      const mine = []; for (let i = 0; i < localStorage.length; i++) { const kk = localStorage.key(i); if (kk && kk.startsWith(P_PREFIX + "dash:")) { try { mine.push([kk, JSON.parse(localStorage.getItem(kk)).t]); } catch { mine.push([kk, 0]); } } }
+      mine.sort((a, b) => b[1] - a[1]).slice(4).forEach(([kk]) => localStorage.removeItem(kk));
+    }
+  } catch { /* storage full or blocked: the app just works without it */ }
+}
+function pDropPrefix(prefix) {
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const kk = localStorage.key(i); if (kk && kk.startsWith(P_PREFIX + prefix)) localStorage.removeItem(kk); } } catch {}
+}
+const swrGet = (k) => _swrCache.get(k) ?? (k.startsWith("dash:") ? pGet(k) : null);
+const swrSet = (k, d) => { _swrCache.set(k, d); if (k.startsWith("dash:")) { pSet(k, d); _stamp.set(k, Date.now()); } };
+function swrInvalidatePrefix(prefix) { for (const k of _swrCache.keys()) if (k.startsWith(prefix)) _swrCache.delete(k); pDropPrefix(prefix); }
+// One dashboard request per month at a time, shared by the warm-up, the prefetch and a tap on Dashboard.
+const dashInflight = new Map();
+function fetchDash(y, m, p) {
+  const key = `dash:${y}:${m}:${p}`;
+  if (dashInflight.has(key)) return dashInflight.get(key);
+  const pr = (async () => {
+    const res = await fetch(`/api/dashboard?year=${y}&month=${m}&period=${p}`, { headers: { "X-Telegram-Init-Data": initData } });
+    const data = await res.json(); if (!res.ok) throw new Error(data.error || "request failed"); return data;
+  })().finally(() => dashInflight.delete(key));
+  dashInflight.set(key, pr); return pr;
+}
 
-async function swr(key, renderFn, fetchFn, loadingFn) {
+async function swr(key, renderFn, fetchFn, loadingFn, hooks) {
   const cached = swrGet(key);
-  if (cached) { renderFn(cached); } else { if (loadingFn) loadingFn(); }
+  if (cached) { renderFn(cached); if (hooks?.onStale) hooks.onStale(); } else { if (loadingFn) loadingFn(); }
   try {
     const fresh = await fetchFn();
     swrSet(key, fresh);
     if (!cached || JSON.stringify(fresh) !== JSON.stringify(cached)) renderFn(fresh);
+    if (hooks?.onFresh) hooks.onFresh();
     if (key.startsWith("dash:")) setTimeout(prefetchAll, 300);
   } catch (err) {
     if (!cached) throw err;
+    if (hooks?.onFail) hooks.onFail();
     console.warn("SWR background refresh failed:", key, err.message);
   }
 }
+// v2.3.3: say how fresh the numbers are. "Updating…" while a saved copy is on screen, then "Updated just now".
+const _stamp = new Map();
+const pStamp = (k) => { try { const raw = localStorage.getItem(P_PREFIX + k); return raw ? JSON.parse(raw).t : 0; } catch { return 0; } };
+let freshKey = "", freshState = "";
+function agoText(t) {
+  if (!t) return "a while ago";
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60); if (h < 24) return h + " h ago";
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+function setFresh(state, key) {
+  freshState = state; if (key) freshKey = key;
+  const b = el("dash-fresh"), t = _stamp.get(freshKey) || pStamp(freshKey);
+  b.className = state; b.hidden = dashTab === "close" || mode !== "dash" || !state;
+  el("dash-fresh-text").textContent = state === "updating" ? "Updating…"
+    : state === "ok" ? "Updated " + agoText(t) + " · tap to refresh"
+    : state === "err" ? "Could not refresh · showing numbers from " + agoText(t) + " · tap to retry" : "";
+}
+el("dash-fresh").addEventListener("click", () => { if (freshState !== "updating") loadDashboard(); });
+setInterval(() => { if (mode === "dash" && (freshState === "ok" || freshState === "err")) setFresh(freshState); }, 30000);
 
+// v2.3.0: while you are on the Log form, quietly load this month's dashboard so the first tap on Dashboard is instant.
+function warmDashboard() {
+  if (!initData || mode === "dash") return;
+  const key = `dash:${dashYear}:${dashMonth}:${dashPeriod}`;
+  if (_swrCache.has(key)) return;
+  fetchDash(dashYear, dashMonth, dashPeriod).then((d) => { if (d && !_swrCache.has(key)) swrSet(key, d); }).catch(() => {});
+}
 // ---- Prefetch all tabs on cold start ----
 let _prefetchDone = false;
 function prefetchAll() {
@@ -1709,7 +2059,7 @@ function prefetchAll() {
     let pm = m + delta, py = y;
     if (pm < 1) { pm = 12; py--; } else if (pm > 12) { pm = 1; py++; }
     const key = `dash:${py}:${pm}:${p}`;
-    if (!swrGet(key)) fetch(`/api/dashboard?year=${py}&month=${pm}&period=${p}`, { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (d) swrSet(key, d); }).catch(() => {});
+    if (!_swrCache.has(key)) fetchDash(py, pm, p).then((d) => { if (d) swrSet(key, d); }).catch(() => {});
   });
   const lk = `ledger:${y}:${m}:all::`;
   if (!swrGet(lk)) fetch(`/api/ledger?year=${y}&month=${m}&type=all&offset=0&limit=100`, { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (d) swrSet(lk, d); }).catch(() => {});
@@ -1720,13 +2070,14 @@ function prefetchAll() {
 async function loadDashboard() {
   const seq = ++dashSeq;
   el("dash-month").textContent = MONTHS[dashMonth - 1] + " " + dashYear;
-  if (dashTab === "close") { setDashMsg(""); el("dash-body").hidden = false; loadClose(); return; }
+  if (dashTab === "close") { setDashMsg(""); el("dash-body").hidden = false; el("dash-fresh").hidden = true; loadClose(); return; }
   const key = `dash:${dashYear}:${dashMonth}:${dashPeriod}`;
   try {
     await swr(key,
       (data) => { if (seq !== dashSeq) return; renderDashboard(data); },
-      async () => { const res = await fetch(`/api/dashboard?year=${dashYear}&month=${dashMonth}&period=${dashPeriod}`, { headers: { "X-Telegram-Init-Data": initData } }); const data = await res.json(); if (!res.ok) throw new Error(data.error || "request failed"); return data; },
-      () => { if (seq !== dashSeq) return; el("dash-body").hidden = true; setDashMsg("Loading…"); }
+      () => fetchDash(dashYear, dashMonth, dashPeriod),
+      () => { if (seq !== dashSeq) return; el("dash-body").hidden = true; setDashMsg(""); el("dash-skel").hidden = false; setFresh(""); },
+      { onStale: () => { if (seq === dashSeq) setFresh("updating", key); }, onFresh: () => { if (seq === dashSeq) setFresh("ok", key); }, onFail: () => { if (seq === dashSeq) setFresh("err", key); } }
     );
   } catch (err) {
     if (seq !== dashSeq) return;
@@ -1734,12 +2085,18 @@ async function loadDashboard() {
   }
 }
 function shiftMonth(delta) {
+  keepDashPlace();
   dashMonth += delta;
   if (dashMonth < 1) { dashMonth = 12; dashYear--; }
   if (dashMonth > 12) { dashMonth = 1; dashYear++; }
   loadDashboard();
 }
+function keepDashPlace() {
+  if (dashTab === "close" || dashTab === "assets") return;
+  dashRestore = { y: window.scrollY, open: [...document.querySelectorAll("#dash-cats details.cat[open] > summary b")].map((b) => b.textContent) };
+}
 function setPeriod(p) {
+  keepDashPlace();
   dashPeriod = p;
   el("per-month").setAttribute("aria-pressed", String(p === "month")); el("per-year").setAttribute("aria-pressed", String(p === "year"));
   loadDashboard();
@@ -1752,6 +2109,51 @@ el("per-month").addEventListener("click", () => setPeriod("month"));
 el("per-year").addEventListener("click", () => setPeriod("year"));
 el("dash-prev").addEventListener("click", () => shiftMonth(-1));
 el("dash-next").addEventListener("click", () => shiftMonth(1));
+
+// ---- swipe left / right to change month (Dashboard and Calendar) ----
+function attachMonthSwipe({ view, active, shift, canNext, allow }) {
+  let sx = 0, sy = 0, st = 0, ok = false;
+  const blocked = (node) => {
+    for (let n = node; n && n !== document.body; n = n.parentElement) {
+      if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(n.tagName) && !(allow && n.matches(allow))) return true;
+      if (n.id === "dash-sankey") return true;
+      const ox = getComputedStyle(n).overflowX;
+      if ((ox === "auto" || ox === "scroll") && n.scrollWidth > n.clientWidth + 2) return true;
+    }
+    return false;
+  };
+  view.addEventListener("touchstart", (ev) => {
+    const t = ev.touches[0];
+    ok = ev.touches.length === 1 && active() && !blocked(ev.target);
+    sx = t.clientX; sy = t.clientY; st = Date.now();
+  }, { passive: true });
+  view.addEventListener("touchend", (ev) => {
+    if (!ok) return; ok = false;
+    const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Date.now() - st > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
+    if (dx < 0 && canNext && !canNext()) return;
+    shift(dx < 0 ? 1 : -1);
+  }, { passive: true });
+}
+attachMonthSwipe({ view: el("view-dash"), active: () => mode === "dash" && dashTab !== "assets", shift: (d) => shiftMonth(d) });
+
+// ---- v2.2.4: sticky month bar, shown once the real month control has scrolled out of view ----
+let ctlVisible = true;
+function syncStickyBar() {
+  const bar = el("dash-sticky");
+  const applies = mode === "dash" && dashTab !== "assets";
+  bar.hidden = !applies || ctlVisible || window.scrollY < 70;
+  el("sb-label").textContent = el("dash-month").textContent;
+  const per = el("sb-period"); per.hidden = dashTab === "close";
+  per.textContent = dashPeriod === "year" ? "Year to date" : "Month";
+}
+if ("IntersectionObserver" in window) new IntersectionObserver((en) => { ctlVisible = en[0].isIntersecting; syncStickyBar(); }).observe(el("dash-controls"));
+else ctlVisible = false;
+new MutationObserver(syncStickyBar).observe(el("dash-month"), { childList: true, characterData: true, subtree: true });
+window.addEventListener("scroll", syncStickyBar, { passive: true });
+el("sb-prev").addEventListener("click", () => shiftMonth(-1));
+el("sb-next").addEventListener("click", () => shiftMonth(1));
+el("sb-period").addEventListener("click", () => setPeriod(dashPeriod === "year" ? "month" : "year"));
 
 // ---------------- Ledger, edit and delete ----------------
 let recentPairs = [];
@@ -1780,11 +2182,42 @@ const askConfirm = (msg) => new Promise((resolve) => { if (tg?.showConfirm) tg.s
 function ensureOption(select, id, name) {
   if (![...select.options].some((o) => o.value === String(id))) { const o = document.createElement("option"); o.value = id; o.textContent = name; select.appendChild(o); }
 }
+// v2.3.1: the payment account is a row of chips. The hidden <select id="account"> stays the single source of truth.
+function renderAccountChips() {
+  const host = el("account-chips"); host.replaceChildren();
+  for (const o of el("account").options) {
+    if (!o.value) continue;
+    const b = mk("button", "chip", o.textContent); b.type = "button"; b.dataset.v = o.value; b.setAttribute("role", "radio");
+    b.addEventListener("click", () => { el("account").value = o.value; el("account").dispatchEvent(new Event("change", { bubbles: true })); });
+    host.appendChild(b);
+  }
+  syncAccountChips();
+}
+function syncAccountChips() {
+  for (const b of el("account-chips").children) { const on = b.dataset.v === el("account").value; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); }
+}
+// v2.3.1: the Save button says what it is about to save, e.g. "Save Rp 45.000 · Dining".
+function updateSaveLabel() {
+  const btn = el("save"), tr = mode === "transfer";
+  const ev = evalAmount(el(tr ? "amount_out" : "amount").value);
+  const amt = ev.ok ? " Rp " + Math.abs(ev.value).toLocaleString("id-ID") : "";
+  const sub = !tr && el("subcategory").selectedOptions[0] ? el("subcategory").selectedOptions[0].textContent : "";
+  const base = editing ? "Save changes" : tr ? "Save transfer" : "Save";
+  btn.textContent = base + amt + (sub && ev.ok ? " · " + sub : "");
+}
+function syncNavH() { const n = el("mode-switch"); document.documentElement.style.setProperty("--nav-h", (n.hidden ? 0 : n.offsetHeight) + "px"); }
+window.addEventListener("resize", syncNavH);
+["amount", "amount_out"].forEach((id) => el(id).addEventListener("input", updateSaveLabel));
+["subcategory", "category", "from_account", "to_account"].forEach((id) => el(id).addEventListener("change", updateSaveLabel));
+// Tapping Save while typing the amount keeps the keypad up, so several entries can be logged in a row.
+el("save").addEventListener("mousedown", (e) => { const a = document.activeElement; if (a === el("amount") || a === el("amount_out")) e.preventDefault(); });
 function refreshAccountSelect() {
   populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false || a.account_type === "liability"));
+  renderAccountChips();
   refreshClaimable();
 }
 function refreshClaimable() {
+  syncAccountChips();
   const acc = accounts.find((a) => String(a.id) === el("account").value);
   const isLivia = acc && acc.account_type === "liability";
   el("claimable-wrap").hidden = !isLivia;
@@ -1806,9 +2239,11 @@ function resetEntryForm() {
   allUsedByCheckboxes().forEach((cb) => (cb.checked = false));
   el("from_account").selectedIndex = 0; el("to_account").selectedIndex = 0; refreshTransferLabels();
   if (el("category").options.length) { el("category").selectedIndex = 0; refreshSubcategoryOptions(); }
+  updateSaveLabel();
 }
 function startEdit(e) {
-  editFrom = mode === "cal" ? "cal" : "ledger";
+  hideToast();
+  editFrom = mode === "cal" ? "cal" : mode === "drill" ? "drill" : "ledger"; if (editFrom === "drill") drillEditY = window.scrollY; if (editFrom === "cal") calRestoreY = window.scrollY;
   editing = { kind: e.kind === "transfer" ? "transfer" : "expense", id: e.id };
   el("mode-switch").hidden = true; el("cancel-edit").hidden = false; el("delete-entry").hidden = false; el("recent-wrap").hidden = true;
   if (e.kind === "transfer") {
@@ -1829,15 +2264,18 @@ function startEdit(e) {
     el("tags").value = (e.tags || []).join(", "); el("description").value = e.description || "";
   }
   window.scrollTo({ top: 0 });
+  renderAccountChips(); updateSaveLabel(); syncNavH();
 }
-function endEdit() { editing = null; renderRecent(); el("mode-switch").hidden = false; el("cancel-edit").hidden = true; el("delete-entry").hidden = true; refreshAccountSelect(); resetEntryForm(); }
-function finishEdit(msg) { endEdit(); ldNotice = msg; ldOpen = null; if (editFrom === "cal") calNotice = msg; setMode(editFrom); }
-el("cancel-edit").addEventListener("click", () => { endEdit(); ldOpen = null; setMode(editFrom); });
+function endEdit() { editing = null; renderRecent(); el("mode-switch").hidden = false; syncNavH(); el("cancel-edit").hidden = true; el("delete-entry").hidden = true; refreshAccountSelect(); resetEntryForm(); }
+function finishEdit(msg) { endEdit(); ldNotice = msg; ldOpen = null; yearCache.clear(); swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:"); if (editFrom === "cal") calNotice = msg; if (editFrom === "drill") { ldNotice = ""; backToDrill(msg); return; } setMode(editFrom); }
+el("cancel-edit").addEventListener("click", () => { endEdit(); ldOpen = null; if (editFrom === "drill") { backToDrill(); return; } setMode(editFrom); });
 async function deleteEntry(kind, id, label) {
   if (!(await askConfirm("Delete " + label + "? This cannot be undone."))) return false;
   try {
     await api("DELETE", (kind === "transfer" ? "/api/transfers?id=" : "/api/expenses?id=") + id);
-    tg?.HapticFeedback?.notificationOccurred("success"); return true;
+    tg?.HapticFeedback?.notificationOccurred("success");
+    yearCache.clear(); swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:");
+    return true;
   } catch (err) { setStatus("Delete failed: " + err.message, "error"); ldNotice = "Delete failed: " + err.message; tg?.HapticFeedback?.notificationOccurred("error"); return false; }
 }
 el("delete-entry").addEventListener("click", async () => {
@@ -1855,7 +2293,8 @@ function entryNode(e) {
   // Remarks (the description) is the title. Category, subcategory and account are the small line underneath.
   const fallback = e.kind === "transfer" ? "Transfer" : e.subcategory || e.category;
   const title = e.description || fallback;
-  const meta = e.kind === "transfer" ? e.from + " \u2192 " + e.to : [e.category, e.subcategory, e.account].filter(Boolean).join(" \u00b7 ");
+  const ck = claimKind(e);
+  const meta = e.kind === "transfer" ? e.from + " \u2192 " + e.to + (ck === "paid" ? " \u00b7 paid back" : "") : [e.category, e.subcategory, e.account, e.event ? "Event: " + e.event : "", ck === "claim" ? "Claimable" : ck === "own" ? "Her own" : ""].filter(Boolean).join(" \u00b7 ");
   const mrow = mk("div", "m");
   mrow.append(acctBadge(e.kind === "transfer" ? e.from : e.account, 16), mk("span", "", meta));
   left.append(mk("div", "t", title), mrow);
@@ -1867,6 +2306,8 @@ function entryNode(e) {
   const line = (t) => { if (t) detail.appendChild(mk("p", "", t)); };
   line(dayLabel(e.date) + " " + e.date.slice(0, 4) + (e.time ? ", " + e.time : "") + (e.txn_no ? " · #" + e.txn_no : ""));
   if (e.description) line(e.description);
+  if (e.event) line("Event: " + e.event);
+  if (claimKind(e) === "claim") line("Claimable: you owe Livia this back."); else if (claimKind(e) === "own") line("Her own spending. You do not owe her for this.");
   if (e.kind === "transfer") { if (e.currency !== e.to_currency) line("Received " + fmtNat(e.amount_in, e.to_currency)); if (e.fee_amount) line("Fee " + fmtNat(e.fee_amount, e.currency)); }
   else { if (e.tags && e.tags.length) line(e.tags.map((t) => "#" + t).join(" ")); const u = spenderNames(e.used_by_ids); if (u) line("Used by " + u); if (e.repayment) line("Loan repayment received. It is not counted as income."); }
   if (e.locked) line("This is a transfer fee. Change it by editing the transfer.");
@@ -1876,7 +2317,7 @@ function entryNode(e) {
     ed.addEventListener("click", () => startEdit(e));
     del.addEventListener("click", async () => {
       const done = await deleteEntry(e.kind, e.id, e.kind === "transfer" ? "this transfer" : (e.subcategory || "this entry") + " " + rp(e.amount));
-      if (done) { ldNotice = "Entry deleted."; ldOpen = null; loadLedger(true); } else renderLedgerMsg();
+      if (done) { ldOpen = null; if (mode === "drill") { await renderDrill(drillState, "Entry deleted."); } else if (mode === "cal") { calRestoreY = window.scrollY; calNotice = "Entry deleted."; loadCalendar(); } else { ldNotice = "Entry deleted."; loadLedger(true); } } else if (mode === "drill") el("drill-msg").textContent = ldNotice; else if (mode === "cal") { el("cal-msg").textContent = ldNotice; } else renderLedgerMsg();
     });
     btns.append(ed, del); detail.appendChild(btns);
   }
@@ -1958,20 +2399,21 @@ function renderCalendar(d) {
     const b = mk("button", "calcell " + calClass(v, max) + (iso === d.today ? " today" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(iso === calDay));
     b.setAttribute("aria-label", dayLabel(iso) + ": " + (x ? (calMetric === "net" ? "net " : calMetric === "income" ? "income " : "spent ") + rpc(v) + (x.transfers ? ", " + x.transfers + " transfer" + (x.transfers > 1 ? "s" : "") : "") : "no entries"));
     b.append(mk("span", "", String(day)), mk("small", "", v ? (v < 0 ? "-" : "") + calCompact(v) : x && x.transfers ? "swap" : ""));
-    b.addEventListener("click", () => selectCalDay(iso)); grid.appendChild(b);
+    b.addEventListener("click", () => selectCalDay(iso, false, true)); grid.appendChild(b);
   }
   const key = el("cal-key"); key.replaceChildren();
   if (calMetric === "net") { key.append(document.createTextNode("Deficit")); ["#F9B9BC", "#FDE5E6", "#FFFFFF", "#DCF3EF", "#A8E3DA"].forEach((c) => { const i = mk("i"); i.style.background = c; key.appendChild(i); }); key.append(document.createTextNode("Surplus")); }
   else { key.append(document.createTextNode("Less")); ["#FFFFFF", "#ECEBFD", "#CFCDF8", "#A6A2F0", "#5B53E0"].forEach((c) => { const i = mk("i"); i.style.background = c; key.appendChild(i); }); key.append(document.createTextNode("More")); }
   el("cal-summary").textContent = d.totals.entries ? d.totals.entries + (d.totals.entries === 1 ? " entry" : " entries") + " · Income " + rpc(d.totals.income) + " · Spent " + rpc(d.totals.expense) : "Nothing logged this month yet.";
-  el("cal-month").textContent = MONTHS[d.month - 1] + " " + d.year;
+  el("cal-month").textContent = MONTHS[d.month - 1] + " " + d.year; el("cs-label").textContent = el("cal-month").textContent;
 }
 async function loadCalendar() {
   const seq = ++calSeq;
   el("cal-month").textContent = MONTHS[calMonth - 1] + " " + calYear;
   el("cal-next").disabled = calYear === new Date().getFullYear() && calMonth >= new Date().getMonth() + 1;
+  el("cs-next").disabled = el("cal-next").disabled; el("cs-label").textContent = el("cal-month").textContent; updateCalToday();
   const key = `cal:${calYear}:${calMonth}`;
-  const afterRender = (d) => { el("cal-msg").textContent = calNotice; calNotice = ""; if (calDay && calDay.slice(0,7)===d.year+"-"+String(d.month).padStart(2,"0")) selectCalDay(calDay,true); else { calDay=null; el("cal-day-title").textContent=""; el("cal-day").replaceChildren(); } };
+  const afterRender = (d) => { el("cal-msg").textContent = calNotice; calNotice = ""; if (calDay && calDay.slice(0,7)===d.year+"-"+String(d.month).padStart(2,"0")) selectCalDay(calDay,true); else { calDay=null; el("cal-day-title").textContent=""; el("cal-day").replaceChildren(); updateCalToday(); if (calRestoreY !== null) { const y = calRestoreY; calRestoreY = null; window.scrollTo({ top: y }); } } };
   try {
     await swr(key,
       (d) => { if (seq !== calSeq) return; renderCalendar(d); afterRender(d); },
@@ -1984,29 +2426,88 @@ async function loadCalendar() {
     const b = mk("button", "ghost", "Try again"); b.type = "button"; b.addEventListener("click", () => { m.textContent = ""; loadCalendar(); }); m.appendChild(b);
   }
 }
-async function selectCalDay(iso, keep) {
-  calDay = iso; const seq = ++calDaySeq;
-  el("cal-grid").querySelectorAll(".calcell").forEach((c, i) => {});
+let calRestoreY = null;
+function calIsToday() { const n = new Date(); return calYear === n.getFullYear() && calMonth === n.getMonth() + 1 && calDay === todayISO(); }
+function updateCalToday() {
+  const n = new Date(), cur = calYear === n.getFullYear() && calMonth === n.getMonth() + 1;
+  const show = !(cur && calDay === todayISO());
+  el("cal-today").hidden = !show; el("cs-today").hidden = !show;
+}
+function calGoToday() { const n = new Date(); calYear = n.getFullYear(); calMonth = n.getMonth() + 1; calDay = todayISO(); loadCalendar(); }
+// v2.3.2: the day's entries come from the year already loaded for Explore, so a tap shows them at once.
+async function selectCalDay(iso, keep, fromTap) {
+  calDay = iso; const seq = ++calDaySeq; updateCalToday();
   if (calData) renderCalendar(calData);
   el("cal-day-title").textContent = dayLabel(iso) + " " + iso.slice(0, 4);
-  const box = el("cal-day"); if (!keep) box.replaceChildren(mk("p", "hint", "Loading…"));
+  const box = el("cal-day"), year = Number(iso.slice(0, 4));
+  if (!keep && !yearCache.has(year)) box.replaceChildren(mk("p", "hint", "Loading…"));
   try {
-    const type = calMetric === "net" ? "all" : calMetric;
-    const res = await fetch("/api/ledger?year=" + calYear + "&month=" + calMonth + "&date=" + iso + "&type=" + type + "&limit=100", { headers: { "X-Telegram-Init-Data": initData } });
-    if (!res.ok) throw new Error("status " + res.status);
-    const d = await res.json(); if (seq !== calDaySeq) return;
+    const all = await fetchYearEntries(year); if (seq !== calDaySeq) return;
+    const rows = all.filter((e) => e.date === iso && (calMetric === "net" || e.kind === calMetric))
+      .sort((a, b) => (b.time || "").localeCompare(a.time || "") || b.id - a.id);
     box.replaceChildren();
-    if (!d.entries.length) { box.appendChild(mk("p", "hint", calMetric === "net" ? "No entries on this day." : "No " + (calMetric === "expense" ? "spending" : "income") + " on this day.")); return; }
-    const wrap = mk("div", "card"); wrap.style.padding = "2px 12px";
-    d.entries.forEach((e) => wrap.appendChild(entryNode(e))); box.appendChild(wrap);
+    if (!rows.length) box.appendChild(mk("p", "hint", calMetric === "net" ? "No entries on this day." : "No " + (calMetric === "expense" ? "spending" : "income") + " on this day."));
+    else { const wrap = mk("div", "card"); wrap.style.padding = "2px 12px"; rows.forEach((e) => wrap.appendChild(entryNode(e))); box.appendChild(wrap); }
+    if (calRestoreY !== null) { const y = calRestoreY; calRestoreY = null; window.scrollTo({ top: y }); }
+    else if (fromTap) {
+      const t = el("cal-day-title").getBoundingClientRect().top;
+      if (t > window.innerHeight * 0.5) el("cal-day-title").scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    }
   } catch (err) { if (seq === calDaySeq) box.replaceChildren(mk("p", "hint", "Could not load this day.")); }
 }
 function calShift(delta) { let m = calMonth + delta, y = calYear; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } calMonth = m; calYear = y; calDay = null; loadCalendar(); }
+el("cal-today").addEventListener("click", calGoToday); el("cs-today").addEventListener("click", calGoToday);
+el("cs-prev").addEventListener("click", () => calShift(-1)); el("cs-next").addEventListener("click", () => calShift(1));
 el("cal-prev").addEventListener("click", () => calShift(-1));
 el("cal-next").addEventListener("click", () => calShift(1));
 el("cal-metric").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
   calMetric = b.dataset.metric; el("cal-metric").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); if (calData) renderCalendar(calData); if (calDay) selectCalDay(calDay, true);
 }));
+
+// ---- v2.3.3: Cashflow: jump chips, and blocks you can fold away (remembered on this phone) ----
+const UI_KEY = P_PREFIX + "ui";
+const uiGet = () => { try { return JSON.parse(localStorage.getItem(UI_KEY)) || {}; } catch { return {}; } };
+const uiSet = (o) => { try { localStorage.setItem(UI_KEY, JSON.stringify(o)); } catch { /* storage blocked */ } };
+const COLLAPSIBLE = [
+  { id: "sec-flow", content: ["dash-sankey"], after: () => { if (lastComposition) renderSankey(lastComposition); } },
+  { id: "sec-acc", content: ["dash-acc"] },
+  { id: "sec-months", content: ["months-hint", "months-table"] },
+];
+function setCollapsed(c, collapsed, save) {
+  el(c.id).setAttribute("aria-expanded", String(!collapsed)); c.content.forEach((id) => { el(id).hidden = collapsed; });
+  if (save) { const u = uiGet(); u.collapsed = { ...(u.collapsed || {}), [c.id]: collapsed }; uiSet(u); }
+  if (!collapsed && c.after) c.after();
+}
+for (const c of COLLAPSIBLE) {
+  const h = el(c.id); h.classList.add("collapsible"); h.tabIndex = 0; h.setAttribute("role", "button"); h.appendChild(mk("span", "chev", "\u25BE"));
+  setCollapsed(c, !!(uiGet().collapsed || {})[c.id], false);
+  const toggle = () => { setCollapsed(c, h.getAttribute("aria-expanded") === "true", true); renderJump(); };
+  h.addEventListener("click", toggle); h.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
+}
+const JUMPS = [["Spending", "sec-spend"], ["Events", "dash-events-section"], ["Livia", "dash-livia-section"], ["People", "dash-person-section"], ["Flow", "sec-flow"], ["Accounts", "sec-acc"], ["Months", "sec-months"]];
+function renderJump() {
+  const host = el("dash-jump"); host.replaceChildren();
+  for (const [label, id] of JUMPS) {
+    const t = el(id); if (!t || t.hidden) continue;
+    const b = mk("button", "", label); b.type = "button";
+    b.addEventListener("click", () => {
+      const c = COLLAPSIBLE.find((x) => x.id === id); if (c && t.getAttribute("aria-expanded") === "false") setCollapsed(c, false, true);
+      t.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+    host.appendChild(b);
+  }
+  host.hidden = host.children.length < 2;
+}
+let jumpQueued = false; const renderJumpSoon = () => { if (jumpQueued) return; jumpQueued = true; requestAnimationFrame(() => { jumpQueued = false; renderJump(); }); };
+["dash-events-section", "dash-livia-section", "dash-person-section"].forEach((id) => new MutationObserver(renderJumpSoon).observe(el(id), { attributes: true, attributeFilter: ["hidden"] }));
+renderJump();
+
+// v2.3.2: the calendar's month bar shows once the real month control has scrolled out of view; swipe changes month.
+let calCtlVisible = true;
+function syncCalSticky() { el("cal-sticky").hidden = mode !== "cal" || calCtlVisible || window.scrollY < 70; }
+if ("IntersectionObserver" in window) new IntersectionObserver((en) => { calCtlVisible = en[0].isIntersecting; syncCalSticky(); }).observe(el("cal-nav")); else calCtlVisible = false;
+window.addEventListener("scroll", syncCalSticky, { passive: true });
+attachMonthSwipe({ view: el("view-cal"), active: () => mode === "cal", shift: (d) => calShift(d), canNext: () => !el("cal-next").disabled, allow: ".calcell" });
 
 loadOptions();
 </script>

@@ -49,7 +49,7 @@ def page(b,w=375):
             r.fulfill(json=dash(int(q.get("year",2026)),int(q.get("month",10)),q.get("period","month")))
         elif "/api/ledger" in u:
             import urllib.parse; q=dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query)); p.ledger_calls.append(q)
-            rows = OCT if (q.get("year"),q.get("month"))==("2026","10") else [E_SEP] if (q.get("year"),q.get("month"))==("2026","9") else []
+            rows = ((OCT + [E_SEP]) if q.get("year")=="2026" else []) if q.get("scope")=="year" else OCT if (q.get("year"),q.get("month"))==("2026","10") else [E_SEP] if (q.get("year"),q.get("month"))==("2026","9") else []
             r.fulfill(json={"entries":rows,"total":len(rows),"has_more":False,"summary":{}})
         elif "fonts.g" in u: r.fulfill(body="",content_type="text/css")
         elif "/logos/" in u: r.fulfill(status=404,body="")
@@ -63,14 +63,15 @@ with sync_playwright() as pw:
     p.click("#dash-donut-exp .lrow >> text=Obligations")
     p.wait_for_selector("#view-drill:not([hidden])")
     check("tapping a spending category opens Explore with that category as the title", p.inner_text("#drill-title")=="Obligations" and "Spending" in p.inner_text("#drill-sub"))
-    check("fetching the year calls /api/ledger for all 12 months", len({(c["year"],c["month"]) for c in p.ledger_calls})==12, len(p.ledger_calls))
+    check("the whole year comes in one /api/ledger request, not twelve", len(p.ledger_calls)==1 and p.ledger_calls[0].get("scope")=="year", p.ledger_calls)
     check("a monthly bar chart is drawn", p.evaluate("document.querySelectorAll('#drill-chart svg rect').length")>0)
     rows=p.evaluate("[...document.querySelectorAll('#drill-list .lrow')].map(r=>r.textContent)")
     check("the category breaks down into its two subcategories, biggest first, summed across the whole year", len(rows)==2 and rows[0].startswith("Debt & Financing") and rows[1].startswith("Taxes & Fees") and "Rp 8,0 jt" in rows[0] and "Rp 506.500" in rows[1], rows)
     p.click("#drill-list .lrow >> text=Taxes & Fees")
     p.wait_for_function("document.querySelectorAll('#drill-list .entry').length===2")
     check("opening a subcategory shows both its transactions across the year, newest first, named by their remark", p.inner_text("#drill-list").index("fee") < p.inner_text("#drill-list").index("a September fee"), p.inner_text("#drill-list")[:260])
-    check("no extra /api/ledger calls were needed (the year is cached)", len(p.ledger_calls)==12)
+    check("no extra /api/ledger calls were needed (the year is cached)", len(p.ledger_calls)==1)
+    p.click("#drill-back"); p.wait_for_function("document.getElementById('drill-title').textContent==='Obligations'")  # v2.2.4: one level at a time
     p.click("#drill-back")
     p.wait_for_selector("#dash-now .card")
     check("Back returns to the Dashboard", p.evaluate("document.getElementById('view-drill').hidden===true && !document.getElementById('view-dash').hidden"))

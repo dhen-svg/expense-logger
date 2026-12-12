@@ -1,0 +1,101 @@
+# Explore (drill-down) checks: category -> subcategory -> transactions, from the donut, Budget and account rows.
+import json, sys
+from playwright.sync_api import sync_playwright
+HTML = open("/home/claude/out/index.html").read()
+URL = "http://app.test/index.html"
+OPTIONS = {"categories":[{"id":1,"name":"Active Income","type":"income"},{"id":13,"name":"Entertainment","type":"expense"},{"id":15,"name":"Obligations","type":"expense"}],
+ "subcategories":[{"id":28,"category_id":13,"name":"Entertainment"},{"id":33,"category_id":15,"name":"Debt & Financing"},{"id":36,"category_id":15,"name":"Taxes & Fees"}],
+ "accounts":[{"id":1,"name":"Jago","currency":"IDR","account_type":"spending","show_in_expense_form":True},{"id":2,"name":"Stockbit","currency":"IDR","account_type":"investment","show_in_expense_form":False}],
+ "transfers_enabled":True,"spenders":[{"id":1,"name":"Dheny"},{"id":2,"name":"Livia"}],"tags":[]}
+TREND=[{"month":m,"income":(40000000 if m==10 else 0),"expense":(8722182 if m==10 else (500000 if m==9 else 0))} for m in range(1,13)]
+NOW={"date":"2026-10-09","today":{"income":0,"expense":0},"month":{"income":40000000,"expense":8722182},"year":{"income":40000000,"expense":9222182},"repay_year":0}
+DAILY=[0]*31
+def comp(period):
+    if period=="year": return {"period":"year","label":"2026-01 to 2026-10","expense":[{"name":"Obligations","amount":8522182},{"name":"Entertainment","amount":700000}],"income":[{"name":"Active Income","amount":40000000}]}
+    return {"period":"month","label":"2026-10","expense":[{"name":"Obligations","amount":8022182,"prev":0},{"name":"Entertainment","amount":700000,"prev":0}],"income":[{"name":"Active Income","amount":40000000}]}
+def dash(year,month,period="month"):
+    # This test only needs stable data to exercise the drill-down UI, not real month-by-month filtering,
+    # so the same fixture is returned whatever month the page happens to ask for (the device clock varies).
+    cats=[{"id":15,"name":"Obligations","plan":9000000,"actual":8022182,"variance":-977818,"subs":[{"id":33,"name":"Debt & Financing","plan":8015682,"actual":8015682,"variance":0},{"id":36,"name":"Taxes & Fees","plan":1000000,"actual":6500,"variance":-993500}]},
+          {"id":13,"name":"Entertainment","plan":600000,"actual":700000,"variance":100000,"subs":[{"id":28,"name":"Entertainment","plan":600000,"actual":700000,"variance":100000}]}]
+    return {"year":year,"month":month,"period":period,"now":NOW,"trend":TREND,"daily":DAILY,"composition":comp(period),
+     "totals":{"expense_plan":9600000,"expense_actual":8722182,"expense_variance":-877818,"income_actual":40000000,"net_actual":31277818},
+     "categories":cats,"top_variances":[],"income_budget":None,"assets":None,
+     "ytd":[{"month":m,"plan":9600000*m,"actual":(8722182 if m==10 else (0 if m<10 else None))} for m in range(1,13)],
+     "accounts":[{"name":"Jago","currency":"IDR","inflow":40000000,"outflow":9422182,"net":30577818}],
+     "meta":{"entries_in_month":5,"first_entry_date":"2026-09-01","transfers_available":True}}
+E_FEE={"key":"e1","kind":"expense","id":1,"txn_no":"26100001","date":"2026-10-26","time":"10:00","category_id":15,"category":"Obligations","subcategory_id":36,"subcategory":"Taxes & Fees","account_id":1,"account":"Jago","currency":"IDR","amount":6500,"description":"fee","tags":[],"used_by_ids":[],"repayment":False,"locked":True}
+E_MORT={"key":"e2","kind":"expense","id":2,"txn_no":"26100002","date":"2026-10-25","time":"08:00","category_id":15,"category":"Obligations","subcategory_id":33,"subcategory":"Debt & Financing","account_id":1,"account":"Jago","currency":"IDR","amount":8015682,"description":"mortgage","tags":[],"used_by_ids":[],"repayment":False,"locked":False}
+E_FUN={"key":"e3","kind":"expense","id":3,"txn_no":"26100003","date":"2026-10-20","time":"19:00","category_id":13,"category":"Entertainment","subcategory_id":28,"subcategory":"Entertainment","account_id":1,"account":"Jago","currency":"IDR","amount":700000,"description":"movie night","tags":[],"used_by_ids":[],"repayment":False,"locked":False}
+E_PAY={"key":"e4","kind":"income","id":4,"txn_no":"26100004","date":"2026-10-25","time":"09:00","category_id":1,"category":"Active Income","subcategory_id":17,"subcategory":"Routine Base Pay","account_id":1,"account":"Jago","currency":"IDR","amount":40000000,"description":"payslip","tags":[],"used_by_ids":[],"repayment":False,"locked":False}
+T1={"key":"t1","kind":"transfer","id":1,"txn_no":"T2610001","date":"2026-10-26","time":"10:00","from_account_id":1,"from":"Jago","to_account_id":2,"to":"Stockbit","currency":"IDR","to_currency":"IDR","amount":1400000,"amount_in":1400000,"fee_amount":0,"description":"top up","locked":False}
+E_SEP={"key":"e5","kind":"expense","id":5,"txn_no":"26090001","date":"2026-09-15","time":"10:00","category_id":15,"category":"Obligations","subcategory_id":36,"subcategory":"Taxes & Fees","account_id":1,"account":"Jago","currency":"IDR","amount":500000,"description":"a September fee","tags":[],"used_by_ids":[],"repayment":False,"locked":False}
+OCT=[E_FEE,E_MORT,E_FUN,E_PAY,T1]
+res=[]
+def check(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n+("" if c else "  "+str(x)))
+def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'dashboard'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};"
+def page(b,w=375):
+    ctx=b.new_context(viewport={"width":w,"height":900}); ctx.add_init_script(stub()); p=ctx.new_page()
+    p.errs=[]; p.on("pageerror",lambda e:p.errs.append(str(e))); p.on("console",lambda m:p.errs.append(m.text) if (m.type=="error" and "404" not in m.text) else None)
+    p.ledger_calls=[]
+    def route(r):
+        u=r.request.url
+        if u.endswith("/index.html"): r.fulfill(body=HTML,content_type="text/html")
+        elif u.endswith("/api/options"): r.fulfill(json=OPTIONS)
+        elif "/api/events" in u: r.fulfill(json={"events":[]})
+        elif "/api/calendar" in u: r.fulfill(body='{"year":2026,"month":11,"today":"2026-11-30","firstWeekday":0,"daysInMonth":30,"days":[]}', content_type="application/json")
+        elif "/api/dashboard" in u:
+            import urllib.parse; q=dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query))
+            r.fulfill(json=dash(int(q.get("year",2026)),int(q.get("month",10)),q.get("period","month")))
+        elif "/api/ledger" in u:
+            import urllib.parse; q=dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query)); p.ledger_calls.append(q)
+            rows = ((OCT + [E_SEP]) if q.get("year")=="2026" else []) if q.get("scope")=="year" else OCT if (q.get("year"),q.get("month"))==("2026","10") else [E_SEP] if (q.get("year"),q.get("month"))==("2026","9") else []
+            r.fulfill(json={"entries":rows,"total":len(rows),"has_more":False,"summary":{}})
+        elif "fonts.g" in u: r.fulfill(body="",content_type="text/css")
+        elif "/logos/" in u: r.fulfill(status=404,body="")
+        elif "telegram.org" in u: r.fulfill(body="",content_type="text/javascript")
+        else: r.continue_()
+    p.route("**/*",route); p.goto(URL); p.wait_for_selector("#dash-now .card"); return p
+SWIPE = """([sel, dx, dy]) => {
+  const t = document.querySelector(sel); const r = t.getBoundingClientRect();
+  const x = r.left + r.width/2, y = r.top + Math.min(r.height/2, 20);
+  const mk = (type, cx, cy) => { const tt = new Touch({identifier: 1, target: t, clientX: cx, clientY: cy}); return new TouchEvent(type, {bubbles: true, cancelable: true, touches: type==='touchend'?[]:[tt], targetTouches: [], changedTouches: [tt]}); };
+  t.dispatchEvent(mk('touchstart', x, y)); t.dispatchEvent(mk('touchend', x + dx, y + dy));
+}"""
+with sync_playwright() as pw:
+    b=pw.chromium.launch(); p=page(b)
+    p.wait_for_selector("#dash-donut-exp .lrow")
+    txt=p.inner_text("#dash-donut-exp")
+    check("Cashflow spending rows show planned vs actual", "of plan" in txt, txt[:200])
+    check("the over-plan category says how much over", "over by" in txt, txt[:300])
+    check("plan bars are drawn", p.evaluate("document.querySelectorAll('#dash-donut-exp .planline .track').length")>=1)
+    # tapping a row still opens Explore
+    p.click("#dash-donut-exp .lrow >> text=Entertainment"); p.wait_for_selector("#view-drill:not([hidden])"); check("tapping a row with a plan bar still opens Explore", p.inner_text("#drill-title")=="Entertainment")
+    p.click("#drill-back"); p.wait_for_selector("#dash-now .card")
+    # year view: no plan lines
+    p.click("#per-year"); p.wait_for_timeout(500)
+    check("no plan bars in Year to date (the plan is monthly)", p.evaluate("document.querySelectorAll('#dash-donut-exp .planline').length")==0)
+    p.click("#per-month"); p.wait_for_timeout(500)
+    # swipes
+    m0=p.inner_text("#dash-month")
+    p.evaluate(SWIPE, ["#dash-now", -120, 5]); p.wait_for_timeout(500)
+    m1=p.inner_text("#dash-month")
+    check("swiping left goes to the next month", m1!=m0, (m0,m1))
+    p.evaluate(SWIPE, ["#dash-now", 120, 5]); p.wait_for_timeout(500)
+    check("swiping right goes back", p.inner_text("#dash-month")==m0, p.inner_text("#dash-month"))
+    p.evaluate(SWIPE, ["#dash-now", -120, 200]); p.wait_for_timeout(300)
+    check("a mostly-vertical swipe is ignored", p.inner_text("#dash-month")==m0)
+    p.evaluate(SWIPE, ["#dash-now", -40, 0]); p.wait_for_timeout(300)
+    check("a short swipe is ignored", p.inner_text("#dash-month")==m0)
+    p.evaluate(SWIPE, ["#dt-budget", -120, 0]); p.wait_for_timeout(300)
+    check("a swipe that starts on a button is ignored", p.inner_text("#dash-month")==m0)
+    p.click("#dt-budget"); p.wait_for_selector("#dash-cats details"); p.wait_for_timeout(300)
+    p.evaluate(SWIPE, ["#dash-cats", -120, 0]); p.wait_for_timeout(500)
+    check("swiping works on Budget too", p.inner_text("#dash-month")!=m0)
+    p.click("#dt-assets"); p.wait_for_timeout(200); mA=p.inner_text("#dash-month")
+    p.evaluate(SWIPE, ["#dp-assets", -120, 0]); p.wait_for_timeout(300)
+    check("swiping is off on Assets", p.inner_text("#dash-month")==mA)
+    check("no console errors", not p.errs, p.errs[:3])
+    b.close()
+print(f"\n{sum(res)} passed, {len(res)-sum(res)} failed")
+sys.exit(0 if all(res) else 1)

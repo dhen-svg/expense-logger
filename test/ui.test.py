@@ -23,6 +23,7 @@ def page(b, w=375, start="", opts=OPTIONS):
         elif "/api/events" in u: r.fulfill(json={"events":[]})
         elif u.endswith("/api/transfers"): p.posts.append(("transfers",r.request.post_data_json)); r.fulfill(json={"ok":True,"transfer":{"txn_no":"T2610001"}})
         elif u.endswith("/api/expenses"): p.posts.append(("expenses",r.request.post_data_json)); r.fulfill(json={"ok":True,"expense":{}})
+        elif "/api/dashboard" in u: r.fulfill(status=404, json={"error":"not stubbed"})
         elif "/logos/" in u: r.fulfill(status=404,body="")
         elif "telegram.org" in u or "googleapis" in u or "gstatic" in u: r.fulfill(body="",content_type="text/css" if "googleapis" in u else "text/javascript")
         else: r.continue_()

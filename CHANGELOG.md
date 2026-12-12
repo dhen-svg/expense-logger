@@ -107,3 +107,115 @@ Original Telegram Mini App: Log, Transfer, Ledger, Calendar, Dashboard (Cashflow
 2. **Event donut not showing** — the donut was computed from `fetchYearEntries` which requires the year-level ledger cache to have the events join. Switched to use `c.events` from the dashboard API composition instead — simpler, faster, and no cache dependency. The donut will appear as soon as you tag entries with events and the dashboard refreshes.
 
 ### No migration needed.
+
+## v2.2.3 — 2026-12-10
+
+### Improvements
+1. **Dashboard keeps its place after a drill-down** — tapping Back (in the app or Telegram's own back button) returns to the same scroll position, the same dashboard tab and the same expanded spending groups, instead of jumping to the top.
+2. **Telegram back button** — shows while in Explore and closes the drill-down instead of leaving the app.
+3. **Version badge** updated to v2.2.3 (it still read v2.2.0).
+
+### No migration needed.
+
+## v2.2.4 — 2026-12-10
+
+### Improvements
+1. **Back goes one level at a time in Explore** — Dashboard → Category → Transactions now steps back Transactions → Category → Dashboard, each level at the scroll position you left it. Telegram's back button follows the same path.
+2. **Edit and delete from Explore** — tap a transaction in an Explore list, then Edit, and after saving (or cancelling) you land back on the same Explore page at the same scroll position, with the list refreshed. Deleting from Explore refreshes the list in place.
+
+### Bug fix
+3. **Explore showed stale data after a change** — the 12-month Explore cache was never cleared when you saved, edited or deleted an entry. It is now cleared after any edit or delete, and the Dashboard, Ledger and Calendar caches are cleared with it.
+
+### No migration needed.
+
+## v2.2.5 — 2026-12-10
+
+### Improvements
+1. **Sticky month bar on the Dashboard** — once the Month/Year control scrolls off screen, a slim bar stays at the top with ‹ month › and a Month / Year to date button, so you can change month from anywhere on the page. It hides while the real control is on screen, on the Assets tab and outside the Dashboard, and the period button is hidden on the Close tab.
+2. **Changing month or period keeps your place** — the page no longer jumps to the top when you step to another month or switch Month / Year to date; scroll position and expanded groups are kept (Cashflow and Budget).
+
+### No migration needed.
+
+## v2.2.6 — 2026-12-10
+
+### New features
+1. **Undo after saving** — a toast appears for 8 seconds after you save a transaction or a transfer, with an Undo button. Undo deletes the entry (it can still be restored from Ledger, Recently deleted, for 30 days) and puts your amount and remarks back in the form so you can fix and save again. The toast hides when you leave the Log form. Note: the shared group chat gets the usual "TRANSACTION DELETED" notice when you undo.
+2. **Search and sort in Explore** — on any Explore transaction list, a search box (remarks, tags, account, category, amount, who used it, transaction number, date; several words must all match) and a sort menu (Newest, Oldest, Largest, Smallest). The count line shows "3 of 12 entries" while searching. Search and sort stay when you edit an entry and come back, and reset when you open a different Explore page.
+
+### No migration needed.
+
+## v2.2.7 — 2026-12-10
+
+### New features
+1. **Swipe to change month** — on the Dashboard (Cashflow, Budget and Close), swipe left for the next month and right for the previous one. Short, mostly-vertical swipes, swipes that start on a button, input or the Sankey chart, and the Assets tab are ignored, so scrolling and taps are unaffected. Your scroll position is kept, as with the month buttons.
+2. **Plan vs actual on Cashflow** — in the month view, each "Spending by category" row that has a plan shows a progress bar and a line such as "62% of plan · Rp 1.200.000 left" or "over by Rp 100.000". Year to date has no plan lines because plans are monthly. (The Budget tab already had these bars.)
+
+### No migration needed.
+
+## v2.2.8 — 2026-12-10
+
+### New features
+1. **Livia claimable view** — a "Livia claimable" card in Cashflow (above By person) shows what you owe her: claimable entries on her account minus transfers into it, counted from the start of records (Jan 2026 onward). Tap it for a page with the headline, a month table (added, paid back, running balance), and every entry on her account with search, sort and a filter: Everything / Claimable / Her own / Paid back. "Her own" spending is shown but never counted as owed. Transfers out of her account are listed but not counted, with a note.
+2. **Events in Explore** — an event's page now opens with spent against its budget (progress bar, % used, amount left or over) and its biggest categories. Entries that belong to an event show "Event: name" in the row and details, and the Explore search matches event names.
+
+### Fix
+3. The Log form toggle on Livia's account said "Livia owes you this back". It now says "you owe Livia this back", matching how the account works (she pays, you repay).
+
+### No migration needed.
+
+## v2.3.0 — 2026-12-10 (speed)
+
+Measured with a simulated 300 ms network (browser) and 80 ms per database call (server); see `test/perf.ui.bench.py` and `test/perf.bench.mjs`.
+
+### Faster
+1. **Dashboard server time 335 ms → 88 ms** — the dashboard asked the database for its tables one after another (five rounds). It now asks for all of them at once (one round). Long tables are also read three pages at a time instead of one by one.
+2. **Log form options 210 ms → ~130 ms** — the "recent categories" query now runs together with the others.
+3. **Explore: one request instead of twelve** — opening a category used to fetch the year month by month (12 requests, 60 database queries). It is now one request (5 queries): `/api/ledger?year=…&scope=year`.
+4. **Opening the app again is instant** — the form options and the last dashboards are saved on the phone (per Telegram user, 3 days, at most 4 dashboards) and shown immediately, then refreshed. Dashboard on open: 900 ms → ~130 ms. They are cleared when you save, edit or delete.
+5. **First tap on Dashboard is instant** — while you are on the Log form, this month's dashboard loads quietly in the background. First tap: 830 ms → ~110 ms.
+6. **Dashboard-first start** — when the app opens on the Dashboard, the dashboard request no longer waits for the form options (900 ms → ~490 ms on a first-ever open).
+7. **Web font no longer blocks the first paint**, and a loading skeleton replaces the bare "Loading…" text. `touch-action: manipulation` removes the tap delay on buttons and rows.
+
+### Fixes
+8. **Events in Explore were empty** — the year data mapped an event's name from the wrong field, so an event's page showed no entries and "Event: …" never appeared on rows. Now fixed.
+
+### Deploy
+Upload `index.html` and the whole `functions` folder (changed: `_utils.js`, `dashboard.js`, `ledger.js`, `options.js`). No migration. No new settings.
+
+## v2.3.1 — 2026-12-10 (Log form)
+
+### Improvements
+1. **Payment account is a row of chips** — one tap instead of opening a dropdown. The last used account is still preselected, and choosing Livia's account still shows the claimable switch.
+2. **Sticky Save that says what it will save** — "Save Rp 45.000 · Dining" (a sum like 45000+5000 shows its result). It stays above the bottom bar, so you never scroll to find it. For transfers it reads "Save transfer Rp 500.000", and while editing "Save changes Rp …", sitting at the bottom of the screen because the bottom bar is hidden then.
+3. **Keypad stays up after saving** — tapping Save while typing the amount no longer closes the keypad. After saving, the amount field is empty and focused, so several entries can be logged in a row. The same applies to transfers.
+
+### No migration needed. Only `index.html` changed.
+
+## v2.3.2 — 2026-12-10 (Calendar)
+
+### Improvements
+1. **Tapping a day is instant and visible** — the day's entries now come from the year already loaded for Explore, so there is no wait and no request per tap (the whole year is fetched once). The list also scrolls into view when it would otherwise sit below the fold. The Spent and Income views filter the same data.
+2. **Same month controls as the Dashboard** — a month bar (‹ month › and Today) stays at the top once the real one has scrolled away; swipe left or right to change month (swiping into the future is ignored; swipes that start on a day cell work, on buttons they do not); and a **Today** button jumps to this month and opens today. It hides when today is already open.
+3. **You keep your place** — after cancelling or saving an edit, or deleting an entry, the calendar returns to the same day and the same scroll position (as far down as the shorter page now reaches).
+
+### Fix
+4. **Deleting an entry from the Calendar** refreshed the hidden Ledger instead of the Calendar, so the entry stayed on screen until you reloaded. It now refreshes the Calendar and shows "Entry deleted."
+
+### Notes
+- The swipe code is now shared by the Dashboard and the Calendar.
+- `test/calnew.ui.test.py` covers the calendar. The older `test/calendar.ui.test.py` still fails as it did on v2.2.2 (its fixtures assume a fixed month and the old per-day request); `calnew` replaces it.
+
+### No migration needed. Only `index.html` changed.
+
+## v2.3.3 — 2026-12-10 (Dashboard)
+
+### New
+1. **A line that says how fresh the numbers are** — under the tabs: "Updating…" while saved numbers are on screen, then "Updated just now · tap to refresh" (it counts "2 min ago", "3 h ago"). If the refresh fails it says "Could not refresh · showing numbers from 3 h ago · tap to retry". Tap it to refresh. Hidden on the Close tab, while the first-ever load shows its skeleton, and outside the Dashboard.
+2. **Jump chips on Cashflow** — Spending, Events, Livia, People, Flow, Accounts, Months. A chip only appears when its section has something to show, and it opens the section first if you had folded it.
+3. **Fold away blocks you do not use** — tap the heading of Money flow, By account or Months to fold it (arrow on the right). The choice is remembered on this phone. All blocks start open.
+
+### Fixes
+4. **Buttons that were stretched to full width** — the app's default button rule made some newer buttons as wide as the screen. Fixed for the Dashboard's month bar (its Month button squeezed the month name down to a sliver and made the page scroll sideways), the Undo button on the saved toast (it hid the message), and the new jump chips. Layout checks for all three are now in the tests.
+5. The empty message line under the tabs no longer leaves a 40 px gap.
+
+### No migration needed. Only `index.html` changed.

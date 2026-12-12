@@ -6,6 +6,8 @@ export async function onRequestGet(context) {
   const auth = await requireAuth(request, env);
   if (!auth) return json({ error: "unauthorized" }, 401);
 
+  // The recent-entries query does not depend on the others, so it starts now and is read further down.
+  const recentReq = supabaseRequest(env, "expense_ledger?select=id,category_id,subcategory_id,account_id,tags&order=id.desc&limit=80").catch(() => null);
   const [catRes, subRes, accRes, spenderRes, tagRes] = await Promise.all([
     supabaseRequest(env, "expense_categories?select=id,name,type&order=type.asc,sort_order.asc,name.asc"),
     supabaseRequest(env, "expense_subcategories?select=id,category_id,name&order=sort_order.asc,name.asc"),
@@ -39,8 +41,8 @@ export async function onRequestGet(context) {
   const recent = [];
   let lastAccountId = null;
   try {
-    const recRes = await supabaseRequest(env, "expense_ledger?select=id,category_id,subcategory_id,account_id,tags&order=id.desc&limit=80");
-    if (recRes.ok) {
+    const recRes = await recentReq;
+    if (recRes && recRes.ok) {
       const rows = (await recRes.json()).sort((a, b) => b.id - a.id);
       const typeOf = new Map(categories.map((c) => [c.id, c.type]));
       const formAccounts = new Set(accounts.filter((a) => a.show_in_expense_form !== false).map((a) => a.id));

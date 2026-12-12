@@ -140,3 +140,26 @@ export function monthRange(year, month) {
 
 // Bump this with every release. The page shows it, and /health reports it, so you can tell at once which build is live.
 export const APP_VERSION = "2026-10-15.1";
+
+// Reads every row of a PostgREST query. PostgREST returns at most 1000 rows per request, so a long table needs
+// several pages. After a full first page the remaining pages are requested three at a time, not one by one.
+export async function fetchAll(env, path, batch = 3) {
+  const sep = path.includes("?") ? "&" : "?";
+  const page = async (offset) => {
+    const res = await supabaseRequest(env, `${path}${sep}limit=1000&offset=${offset}`);
+    return res.ok ? res.json() : null;
+  };
+  const first = await page(0);
+  if (!first) return null;
+  if (first.length < 1000) return first;
+  const rows = [...first];
+  for (let offset = 1000; offset < 50000; offset += 1000 * batch) {
+    const pages = await Promise.all(Array.from({ length: batch }, (_, i) => page(offset + i * 1000)));
+    for (const pg of pages) {
+      if (!pg) return null;
+      rows.push(...pg);
+      if (pg.length < 1000) return rows;
+    }
+  }
+  return rows;
+}

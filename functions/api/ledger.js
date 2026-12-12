@@ -1,16 +1,5 @@
-import { requireAuth, supabaseRequest, json, monthRange } from "./_utils.js";
+import { requireAuth, json, monthRange, fetchAll } from "./_utils.js";
 
-async function fetchAll(env, path) {
-  const rows = [];
-  for (let offset = 0; offset < 50000; offset += 1000) {
-    const res = await supabaseRequest(env, `${path}${path.includes("?") ? "&" : "?"}limit=1000&offset=${offset}`);
-    if (!res.ok) return null;
-    const page = await res.json();
-    rows.push(...page);
-    if (page.length < 1000) break;
-  }
-  return rows;
-}
 const n = (v) => Number(v) || 0;
 
 // GET /api/ledger?year=2026&month=10&type=all|expense|income|transfer&account_id=&q=&date=2026-10-26&offset=0&limit=100
@@ -31,7 +20,9 @@ export async function onRequestGet(context) {
   const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("date") || "") ? url.searchParams.get("date") : null;
   const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit")) || 100));
-  const [start, end] = monthRange(year, month);
+  // scope=year returns the whole calendar year in one response (used by Explore), instead of twelve month requests.
+  const scopeYear = url.searchParams.get("scope") === "year";
+  const [start, end] = scopeYear ? [`${year}-01-01`, `${year}-12-31`] : monthRange(year, month);
 
   const [cats, subs, accounts, ledger, transfers] = await Promise.all([
     fetchAll(env, "expense_categories?select=id,name,type"),
@@ -88,5 +79,6 @@ export async function onRequestGet(context) {
     else if (e.kind === "expense") summary.expense += e.amount;
     else summary.transfers++;
   }
+  if (scopeYear) return json({ year, entries: filtered, total: filtered.length, offset: 0, limit: filtered.length, has_more: false, summary });
   return json({ year, month, entries: filtered.slice(offset, offset + limit), total: filtered.length, offset, limit, has_more: offset + limit < filtered.length, summary });
 }

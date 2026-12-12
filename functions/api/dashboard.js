@@ -1,18 +1,4 @@
-import { requireAuth, supabaseRequest, json, monthRange } from "./_utils.js";
-
-// PostgREST returns at most 1000 rows per request, so read in pages.
-async function fetchAll(env, path) {
-  const rows = [];
-  for (let offset = 0; offset < 50000; offset += 1000) {
-    const sep = path.includes("?") ? "&" : "?";
-    const res = await supabaseRequest(env, `${path}${sep}limit=1000&offset=${offset}`);
-    if (!res.ok) return null;
-    const page = await res.json();
-    rows.push(...page);
-    if (page.length < 1000) break;
-  }
-  return rows;
-}
+import { requireAuth, json, monthRange, fetchAll } from "./_utils.js";
 
 const n = (v) => Number(v) || 0;
 
@@ -102,22 +88,25 @@ export async function onRequestGet(context) {
   const [mStart, mEnd] = monthRange(year, month);
   const ledgerPath = (y) => `expense_ledger?expense_date=gte.${y}-01-01&expense_date=lte.${y}-12-31&select=expense_date,category_id,subcategory_id,account_id,amount,event_id,events(name)`;
 
-  const [cats, subs, budgets, ledger, transfers] = await Promise.all([
+  // Everything is requested at once. The slowest single query decides the time, not the sum of all of them.
+  // "Right now" always means the current year, whatever month is being explored.
+  const [cats, subs, budgets, ledger, transfers, accountsFull, incomePlan, snaps, ledgerOther] = await Promise.all([
     fetchAll(env, "expense_categories?select=id,name,type"),
     fetchAll(env, "expense_subcategories?select=id,name,category_id"),
     fetchAll(env, `budgets?year=eq.${year}&select=category_id,subcategory_id,month,planned_amount`),
     fetchAll(env, ledgerPath(year)),
     fetchAll(env, `transfers?transfer_date=gte.${mStart}&transfer_date=lte.${mEnd}&select=from_account_id,to_account_id,amount_out,amount_in,fee_amount,fee_ledger_id`),
+    fetchAll(env, "payment_accounts?select=id,name,currency,account_type&order=sort_order.asc,name.asc"),
+    // Optional: the income plan. If the table does not exist yet, the Budget view simply has no income plan.
+    fetchAll(env, `income_plan?year=eq.${year}&select=category_id,subcategory_id,month,planned_amount`),
+    // Optional: month-end asset snapshots. If the table does not exist yet, the Assets view says so.
+    fetchAll(env, "asset_snapshots?select=snapshot_date,platform,name,class,currency,value_native,idr_value,logger_account"),
+    year === nowY ? Promise.resolve(null) : fetchAll(env, ledgerPath(nowY)),
   ]);
-  let accounts = await fetchAll(env, "payment_accounts?select=id,name,currency,account_type&order=sort_order.asc,name.asc");
-  if (!accounts) accounts = await fetchAll(env, "payment_accounts?select=id,name&order=sort_order.asc,name.asc");
+  let accounts = accountsFull;
+  if (!accounts) accounts = await fetchAll(env, "payment_accounts?select=id,name&order=sort_order.asc,name.asc"); // before migration_v3
   if (!cats || !subs || !budgets || !ledger || !accounts) return json({ error: "could not load data" }, 502);
-  // Optional: the income plan. If the table does not exist yet, the Budget view simply has no income plan.
-  const incomePlan = await fetchAll(env, `income_plan?year=eq.${year}&select=category_id,subcategory_id,month,planned_amount`);
-  // Optional: month-end asset snapshots. If the table does not exist yet, the Assets view says so.
-  const snaps = await fetchAll(env, "asset_snapshots?select=snapshot_date,platform,name,class,currency,value_native,idr_value,logger_account");
-  // "Right now" always means the current year, whatever month is being explored.
-  const ledgerNow = year === nowY ? ledger : await fetchAll(env, ledgerPath(nowY));
+  const ledgerNow = year === nowY ? ledger : ledgerOther;
   if (!ledgerNow) return json({ error: "could not load data" }, 502);
 
   const catById = new Map(cats.map((c) => [c.id, c]));
