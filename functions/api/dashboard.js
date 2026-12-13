@@ -276,6 +276,6 @@ export async function onRequestGet(context) {
     composition, trend, daily,
     totals: { expense_plan: expensePlan, expense_actual: expenseActual, expense_variance: expenseActual - expensePlan, income_actual: incomeActual, net_actual: incomeActual - expenseActual },
     categories, top_variances: topVariances, income_budget: incomeBudget, ytd, accounts: accountsOut,
-    meta: { entries_in_month: entriesInMonth, first_entry_date: firstActual, transfers_available: transfers !== null },
+    meta: { entries_in_month: entriesInMonth, first_entry_date: firstActual, transfers_available: transfers !== null, plan_from: planFrom },
   });
 }

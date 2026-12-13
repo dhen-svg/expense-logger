@@ -230,3 +230,12 @@ Upload `index.html` and the whole `functions` folder (changed: `_utils.js`, `das
 
 ### Deploy
 Upload `index.html` and the `functions` folder (changed: `dashboard.js`). No migration.
+
+## v2.3.5 — 2026-12-12
+
+1. **Year-to-date chart starts from zero before September** — with "Plan from Sep 2026" on, the chart now starts both lines (plan and actual) at 0 at the end of August and then climbs through Sep, Oct, Nov, Dec, so it is visible that nothing before September counts. Before, the plan line began at September's full monthly plan, which looked like pre-September plan was included.
+2. **The app now notices an out-of-date server.** The plan switch only works when the new `functions/api/dashboard.js` is uploaded (the server reports `meta.plan_from`). If it is not, the note under the switch says so in red ("Not applied: the server is still the old version…") instead of silently showing the full-year plan in the cards, categories and "To date" line.
+3. The "Year to date" heading follows your saved choice as soon as the page opens (it only changed when you tapped the switch).
+
+### Deploy
+`index.html` and `functions/api/dashboard.js`. No migration.

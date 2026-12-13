@@ -300,7 +300,7 @@
 <body>
   <h1 id="title">New Transaction</h1>
 
-  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.3.4</p>
+  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.3.5</p>
   <div id="toast" role="status" aria-live="polite" hidden><span class="tmsg" id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
   <div class="seg" id="mode-switch" role="group" aria-label="View">
     <button type="button" id="mode-txn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8"/></svg><span>Log</span></button>
@@ -1375,7 +1375,8 @@ function clipYtd(ytd, year) {
   const idx = RECORDS_START_MONTH - 1; // 0-based index for Sep = 8
   const basePlan = idx > 0 && ytd[idx - 1] ? ytd[idx - 1].plan : 0;
   const baseActual = idx > 0 && ytd[idx - 1] && ytd[idx - 1].actual != null ? ytd[idx - 1].actual : 0;
-  return ytd.slice(idx).map((r) => ({ month: r.month, plan: r.plan - basePlan, actual: r.actual == null ? null : r.actual - baseActual }));
+  // v2.3.5: start both lines at 0 at the end of August, so it is visible that nothing before September counts
+  return [{ month: idx, plan: 0, actual: 0 }, ...ytd.slice(idx).map((r) => ({ month: r.month, plan: r.plan - basePlan, actual: r.actual == null ? null : r.actual - baseActual }))];
 }
 function ytdChart(rows, spanLabel) {
   const W = 340, H = 170, L = 8, R = 8, T = 10, B = 24, pw = W - L - R, ph = H - T - B;
@@ -1969,7 +1970,11 @@ function renderDashboardCore(d) {
     top.appendChild(row);
   }
 
-  el("plan-from-note").textContent = d.year === 2026 ? (recordsClipped ? "Plan before September 2026 counts as zero, because records start in September." : "The whole 2026 plan counts, including months before records started.") : "";
+  { const pf = el("plan-from-note"), want = planFromFor(d.year);
+    pf.className = "hint";
+    if (d.year === 2026 && want > 1 && d.meta.plan_from !== want) { pf.textContent = "Not applied: the server is still the old version, so plan before September still counts. Upload functions/api/dashboard.js (version 2.3.5) and reopen the app."; pf.className = "hint dmsg error"; pf.style.textAlign = "left"; }
+    else pf.textContent = d.year === 2026 ? (recordsClipped ? "Plan before September 2026 counts as zero, because records start in September." : "The whole 2026 plan counts, including months before records started.") : ""; }
+  el("ytd-heading").textContent = d.year === 2026 ? (recordsClipped ? "Year to date · since Sep 2026" : "Year to date · full year") : "Year to date";
   const ytd = el("dash-ytd"); ytd.replaceChildren(); const clipped = clipYtd(d.ytd, d.year); const spanLabel = (recordsClipped && d.year === 2026) ? "since Sep 2026" : "this year"; ytd.appendChild(ytdChart(clipped, spanLabel));
   const lg = mk("div", "legend"); lg.append(mk("span", "", (recordsClipped && d.year === 2026) ? "Dashed: plan, Sep to Dec 2026" : "Dashed: plan, whole year"), mk("span", "", "Solid: actual so far")); ytd.appendChild(lg);
   const lastRow = d.ytd.filter((r) => r.actual !== null).at(-1);

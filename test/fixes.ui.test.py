@@ -72,7 +72,7 @@ def build(entries, opts=None, scheme="light", w=375):
         elif u.endswith("/api/options"): r.fulfill(json=opts or OPTIONS)
         elif "/api/events" in u: r.fulfill(json={"events":[]})
         elif "/api/dashboard" in u:
-            p.dash_urls.append(u); q=dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query)); r.fulfill(json=dash(int(q.get("year",2026)),int(q.get("month",10)),q.get("period","month")))
+            p.dash_urls.append(u); q=dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query)); dd=dash(int(q.get("year",2026)),int(q.get("month",10)),q.get("period","month")); dd["meta"]=dict(dd["meta"]); dd["meta"]["plan_from"]=int(q.get("plan_from",1)) if not getattr(p,"old_server",False) else None; r.fulfill(json=dd)
         elif "/api/ledger" in u: r.fulfill(json={"entries":entries,"total":len(entries),"has_more":False,"summary":{}})
         elif "/api/calendar" in u: r.fulfill(body='{"year":2026,"month":12,"today":"2026-12-12","firstWeekday":2,"daysInMonth":31,"days":[],"totals":{"income":0,"expense":0,"entries":0}}', content_type="application/json")
         elif "fonts.g" in u: r.fulfill(body="",content_type="text/css")
@@ -148,6 +148,19 @@ with sync_playwright() as pw:
     check("the note changes", "whole 2026 plan" in p.inner_text("#plan-from-note"), p.inner_text("#plan-from-note"))
     n=len(p.dash_urls); p.click("#records-toggle button[data-v=clip]"); p.wait_for_timeout(600)
     check("and back to Sep 2026", "plan_from=9" in p.dash_urls[-1] and "counts as zero" in p.inner_text("#plan-from-note"), p.dash_urls[-1])
+    check("the Year to date heading matches the saved choice as soon as the page opens", p.inner_text("#ytd-heading")=="Year to date · since Sep 2026", p.inner_text("#ytd-heading"))
+    # the year-to-date chart starts from zero at the end of August
+    p.click("#records-toggle button[data-v=clip]"); p.wait_for_timeout(500)
+    info=p.evaluate("(()=>{const svg=document.querySelector('#dash-ytd svg'); const paths=[...svg.querySelectorAll('path')]; const labels=[...svg.querySelectorAll('text')].map(t=>t.textContent); return {labels, plan:paths[0].getAttribute('d').slice(0,16), act:paths[1]?paths[1].getAttribute('d').slice(0,16):''}})()")
+    check("the chart's first label is Aug, then the months since", info["labels"][0]=="Aug" and info["labels"][-1]=="Dec", info)
+    check("plan and actual both start on the zero line", info["plan"].startswith("M8.0 146.0") and info["act"].startswith("M8.0 146.0"), info)
+    check("a server that echoes plan_from shows no warning", "Not applied" not in p.inner_text("#plan-from-note"), p.inner_text("#plan-from-note"))
+    p.click("#records-toggle button[data-v=full]"); p.wait_for_timeout(500)
+    info=p.evaluate("[...document.querySelectorAll('#dash-ytd svg text')].map(t=>t.textContent)")
+    check("the full-year chart still starts in January", info[0]=="Jan", info)
+    # an old server (no plan_from in the answer): say so instead of silently showing the wrong plan
+    p.old_server=True; p.click("#records-toggle button[data-v=clip]"); p.wait_for_timeout(600)
+    check("an out-of-date server is called out in the note", "Not applied" in p.inner_text("#plan-from-note") and "dashboard.js" in p.inner_text("#plan-from-note"), p.inner_text("#plan-from-note"))
     check("no console errors", not p.errs, p.errs[:3])
     b.close()
 print(f"\n{sum(res)} passed, {len(res)-sum(res)} failed")
