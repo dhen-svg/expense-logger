@@ -49,12 +49,13 @@ export async function closedMonthError(env, dateStr) {
 export async function computeClose(env, year, month, todayStr) {
   const [from, to] = monthRange(year, month);
   const floor = Number(env.CONTRIBUTION_FLOOR ?? 7000000), tol = Number(env.RECON_TOLERANCE ?? 1000);
-  const [cats, subs, accounts, snaps, budgets] = await Promise.all([
+  const [cats, subs, accounts, snaps, budgets, registry] = await Promise.all([
     fetchAll(env, "expense_categories?select=id,name,type"),
     fetchAll(env, "expense_subcategories?select=id,name,category_id"),
     fetchAll(env, "payment_accounts?select=id,name,currency,account_type"),
     fetchAll(env, "asset_snapshots?select=snapshot_date,platform,name,class,currency,value_native,idr_value,fx_rate,valuation_date,logger_account"),
     fetchAll(env, `budgets?year=eq.${year}&month=eq.${month}&select=planned_amount`),
+    fetchAll(env, "asset_registry?select=platform,name,update_mode,stale_after_days&is_active=eq.true").catch(() => null),
   ]);
   if (!cats || !subs || !accounts) return null;
   const mrow = await loadMonthRow(env, year, month);
@@ -116,9 +117,20 @@ export async function computeClose(env, year, month, todayStr) {
   // 11 valuations
   if (closingDate) {
     const rows = rowsOn(closingDate);
-    const stale = rows.filter((r) => !r.valuation_date || day(r.valuation_date) !== closingDate).length;
+    // A line in the registry only needs a fresh value when its own rhythm says so (a monthly line valued within the last 31 days before
+    // the snapshot is fine, and so is a value typed afterwards). Calculated lines are carried. A line outside the registry must be valued on the date.
+    const regBy = new Map((Array.isArray(registry) ? registry : []).map((g) => [`${g.platform}\u0000${g.name}`, g]));
+    const gap = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+    const unvalued = rows.filter((r) => {
+      const g = regBy.get(`${r.platform}\u0000${r.name}`), vd = r.valuation_date ? day(r.valuation_date) : null;
+      if (!g) return !vd || vd !== closingDate;
+      if (g.update_mode === "calculated") return false;
+      const limit = g.stale_after_days ?? 31;
+      return !vd || gap(vd, closingDate) > limit;
+    });
+    const stale = unvalued.length;
     const noFx = rows.filter((r) => (r.currency || "IDR") !== "IDR" && !n(r.fx_rate)).length;
-    add("valued", "Every row is valued on the snapshot date", stale + noFx === 0 ? "pass" : "fail", stale + noFx === 0 ? `${rows.length} rows valued with a rate where needed` : `${stale} row(s) not valued on the date, ${noFx} foreign row(s) without a rate`, true, "Refresh those rows in the registry.");
+    add("valued", "Every row is valued on the snapshot date", stale + noFx === 0 ? "pass" : "fail", stale + noFx === 0 ? `${rows.length} rows valued with a rate where needed` : `${stale} row(s) need a value${stale ? ": " + unvalued.slice(0, 4).map((r) => r.name).join(", ") + (stale > 4 ? " and more" : "") : ""}, ${noFx} foreign row(s) without a rate`, true, "Enter those values in Assets, Asset values.");
   } else add("valued", "Every row is valued on the snapshot date", "skip", "Needs the month-end snapshot", true, "");
 
   // Reconciliation: opening snapshot + movement in the logger = closing snapshot, for every spending account

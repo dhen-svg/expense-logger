@@ -255,7 +255,8 @@ export async function onRequestPatch(context) {
     headers: { Prefer: "return=representation" },
     body: JSON.stringify(Object.assign(
         { expense_date, expense_time: time, category_id: catId, subcategory_id: subId, account_id: accId, used_by_ids: usedByIds, amount: amt, description: desc, tags: tagNames },
-        event_id != null ? { event_id: Number(event_id) } : {},
+        // sent explicitly (even as null) = the form says which event the entry belongs to; absent = leave it alone
+        Object.prototype.hasOwnProperty.call(body || {}, "event_id") ? { event_id: event_id == null || event_id === "" ? null : Number(event_id) } : {},
         is_claimable !== undefined && is_claimable !== null ? { is_claimable: !!is_claimable } : {}
       )),
   });

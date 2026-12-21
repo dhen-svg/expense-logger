@@ -17,6 +17,8 @@ export async function onRequestGet(context) {
   const type = ["expense", "income", "transfer"].includes(url.searchParams.get("type")) ? url.searchParams.get("type") : "all";
   const accountId = Number(url.searchParams.get("account_id")) || null;
   const q = (url.searchParams.get("q") || "").trim().toLowerCase();
+  // flag: untagged = spending nobody is ticked on under "Used by"; noremarks = entries with an empty description
+  const flag = url.searchParams.get("flag") || "";
   const dateFilter = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("date") || "") ? url.searchParams.get("date") : null;
   const offset = Math.max(0, Number(url.searchParams.get("offset")) || 0);
   const limit = Math.min(200, Math.max(1, Number(url.searchParams.get("limit")) || 100));
@@ -64,6 +66,8 @@ export async function onRequestGet(context) {
   const matches = (e) => {
     if (type !== "all" && e.kind !== type) return false;
     if (dateFilter && e.date !== dateFilter) return false;
+    if (flag === "untagged" && !(e.kind === "expense" && !(e.used_by_ids || []).length)) return false;
+    if (flag === "noremarks" && !(e.kind !== "transfer" && !(e.description || "").trim())) return false;
     if (accountId && !(e.kind === "transfer" ? e.from_account_id === accountId || e.to_account_id === accountId : e.account_id === accountId)) return false;
     if (q) {
       const hay = [e.description, e.category, e.subcategory, e.account, e.from, e.to, e.txn_no, ...(e.tags || [])].filter(Boolean).join(" ").toLowerCase();

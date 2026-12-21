@@ -13,7 +13,7 @@ import { onRequestPatch as expPatch, onRequestDelete as expDelete } from "../fun
 import { onRequestPatch as trPatch, onRequestDelete as trDelete, onRequestPost as trPost } from "../functions/api/transfers.js";
 
 const BOT = "123456:TESTTOKEN";
-const env = { TELEGRAM_BOT_TOKEN: BOT, SUPABASE_URL: "http://sb", SUPABASE_SECRET_KEY: "k", NOTIFY_CHAT_ID: "-100", MINI_APP_LINK: "https://t.me/b/a" };
+const env = { ALLOWED_USER_IDS: "7", TELEGRAM_BOT_TOKEN: BOT, SUPABASE_URL: "http://sb", SUPABASE_SECRET_KEY: "k", NOTIFY_CHAT_ID: "-100", MINI_APP_LINK: "https://t.me/b/a" };
 function initData() {
   const p = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)), user: JSON.stringify({ id: 7, first_name: "Dheny" }) });
   const dcs = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");

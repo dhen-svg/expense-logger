@@ -14,9 +14,9 @@ T2={"key":"t2","kind":"transfer","id":2,"txn_no":"T2610002","date":"2026-10-27",
 ALL=[T2,T1,E3,E2,E1]
 res=[]
 def check(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n+("" if c else "  "+str(x)))
-def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'ledger'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};window.__confirm=true;window.confirm=()=>window.__confirm;"
+def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'ledger'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:full','1')}catch(e){}window.__confirm=true;window.confirm=()=>window.__confirm;"
 def page(b, w=375, fail_ledger=False, patch_status=200, many=False):
-    ctx=b.new_context(viewport={"width":w,"height":800}); ctx.add_init_script(stub()); p=ctx.new_page()
+    ctx=b.new_context(viewport={"width":w,"height":800}); ctx.clock.set_fixed_time("2026-10-09T10:00:00"); ctx.add_init_script(stub()); p=ctx.new_page()
     p.errs=[]; p.on("pageerror",lambda e:p.errs.append(str(e))); p.on("console",lambda m:p.errs.append(m.text) if (m.type=="error" and "404" not in m.text) else None)
     p.ledger_q=[]; p.calls=[]; p.state={"fail":fail_ledger}
     def route(r):

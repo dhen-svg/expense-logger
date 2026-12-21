@@ -61,9 +61,87 @@ export async function verifyInitData(initData, botToken) {
   return { user, authDate };
 }
 
+// ---- Who may use the app -------------------------------------------------------------------------------------------
+// ALLOWED_USER_IDS is a comma-separated list of Telegram user ids (e.g. "111111111,222222222").
+// When it is set, only those people get in, from Telegram and from the web. When it is NOT set, the Telegram Mini App keeps
+// working for anyone who opens the bot (the old behaviour, which is open to everyone who finds the bot) and web sign-in stays off.
+export function allowedIds(env) {
+  return new Set(String(env.ALLOWED_USER_IDS || "").split(/[\s,;]+/).map((x) => x.trim()).filter((x) => /^\d+$/.test(x)));
+}
+export function isAllowed(env, id) {
+  const set = allowedIds(env);
+  return set.size === 0 || set.has(String(id));
+}
+
+// ---- Web sessions: a signed cookie, so the app also works in a normal browser -----------------------------------------
+const SESSION_COOKIE = "lgr_session";
+export const SESSION_DAYS = 30;
+const enc = new TextEncoder();
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const sameBytes = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+async function sessionKey(env) {
+  const secret = env.SESSION_SECRET || "lgr-web-session-v1:" + (env.TELEGRAM_BOT_TOKEN || "");
+  const digest = await crypto.subtle.digest("SHA-256", enc.encode("lgr-web-session-v1|" + secret));
+  return crypto.subtle.importKey("raw", digest, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+export async function signSession(env, user, now = Date.now()) {
+  const payload = { u: { id: user.id, first_name: user.first_name || "", username: user.username || "" }, iat: Math.floor(now / 1000), exp: Math.floor(now / 1000) + SESSION_DAYS * 86400 };
+  const body = b64url(enc.encode(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign("HMAC", await sessionKey(env), enc.encode(body));
+  return body + "." + b64url(sig);
+}
+export async function verifySession(env, token, now = Date.now()) {
+  try {
+    const [body, sig] = String(token || "").split(".");
+    if (!body || !sig) return null;
+    const ok = await crypto.subtle.verify("HMAC", await sessionKey(env), unb64url(sig), enc.encode(body));
+    if (!ok) return null;
+    const p = JSON.parse(new TextDecoder().decode(unb64url(body)));
+    if (!p || !p.u || !p.u.id || !p.exp || p.exp * 1000 < now) return null;
+    return { user: p.u, iat: p.iat };
+  } catch { return null; }
+}
+export function sessionCookie(token, maxAgeSeconds = SESSION_DAYS * 86400) {
+  return `${SESSION_COOKIE}=${token}; Path=/; Max-Age=${maxAgeSeconds}; HttpOnly; Secure; SameSite=Lax`;
+}
+function readCookie(request, name) {
+  for (const part of (request.headers.get("Cookie") || "").split(";")) { const i = part.indexOf("="); if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim(); }
+  return "";
+}
+// A request that carries the cookie must also come from this site (blocks other sites from acting on your behalf).
+export function sameOrigin(request) {
+  const o = request.headers.get("Origin"); if (!o) return false;
+  try { return new URL(o).host === new URL(request.url).host; } catch { return false; }
+}
+// Telegram's "Log in with Telegram" button (the browser sign-in): https://core.telegram.org/widgets/login#checking-authorization
+export async function verifyLoginWidget(data, botToken, now = Date.now()) {
+  if (!data || typeof data !== "object" || !botToken) return null;
+  const hash = String(data.hash || ""); if (!/^[0-9a-f]{64}$/.test(hash)) return null;
+  const authDate = Number(data.auth_date); if (!authDate || Math.abs(now / 1000 - authDate) > 300) return null;   // a login is only good for five minutes
+  const pairs = Object.keys(data).filter((k) => k !== "hash").sort().map((k) => `${k}=${data[k]}`);
+  const secret = await crypto.subtle.digest("SHA-256", enc.encode(botToken));
+  const key = await crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const calc = bufferToHex(await crypto.subtle.sign("HMAC", key, enc.encode(pairs.join("\n"))));
+  if (!sameBytes(calc, hash)) return null;
+  const id = Number(data.id); if (!id) return null;
+  return { id, first_name: String(data.first_name || ""), username: String(data.username || "") };
+}
+
 export async function requireAuth(request, env) {
+  let auth = null;
   const initData = request.headers.get("X-Telegram-Init-Data") || "";
-  return verifyInitData(initData, env.TELEGRAM_BOT_TOKEN);
+  if (initData) { auth = await verifyInitData(initData, env.TELEGRAM_BOT_TOKEN); if (auth) auth.via = "telegram"; }
+  if (!auth) {
+    const token = readCookie(request, SESSION_COOKIE);
+    if (token) {
+      const s = await verifySession(env, token);
+      const unsafe = !["GET", "HEAD", "OPTIONS"].includes(request.method);
+      if (s && (!unsafe || sameOrigin(request))) auth = { user: s.user, authDate: s.iat, via: "web" };
+    }
+  }
+  if (!auth || !isAllowed(env, auth.user.id)) return null;
+  return auth;
 }
 
 export async function supabaseRequest(env, path, options = {}) {
@@ -139,7 +217,7 @@ export function monthRange(year, month) {
 }
 
 // Bump this with every release. The page shows it, and /health reports it, so you can tell at once which build is live.
-export const APP_VERSION = "2026-10-15.1";
+export const APP_VERSION = "2026-12-22.1";
 
 // Reads every row of a PostgREST query. PostgREST returns at most 1000 rows per request, so a long table needs
 // several pages. After a full first page the remaining pages are requested three at a time, not one by one.

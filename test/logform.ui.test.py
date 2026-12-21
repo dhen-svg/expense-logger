@@ -11,7 +11,7 @@ OPTIONS = {"categories":[{"id":1,"name":"Active Income","type":"income"},{"id":1
  "transfers_enabled":True,"spenders":[{"id":1,"name":"Dheny"}],"tags":[]}
 res=[]; 
 def check(n,c,x=""): res.append(c); print(("PASS " if c else "FAIL ")+n+("" if c else "  "+str(x)))
-def stub(start): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:%s},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:ui','{\"collapsed\":{\"sec-flow\":false,\"sec-acc\":false,\"sec-months\":false}}')}catch(e){}" % json.dumps(start)
+def stub(start): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:%s},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:full','1')}catch(e){}try{localStorage.setItem('lgr:u:ui','{\"collapsed\":{\"sec-flow\":false,\"sec-acc\":false,\"sec-months\":false}}')}catch(e){}" % json.dumps(start)
 def page(b, w=375, start="", opts=OPTIONS):
     ctx=b.new_context(viewport={"width":w,"height":800}); ctx.add_init_script(stub(start)); p=ctx.new_page()
     p.errs=[]; p.on("pageerror",lambda e:p.errs.append(str(e))); p.on("console",lambda m:p.errs.append(m.text) if (m.type=="error" and "404" not in m.text) else None)
@@ -24,6 +24,7 @@ def page(b, w=375, start="", opts=OPTIONS):
         elif u.endswith("/api/transfers"): p.posts.append(("transfers",r.request.post_data_json)); r.fulfill(json={"ok":True,"transfer":{"txn_no":"T2610001"}})
         elif u.endswith("/api/expenses"): p.posts.append(("expenses",r.request.post_data_json)); r.fulfill(json={"ok":True,"expense":{}})
         elif "/api/dashboard" in u: r.fulfill(status=404, json={"error":"not stubbed"})
+        elif "/api/registry" in u: r.fulfill(json={"rows":[],"today":"2026-12-16"})
         elif "/logos/" in u: r.fulfill(status=404,body="")
         elif "telegram.org" in u or "googleapis" in u or "gstatic" in u: r.fulfill(body="",content_type="text/css" if "googleapis" in u else "text/javascript")
         else: r.continue_()

@@ -1,4 +1,4 @@
-import { requireAuth, supabaseRequest, json, APP_VERSION } from "./_utils.js";
+import { allowedIds, requireAuth, supabaseRequest, json, APP_VERSION } from "./_utils.js";
 
 export async function onRequestGet(context) {
   const { request, env } = context;
@@ -8,6 +8,8 @@ export async function onRequestGet(context) {
 
   // The recent-entries query does not depend on the others, so it starts now and is read further down.
   const recentReq = supabaseRequest(env, "expense_ledger?select=id,category_id,subcategory_id,account_id,tags&order=id.desc&limit=80").catch(() => null);
+  // The routes you transfer along most (Jago to Gopay and so on), from your latest transfers. The table may not exist yet.
+  const routesReq = supabaseRequest(env, "transfers?select=from_account_id,to_account_id&order=id.desc&limit=60").catch(() => null);
   const [catRes, subRes, accRes, spenderRes, tagRes] = await Promise.all([
     supabaseRequest(env, "expense_categories?select=id,name,type&order=type.asc,sort_order.asc,name.asc"),
     supabaseRequest(env, "expense_subcategories?select=id,category_id,name&order=sort_order.asc,name.asc"),
@@ -39,6 +41,7 @@ export async function onRequestGet(context) {
 
   // Recent categories and the last account used, from your latest entries. Never fatal.
   const recent = [];
+  const accountUse = {}; // how often each account appears in your latest spending, used to show the usual accounts first
   let lastAccountId = null;
   try {
     const recRes = await recentReq;
@@ -50,6 +53,7 @@ export async function onRequestGet(context) {
       for (const r of rows) {
         if (typeOf.get(r.category_id) !== "expense" || (r.tags || []).includes("transfer-fee")) continue;
         if (lastAccountId === null && formAccounts.has(r.account_id)) lastAccountId = r.account_id;
+        accountUse[r.account_id] = (accountUse[r.account_id] || 0) + 1;
         const key = `${r.category_id}|${r.subcategory_id}`;
         if (seen.has(key) || recent.length >= 6) continue;
         seen.add(key); recent.push({ category_id: r.category_id, subcategory_id: r.subcategory_id });
@@ -57,7 +61,18 @@ export async function onRequestGet(context) {
     }
   } catch { /* the form works without recents */ }
 
+  const routes = [];
+  try {
+    const rr = await routesReq;
+    if (rr && rr.ok) {
+      const count = new Map();
+      for (const t of await rr.json()) { if (t.from_account_id === t.to_account_id) continue; const k = `${t.from_account_id}>${t.to_account_id}`; count.set(k, (count.get(k) || 0) + 1); }
+      [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).forEach(([k]) => { const [f, t] = k.split(">").map(Number); routes.push({ from_account_id: f, to_account_id: t }); });
+    }
+  } catch { /* transfers work without shortcuts */ }
+
   return json({
+    restricted: allowedIds(env).size > 0, via: auth.via || "telegram",
     categories,
     subcategories,
     accounts,
@@ -65,6 +80,8 @@ export async function onRequestGet(context) {
     spenders,
     tags: tagRows.map((t) => t.name),
     recent,
+    routes,
+    account_use: accountUse,
     last_account_id: lastAccountId,
     version: APP_VERSION,
   });

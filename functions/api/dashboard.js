@@ -1,4 +1,5 @@
 import { requireAuth, json, monthRange, fetchAll } from "./_utils.js";
+import { mortgageAt } from "./_mortgage.js";
 
 const n = (v) => Number(v) || 0;
 
@@ -50,8 +51,9 @@ export function buildAssets(rows, env, todayStr) {
   const classMap = (d) => { const m = {}; for (const r of byDate.get(d)) m[r.class] = (m[r.class] || 0) + n(r.idr_value); return m; };
   const cmp = (d) => (byDate.has(d) ? { date: d, net_worth: sum(byDate.get(d)), by_class: classMap(d) } : null);
   const compare = { now_by_class: classMap(latestDate), month: latestDate === prevMonthEnd ? null : cmp(prevMonthEnd), year: cmp(`${Number(latestDate.slice(0, 4)) - 1}-12-31`) };
-  const days = Math.round((Date.parse(todayStr) - Date.parse(latestDate)) / 86400000);
+  const days = Math.max(0, Math.round((Date.parse(todayStr) - Date.parse(latestDate)) / 86400000));
   return {
+    mortgage: mortgageAt(latestDate, env),
     latest_date: latestDate, previous_date: prevDate, age_days: days,
     net_worth: history[history.length - 1].net_worth,
     previous_net_worth: prevDate ? history[history.length - 2].net_worth : null,

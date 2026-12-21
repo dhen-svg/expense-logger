@@ -1,0 +1,35 @@
+// /api/ledger?flag=untagged|noremarks. Run: node test/ledgerflag.test.mjs
+import crypto from "node:crypto";
+import { onRequestGet as ledgerGet } from "../functions/api/ledger.js";
+const BOT = "123456:TESTTOKEN", env = { TELEGRAM_BOT_TOKEN: BOT, SUPABASE_URL: "http://sb", SUPABASE_SECRET_KEY: "k" };
+const p = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)), user: JSON.stringify({ id: 7, first_name: "D" }) });
+const dcs = [...p.entries()].map(([k, v]) => `${k}=${v}`).sort().join("\n");
+p.set("hash", crypto.createHmac("sha256", crypto.createHmac("sha256", "WebAppData").update(BOT).digest()).update(dcs).digest("hex"));
+const hdr = { "X-Telegram-Init-Data": p.toString() };
+let pass = 0, fail = 0; const check = (n, c, x = "") => { c ? pass++ : fail++; console.log((c ? "PASS " : "FAIL ") + n + (c ? "" : "  " + JSON.stringify(x))); };
+const ok = (d) => new Response(JSON.stringify(d), { status: 200, headers: { "Content-Type": "application/json" } });
+const row = (id, desc, used) => ({ id, expense_date: "2026-10-05", expense_time: "10:00", category_id: 13, subcategory_id: 50, account_id: 1, amount: 1000 * id, description: desc, tags: [], used_by_ids: used });
+const rows = [row(1, "lunch", [1]), row(2, "", [1]), row(3, "taxi", []), row(4, "   ", []), row(5, "coffee", [1, 2])];
+const tr = [{ id: 1, transfer_date: "2026-10-06", transfer_time: "09:00", from_account_id: 1, to_account_id: 1, amount_out: 5, amount_in: 5, description: "" }];
+globalThis.fetch = async (url) => {
+  const path = decodeURIComponent(String(url).replace("http://sb/rest/v1/", "")); const off = Number(path.match(/offset=(\d+)/)[1]); const slice = (r) => ok(r.slice(off, off + 1000));
+  if (path.startsWith("expense_categories")) return slice([{ id: 13, name: "Meals", type: "expense" }]);
+  if (path.startsWith("expense_subcategories")) return slice([{ id: 50, name: "Dining", category_id: 13 }]);
+  if (path.startsWith("payment_accounts")) return slice([{ id: 1, name: "Jago", currency: "IDR" }]);
+  if (path.startsWith("transfers")) return slice(tr);
+  if (path.startsWith("expense_ledger")) return slice(rows);
+  return ok([]);
+};
+const get = (qs) => ledgerGet({ request: new Request("http://x/api/ledger?" + qs, { headers: hdr }), env }).then((r) => r.json());
+let d = await get("year=2026&month=10");
+check("no flag: everything (5 expenses + 1 transfer)", d.entries.length === 6, d.entries.length);
+d = await get("year=2026&month=10&flag=untagged");
+check("untagged: only spending with nobody ticked under Used by (ids 3 and 4)", d.entries.map((e) => e.id).sort().join() === "3,4", d.entries.map((e) => e.id));
+check("untagged: the summary counts only those", d.summary.count === 2 && d.summary.expense === 7000, d.summary);
+d = await get("year=2026&month=10&flag=noremarks");
+check("noremarks: entries with an empty or blank description, transfers left out", d.entries.map((e) => e.id).sort().join() === "2,4", d.entries.map((e) => e.id));
+d = await get("year=2026&month=10&flag=untagged&q=taxi");
+check("it combines with search", d.entries.length === 1 && d.entries[0].id === 3, d.entries.length);
+d = await get("year=2026&month=10&flag=bogus");
+check("an unknown flag is ignored", d.entries.length === 6, d.entries.length);
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

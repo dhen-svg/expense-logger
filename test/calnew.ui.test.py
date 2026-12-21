@@ -33,7 +33,7 @@ E_SEP={"key":"e5","kind":"expense","id":5,"txn_no":"26090001","date":"2026-09-15
 OCT=[E_FEE,E_MORT,E_FUN,E_PAY,T1]
 res=[]
 def check(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n+("" if c else "  "+str(x)))
-def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'dashboard'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:ui','{\"collapsed\":{\"sec-flow\":false,\"sec-acc\":false,\"sec-months\":false}}')}catch(e){}"
+def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'dashboard'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:full','1')}catch(e){}try{localStorage.setItem('lgr:u:ui','{\"collapsed\":{\"sec-flow\":false,\"sec-acc\":false,\"sec-months\":false}}')}catch(e){}"
 def page(b,w=375):
     ctx=b.new_context(viewport={"width":w,"height":560}); ctx.add_init_script(stub()); p=ctx.new_page()
     p.errs=[]; p.on("pageerror",lambda e:p.errs.append(str(e))); p.on("console",lambda m:p.errs.append(m.text) if (m.type=="error" and "404" not in m.text) else None)
@@ -51,6 +51,7 @@ def page(b,w=375):
             import urllib.parse; q=dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query)); p.ledger_calls.append(q)
             rows = ((OCT + [E_SEP]) if q.get("year")=="2026" else []) if q.get("scope")=="year" else OCT if (q.get("year"),q.get("month"))==("2026","10") else [E_SEP] if (q.get("year"),q.get("month"))==("2026","9") else []
             r.fulfill(json={"entries":rows,"total":len(rows),"has_more":False,"summary":{}})
+        elif "/api/registry" in u: r.fulfill(json={"rows":[],"today":"2026-12-16"})
         elif "fonts.g" in u: r.fulfill(body="",content_type="text/css")
         elif "/logos/" in u: r.fulfill(status=404,body="")
         elif "telegram.org" in u: r.fulfill(body="",content_type="text/javascript")
@@ -87,6 +88,7 @@ def page3(b,w=375):
             q=dict(urllib.parse.parse_qsl(urllib.parse.urlparse(u).query)); p.led.append(q)
             r.fulfill(json={"entries":ALL() if q.get("year")=="2026" else [],"total":0,"has_more":False,"summary":{}})
         elif "/api/expenses?id=" in u and r.request.method=="DELETE": p.deleted.append(u.split("?")[1]); OCT[:]=[e for e in OCT if str(e["id"])!=u.split("id=")[1]]; r.fulfill(json={"ok":True})
+        elif "/api/registry" in u: r.fulfill(json={"rows":[],"today":"2026-12-16"})
         elif "fonts.g" in u: r.fulfill(body="",content_type="text/css")
         elif "/logos/" in u: r.fulfill(status=404,body="")
         elif "telegram.org" in u: r.fulfill(body="",content_type="text/javascript")

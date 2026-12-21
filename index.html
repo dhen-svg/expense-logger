@@ -64,7 +64,7 @@
   .monthlabel { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
   .dmsg { font-size: 14px; color: var(--hint); text-align: center; min-height: 20px; margin: 10px 0; }
   .dmsg.error { color: #d32f2f; }
-  #dash-msg:empty { min-height: 0; margin: 0; }
+  #dash-msg:empty, #ld-msg:empty, #ev-msg:empty { min-height: 0; margin: 0; }
   .dmsg button { margin-top: 12px; width: auto; padding: 10px 18px; }
   .cards { display: grid; gap: 8px; }
   .card { background: var(--secondary-bg); border-radius: 12px; padding: 12px 14px; }
@@ -99,6 +99,59 @@
   .stat span { display: block; font-size: 12px; color: var(--hint); }
   .stat b { font-size: 16px; font-variant-numeric: tabular-nums; }
   .periodbar { margin: 10px 0 0; }
+  /* v2.4.0: Events page, transfer form */
+  #ev-back { width: auto; min-width: 88px; padding: 0 18px; background: var(--button); color: var(--button-text); font-size: 15px; font-weight: 700; white-space: nowrap; }
+  #ev-form { margin: 10px 0; }
+  #ev-form .evbtns { margin-top: 12px; }
+  .evcard .evtitle { font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
+  .evcard .track { margin-top: 8px; }
+  .evbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .evbtns button { flex: 1 1 auto; width: auto; margin: 0; min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 700; }
+  #ev-new { margin-top: 10px; }
+  #ev-arch-toggle { margin-top: 14px; }
+  .evmanage { width: auto; margin: 8px 0 0; min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; }
+  #swap-accounts { width: auto; margin: 10px 0 0; min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 700; }
+  #route-wrap .acc-chips .chip { font-size: 14px; }
+  .acc-chips .chip:disabled { opacity: 0.4; }
+  /* v2.7.0: web sign-in */
+  body.signedout > *:not(#view-login):not(script):not(style):not(link) { display: none !important; }
+  body.signedout { padding-bottom: 32px; }
+  .logincard { max-width: 420px; margin: 16px auto; text-align: center; }
+  #login-widget { display: flex; justify-content: center; min-height: 48px; margin: 12px 0; }
+  .idline { text-align: center; margin: 4px 0 0; user-select: all; }
+  #web-signout { width: auto; margin: 0 0 0 8px; padding: 0 18px; min-height: 44px; font-size: 13px; font-weight: 700; }
+  /* v2.6.0: Telegram lite view */
+  body.lite .full-only { display: none !important; }
+  .litebar { text-align: center; margin: 18px 0 4px; }
+  .litebar[hidden] { display: none; }
+  #lite-toggle { width: auto; margin: 0; padding: 0 18px; min-height: 44px; font-size: 13px; font-weight: 700; }
+  /* v2.5.0: Asset registry */
+  .tabdot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #E8A33D; vertical-align: middle; }
+  .tabdot[hidden] { display: none; }
+  .needrow, .regrow { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 56px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+  .regrow { cursor: pointer; }
+  .needrow .t, .regrow .t { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+  .needrow .m, .regrow .m { font-size: 12px; color: var(--hint); }
+  .regdot { width: 10px; height: 10px; border-radius: 50%; background: #9AA0B5; }
+  .regdot.ok { background: #2BA87D; } .regdot.soon { background: #E8A33D; } .regdot.stale { background: #D64550; } .regdot.auto { background: #5B53E0; }
+  .needrow button, .regrow .go { width: auto; margin: 0; min-height: 44px; padding: 0 14px; font-size: 13px; font-weight: 700; background: var(--secondary-bg); color: var(--text); }
+  .reghead { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 0; font-size: 13px; font-weight: 800; color: var(--hint); text-transform: uppercase; letter-spacing: 0.04em; }
+  .regpanel { margin: 0 0 8px; padding: 8px 12px 12px; background: var(--secondary-bg); border-radius: 12px; }
+  .regpanel[hidden] { display: none; }
+  .regpanel label { margin-top: 8px; }
+  .regpanel .dmsg:empty, #af-msg:empty { min-height: 0; margin: 0; }
+  #as-add { margin-top: 12px; }
+  #as-form .btns { display: flex; gap: 8px; margin-top: 12px; } #as-form .btns button { margin: 0; }
+  /* v2.3.6: Ledger tools */
+  .ldtools { display: flex; gap: 8px; margin-top: 10px; }
+  .ldtools input { flex: 1; min-width: 0; width: auto; margin: 0; }
+  #ld-filter-btn { flex: none; width: auto; margin: 0; padding: 0 16px; background: var(--secondary-bg); color: var(--text); font-size: 14px; font-weight: 700; }
+  #ld-filter-btn.on { background: var(--button); color: var(--button-text); }
+  #ld-panel { margin-top: 8px; padding: 6px 12px 12px; background: var(--secondary-bg); border-radius: 14px; }
+  #ld-panel[hidden] { display: none; }
+  .ldlab { margin: 8px 0 2px; }
+  .acc-chips .chip[aria-pressed="true"] { background: var(--button); color: var(--button-text); border-color: var(--button); }
+  #ld-stmt { margin-top: 16px; }
   /* v2.3.4 */
   #drill-back { width: auto; min-width: 88px; padding: 0 18px; background: var(--button); color: var(--button-text); font-size: 15px; font-weight: 700; white-space: nowrap; }
   .acc-chips .chip.more { background: transparent; border-style: dashed; color: var(--hint); }
@@ -126,6 +179,16 @@
   #cal-sticky .sb-label { flex: 1; text-align: center; font-size: 15px; font-weight: 800; }
   #cal-sticky .sb-period, #view-cal .monthnav .cal-today { width: auto; padding: 0 12px; font-size: 13px; font-weight: 700; background: var(--secondary-bg); }
   #view-cal .monthnav .cal-today[hidden], #cal-sticky .cal-today[hidden] { display: none; }
+
+  /* v2.3.6: Ledger: same month bar and Today */
+  #ld-sticky-wrap { position: sticky; top: 0; height: 0; z-index: 30; }
+  #ld-sticky { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 6px; padding: 4px 0; background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 4px 10px rgba(20, 26, 46, 0.08); }
+  #ld-sticky[hidden] { display: none; }
+  #ld-sticky button { margin: 0; flex: none; min-height: 44px; border-radius: 14px; background: var(--surface); color: var(--text); padding: 0; }
+  #ld-sticky .sb-step { width: 44px; font-size: 22px; }
+  #ld-sticky .sb-label { flex: 1; text-align: center; font-size: 15px; font-weight: 800; }
+  #ld-sticky .sb-period, #view-ledger .monthnav .cal-today { width: auto; padding: 0 12px; font-size: 13px; font-weight: 700; background: var(--secondary-bg); }
+  #view-ledger .monthnav .cal-today[hidden], #ld-sticky .cal-today[hidden] { display: none; }
   #cal-day-title { scroll-margin-top: 60px; }
   /* v2.3.1: account chips and a sticky Save */
   .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px !important; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -146,7 +209,7 @@
   #drill-tools #drill-kind { flex: 1 1 100%; width: auto; }
   .sumcard { background: var(--secondary-bg); border-radius: 14px; padding: 12px 14px; margin: 8px 0; }
   .sumcard .big { font-size: 20px; font-weight: 800; }
-  .sumcard .sub { font-size: 12px; color: var(--hint); margin-top: 2px; }
+  .sumcard .sub { font-size: 12px; color: var(--hint); margin-top: 2px; padding: 0; }
   .sumcard .cl-row { display: grid; grid-template-columns: minmax(0, 1.1fr) 1fr 1fr 1.1fr; gap: 6px; font-size: 12px; padding: 5px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .sumcard .cl-row > span:not(:first-child) { text-align: right; }
   .sumcard .cl-row.hd { color: var(--hint); font-weight: 700; border-top: 0; margin-top: 8px; }
@@ -295,12 +358,207 @@
   #status { margin-top: 14px; font-size: 14px; text-align: center; min-height: 20px; }
   #status.error { color: #d32f2f; }
   #status.success { color: #2e7d32; }
+  /* ===== v2.8.0: desktop layer. Every rule that changes the app is scoped under body.desk; shell parts exist only there. ===== */
+  #dk-formwrap, #dk-ltool, #cal-split, .calmain, .calside, .panel, .dk-stack, .dk-f { display: contents; }
+  #dk-lwrap, #dk-side, #dk-top, .dk-overlay, #dk-backdesk { display: none; }
+  body.desk { --dk-sw: 244px; --dk-top: 56px; max-width: none; margin: 0; padding: 0 0 0 var(--dk-sw); }
+  body.desk #toast { left: calc(var(--dk-sw) + 16px); right: auto; bottom: 16px; width: 480px; max-width: calc(100vw - var(--dk-sw) - 32px); }
+  body.desk.dk-collapsed { --dk-sw: 76px; }
+  body.desk #dk-side { position: fixed; inset: 0 auto 0 0; width: var(--dk-sw); z-index: 50; display: flex; flex-direction: column; gap: 2px; padding: 14px 12px; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); }
+  body.desk #dk-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px; height: var(--dk-top); padding: 0 24px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  body.desk #dk-title { margin: 0; flex: 1; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.desk #dk-gpend { font-size: 12px; color: var(--hint); }
+  body.desk #dk-search { display: flex; align-items: center; gap: 10px; width: auto; min-width: 240px; margin: 0; min-height: 36px; padding: 0 12px; font-size: 13px; font-weight: 600; color: var(--hint); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  body.desk kbd { font: inherit; font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; color: var(--hint); background: var(--secondary-bg); }
+  body.desk #main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 48px; min-width: 0; }
+  body.desk #dk-col { min-width: 0; }
+  body.desk .dk-brand { font-weight: 800; font-size: 15px; padding: 4px 10px 12px; white-space: nowrap; overflow: hidden; }
+  body.desk .dk-grp { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--hint); padding: 14px 10px 4px; white-space: nowrap; }
+  body.desk.dk-collapsed .dk-grp { visibility: hidden; height: 10px; padding: 0; }
+  body.desk #dk-side button { width: 100%; margin: 0; min-height: 40px; padding: 0 10px; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 14px; font-weight: 600; color: var(--text); background: transparent; border-radius: 10px; white-space: nowrap; overflow: hidden; }
+  body.desk #dk-side button:hover { background: var(--secondary-bg); }
+  body.desk #dk-side button[aria-current="page"] { background: var(--psoft); box-shadow: inset 3px 0 0 var(--button); }
+  body.desk #dk-side button[aria-current="page"] svg { color: var(--button); }
+  body.desk #dk-side button#dk-new { background: var(--button); color: var(--button-text); justify-content: flex-start; margin-bottom: 4px; }
+  body.desk #dk-side svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body.desk.dk-collapsed .dk-lab, body.desk.dk-collapsed .dk-who, body.desk.dk-collapsed .dk-brand, body.desk.dk-collapsed #dk-viewsw, body.desk.dk-collapsed #app-version { display: none; }
+  body.desk .dk-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  body.desk .dk-who { font-size: 12px; color: var(--hint); padding: 0 10px; overflow-wrap: anywhere; }
+  body.desk #dk-viewsw { display: flex; background: var(--secondary-bg); border-radius: 10px; padding: 2px; margin: 0 4px; }
+  body.desk #dk-side #dk-viewsw button { flex: 1; width: auto; min-height: 28px; padding: 0 4px; justify-content: center; font-size: 12px; border-radius: 8px; }
+  body.desk #dk-side #dk-viewsw button[aria-pressed="true"] { background: var(--button); color: var(--button-text); box-shadow: none; }
+  body.desk #app-version { margin: 0; padding: 4px 0 0; }
+  body.desk :focus-visible { outline: 2px solid var(--button); outline-offset: 2px; }
+  body.desk input[type="checkbox"] { width: auto; min-height: 0; }
+  /* hidden on desktop: phone navigation, folding, sticky month bars, the sign-out and ID rows (the sidebar shows them) */
+  body.desk #mode-switch, body.desk #title, body.desk #dash-tabs, body.desk #dash-sticky-wrap, body.desk #cal-sticky-wrap, body.desk #ld-sticky-wrap,
+  body.desk #ld-filter-btn, body.desk #dash-jump, body.desk #webbar, body.desk #idline, body.desk #litebar, body.desk #dash-controls h2, body.desk .ldlab, body.desk #ld-nav .cal-today[hidden] { display: none !important; }
+  body.desk h2.collapsible { cursor: default; pointer-events: none; }
+  body.desk h2.collapsible .chev { display: none; }
+  /* panel grids */
+  body.desk #dp-cash, body.desk #dp-budget, body.desk #dp-assets, body.desk #assets-body { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; }
+  body.desk #dp-cash[hidden], body.desk #dp-budget[hidden], body.desk #dp-assets[hidden], body.desk #assets-body[hidden] { display: none !important; }
+  body.desk .panel, body.desk .pnl { grid-column: span 12; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  body.desk .panel { display: block; }
+  body.desk .panel > h2:first-child, body.desk .pnl > h2:first-child { margin-top: 0; }
+  body.desk .dk-slot, body.desk #assets-msg, body.desk #dp-budget > p.hint, body.desk #as-reg-msg, body.desk #assets-body { grid-column: span 12; }
+  body.desk .p-events, body.desk .p-livia, body.desk .p-person { grid-column: span 4; }
+  body.desk .p-trend { grid-column: span 7; } body.desk .p-acc { grid-column: span 5; }
+  body.desk .p-cats { grid-column: span 6; }
+  body.desk .dk-stack { display: flex; flex-direction: column; gap: 16px; grid-column: span 6; min-width: 0; }
+  body.desk .dk-vhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  body.desk .dk-vhead h2 { margin: 0; }
+  body.desk .dk-vnav { display: flex; align-items: center; gap: 10px; }
+  body.desk .dk-vnav button { width: 34px; min-height: 34px; margin: 0; padding: 0; font-size: 18px; background: var(--secondary-bg); color: var(--text); border-radius: 8px; }
+  body.desk .dk-vnav button:disabled { opacity: 0.4; }
+  body.desk .dk-vbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 8px 0; }
+  body.desk .dk-vbar button { width: auto; margin: 0; min-height: 38px; padding: 0 18px; font-size: 14px; }
+  body.desk .dk-vbar button#dk-vdiscard { background: var(--secondary-bg); color: var(--text); }
+  body.desk .dk-vbar button:disabled { opacity: 0.5; }
+  body.desk input.dk-val.dirty { border-color: var(--button); box-shadow: 0 0 0 1px var(--button); }
+  body.desk .dk-fx { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 10px; }
+  body.desk .dk-fx label { margin: 0; font-size: 13px; }
+  body.desk .dk-fx input { width: 140px; min-height: 36px; margin: 0; }
+  body.desk .dk-vtable col.c-last, body.desk .dk-vtable col.c-new { width: 17%; } body.desk .dk-vtable col.c-idr { width: 15%; } body.desk .dk-vtable col.c-st { width: 20%; }
+  body.desk .dk-vtable td { white-space: normal; padding: 6px 12px; }
+  body.desk .dk-vtable th .dk-th { display: block; padding: 0 12px; line-height: 38px; font-size: 12px; font-weight: 700; color: var(--hint); }
+  body.desk .dk-vtable th.num .dk-th { text-align: right; }
+  body.desk .dk-vname { font-weight: 700; }
+  body.desk input.dk-val { width: 100%; min-height: 36px; margin: 0; padding: 4px 10px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+  body.desk input.dk-val[aria-invalid="true"], body.desk .dk-fx input[aria-invalid="true"] { border-color: #B42318; }
+  body.desk .dk-chip { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; background: var(--secondary-bg); color: var(--text); }
+  body.desk .dk-chip.stale { background: #FDE5E6; color: #7A1215; } body.desk .dk-chip.ok { background: #DCF3EF; color: #0B4F48; }
+  body.desk .dk-vtotal { margin: 10px 0 0; font-weight: 600; }
+  body.desk .p-needs { grid-column: span 5; } body.desk .p-reg { grid-column: span 7; }
+  body.desk .p-atrend { grid-column: span 7; } body.desk .p-aclass { grid-column: span 5; }
+  body.desk .p-ef, body.desk .p-stage { grid-column: span 6; }
+  body.desk #dash-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  body.desk #dash-controls .monthnav { margin: 0; min-width: 260px; }
+  body.desk #dash-period { width: auto; min-width: 240px; margin: 0; }
+  body.desk #dash-period-note { margin: 0; }
+  body.desk #records-toggle { margin: 6px 0 0; }
+  body.desk .cards { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  /* contrast: readable text on every calendar tint and on the over-plan note */
+  body.desk .calcell.n1, body.desk .calcell.n2, body.desk .calcell.n3, body.desk .calcell.neg1, body.desk .calcell.neg2, body.desk .calcell.n1 small, body.desk .calcell.n2 small, body.desk .calcell.n3 small, body.desk .calcell.neg1 small, body.desk .calcell.neg2 small { color: #141A2E; }
+  body.desk .calcell.neg3 { background: #C62828; color: #fff; }
+  :root:not([data-scheme="dark"]) body.desk .dev.over { color: #9A3F00; }
+  body.desk #as-mortgage svg { max-height: 280px; width: 100%; }
+  body.desk #dash-sankey svg, body.desk #dash-trend svg, body.desk #dash-ytd svg, body.desk #as-trend svg { max-height: 300px; width: 100%; }
+  body.desk #dash-ytd, body.desk #as-trend, body.desk #dash-trend { max-height: 320px; overflow: clip; }
+  body.desk #dash-body > p, body.desk #dp-budget > p.hint:last-child { grid-column: span 12; }
+  /* months table: one compact line per row */
+  body.desk .mrow .mhead { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 4px; }
+  body.desk .mrow .mname { min-height: 32px; margin: 0; width: auto; flex: 1 1 auto; font-size: 14px; text-align: left; }
+  body.desk .mrow .mhead .k { margin: 0; }
+  body.desk .mrow .chev { min-height: 32px; min-width: 28px; font-size: 16px; }
+  body.desk .mrow .wk { min-height: 30px; padding: 2px 0; }
+  /* log and transfer */
+  body.desk #dk-formwrap { display: grid; grid-template-columns: 580px minmax(0, 1fr); gap: 24px; align-items: start; }
+  body.desk #formcol { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 20px 16px; }
+  body.desk #formcol label { margin: 8px 0 4px; font-size: 12px; }
+  body.desk #formcol input, body.desk #formcol select { min-height: 38px; padding: 6px 10px; font-size: 14px; }
+  body.desk #formcol input[type="checkbox"] { min-height: 0; }
+  body.desk #formcol .calc-hint { margin: -2px 0 4px; min-height: 14px; }
+  body.desk #form-txn { display: grid; grid-template-columns: 1fr 1fr; column-gap: 12px; }
+  body.desk #form-txn > * { grid-column: 1 / -1; min-width: 0; }
+  body.desk #form-txn > .dk-f { display: block; grid-column: auto; }
+  body.desk #formcol #save { position: static; margin-top: 12px; min-height: 42px; padding: 8px; box-shadow: none; }
+  body.desk #formcol #cancel-edit, body.desk #formcol #delete-entry { margin-top: 8px; min-height: 38px; padding: 6px; }
+  body.desk #formcol #status { min-height: 0; }
+  body.desk #dk-recent { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; min-width: 0; position: sticky; top: calc(var(--dk-top) + 16px); }
+  body.desk #dk-recent h2 { margin: 0 0 6px; }
+  /* ledger: one toolbar, table, inspector */
+  body.desk #dk-ltool { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 16px; }
+  body.desk #dk-ltool .monthnav { margin: 0; flex: none; }
+  body.desk #dk-ltool .monthnav button { width: 36px; min-height: 36px; font-size: 18px; }
+  body.desk #dk-ltool .monthlabel { min-width: 100px; flex: none; font-size: 15px; }
+  body.desk #dk-ltool #ld-type { width: auto; margin: 0; flex: none; }
+  body.desk #dk-ltool #ld-type button { min-height: 34px; padding: 0 10px; }
+  body.desk #dk-ltool .ldtools { flex: 1 1 200px; margin: 0; }
+  body.desk #dk-ltool #ld-q { min-height: 36px; }
+  body.desk #dk-ltool #ld-panel { display: flex !important; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0; flex: 0 1 auto; }
+  body.desk #dk-ltool #ld-panel[hidden] { display: flex !important; }
+  body.desk #ld-list { display: none; }
+  body.desk #dk-ltool #ld-panel .acc-chips { display: flex; flex-wrap: wrap; gap: 6px; background: transparent; padding: 0; margin: 0; }
+  body.desk #dk-ltool #ld-panel .chip { min-height: 34px; padding: 0 10px; font-size: 13px; }
+  body.desk #dk-ltool .ldtools { flex: 1 1 130px; min-width: 130px; }
+  body.desk #ld-summary { margin: 0 0 8px; }
+  body.desk #dk-lwrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+  body.desk #dk-lwrap.has-insp { grid-template-columns: minmax(0, 1fr) 340px; }
+  body.desk .dk-tw { overflow: clip; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  body.desk table.dk-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 14px; }
+  body.desk .dk-table th { position: sticky; top: var(--dk-top); z-index: 5; background: var(--surface); text-align: left; padding: 0; border-bottom: 1px solid var(--line); }
+  body.desk .dk-table th button.dk-th { width: 100%; margin: 0; min-height: 38px; padding: 0 12px; background: transparent; color: var(--hint); font-size: 12px; font-weight: 700; text-align: left; border-radius: 0; display: flex; align-items: center; gap: 4px; }
+  body.desk .dk-table th[aria-sort="ascending"] button, body.desk .dk-table th[aria-sort="descending"] button { color: var(--text); }
+  body.desk .dk-table th.num button { justify-content: flex-end; }
+  body.desk .dk-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+  body.desk .dk-table td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  body.desk .dk-table td.num.in { color: var(--income); }
+  body.desk .dk-table td .m { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; vertical-align: middle; }
+  body.desk .dk-table td .m > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  body.desk .dk-table col.c-date { width: 92px; } body.desk .dk-table col.c-cat { width: 22%; } body.desk .dk-table col.c-acc { width: 17%; } body.desk .dk-table col.c-amt { width: 150px; }
+  body.desk tr.dk-row { cursor: pointer; scroll-margin-top: calc(var(--dk-top) + 44px); scroll-margin-bottom: 16px; }
+  body.desk tr.dk-row:hover { background: var(--secondary-bg); }
+  body.desk tr.dk-row[aria-selected="true"] { background: var(--psoft); box-shadow: inset 3px 0 0 var(--button); }
+  body.desk #dk-insp { position: sticky; top: calc(var(--dk-top) + 16px); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  body.desk .dk-ihead { display: flex; align-items: flex-start; gap: 10px; }
+  body.desk .dk-ihead .t { flex: 1; min-width: 0; font-weight: 800; font-size: 16px; overflow-wrap: anywhere; }
+  body.desk .dk-ihead .a { font-weight: 800; font-variant-numeric: tabular-nums; }
+  body.desk .dk-ihead .a.in { color: var(--income); }
+  body.desk #dk-insp button.dk-icbtn { width: 32px; min-height: 32px; margin: 0; padding: 0; font-size: 18px; background: var(--secondary-bg); color: var(--text); border-radius: 8px; flex: none; }
+  body.desk #dk-insp .edetail { display: block; margin-top: 8px; }
+  body.desk #dk-insp .edetail p { margin: 6px 0; font-size: 13px; color: var(--text); }
+  body.desk #dk-insp .btns { display: flex; gap: 8px; margin-top: 12px; }
+  body.desk #dk-insp .btns button { margin: 0; flex: 1; min-height: 38px; padding: 0 12px; font-size: 14px; }
+  body.desk #ld-more { width: auto; margin: 12px auto; display: block; padding: 0 20px; }
+  body.desk #ld-stmt { display: inline-flex; align-items: center; width: auto; min-height: 40px; padding: 0 18px; margin-top: 12px; }
+  /* calendar: month beside the day panel */
+  body.desk #cal-split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+  body.desk .calmain { display: block; grid-column: 1; min-width: 0; }
+  body.desk .calside { display: block; grid-column: 2; position: sticky; top: calc(var(--dk-top) + 16px); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  body.desk .calside h2 { margin: 0 0 8px; }
+  body.desk #cal-day:empty::before { content: "Choose a day to see its entries."; color: var(--hint); font-size: 13px; }
+  body.desk #cal-day-title:empty::before { content: "Day"; }
+  body.desk #cal-nav { margin-top: 0; }
+  /* events */
+  body.desk #ev-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+  body.desk #ev-new { width: auto; padding: 0 18px; }
+  body.desk #ev-form { max-width: 520px; }
+  /* palette and help */
+  body.desk .dk-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; background: rgba(15, 18, 32, 0.5); }
+  body.desk .dk-overlay[hidden] { display: none !important; }
+  body.desk .dk-dlg { width: min(560px, calc(100vw - 32px)); max-height: 70vh; display: flex; flex-direction: column; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); overflow: hidden; }
+  body.desk #dk-pal-in { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surface); min-height: 48px; font-size: 15px; }
+  body.desk #dk-pal-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; }
+  body.desk #dk-pal-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+  body.desk #dk-pal-list li[aria-selected="true"] { background: var(--psoft); box-shadow: inset 3px 0 0 var(--button); }
+  body.desk #dk-pal-list .k { color: var(--hint); font-size: 12px; }
+  body.desk .dk-dlg h2 { margin: 0; padding: 14px 16px 6px; }
+  body.desk .dk-keys { padding: 0 16px 8px; margin: 0; overflow-y: auto; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; }
+  body.desk .dk-keys dt { white-space: nowrap; } body.desk .dk-keys dd { margin: 0; color: var(--hint); }
+  body.desk .dk-dlgfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px 14px; border-top: 1px solid var(--line); }
+  body.desk .dk-dlgfoot label { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+  body.desk .dk-dlgfoot button { width: auto; margin: 0; min-height: 36px; padding: 0 16px; font-size: 14px; }
+  #dk-backdesk { position: fixed; right: 12px; bottom: 12px; z-index: 60; }
+  #dk-backdesk.show { display: block; }
+  #dk-backdesk button { width: auto; margin: 0; min-height: 36px; padding: 0 14px; font-size: 13px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 2px 8px rgba(20, 26, 46, 0.18); }
+  @media (prefers-reduced-motion: reduce) { body.desk *, body.desk *::before, body.desk *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
+  <div id="view-login" hidden>
+    <h1>Expense Logger</h1>
+    <div class="card logincard">
+      <h2 style="margin-top:0">Sign in</h2>
+      <p class="hint" id="login-lead">Sign in with your Telegram account. Only people on the allowed list can come in.</p>
+      <div id="login-widget" aria-live="polite"></div>
+      <p class="dmsg error" id="login-msg" role="alert"></p>
+      <p class="hint" id="login-help">If the button says "Bot domain invalid", this web address has not been added to the bot yet (BotFather, /setdomain).</p>
+    </div>
+  </div>
   <h1 id="title">New Transaction</h1>
 
-  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.3.5</p>
+  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.11.0</p>
   <div id="toast" role="status" aria-live="polite" hidden><span class="tmsg" id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
   <div class="seg" id="mode-switch" role="group" aria-label="View">
     <button type="button" id="mode-txn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8"/></svg><span>Log</span></button>
@@ -363,40 +621,80 @@
     <input type="text" id="tags" placeholder="comma separated, e.g. weekend, urgent" list="tag-options" />
     <datalist id="tag-options"></datalist>
 
-    <div id="event-wrap" hidden>
+    <div id="event-wrap">
       <label for="event-id">Event <span class="hint" style="font-weight:400">(optional)</span></label>
       <select id="event-id"><option value="">No event</option></select>
+      <button type="button" class="ghost evmanage" id="ev-manage">Manage events</button>
     </div>
   </div>
 
   <div id="form-transfer" hidden>
-    <label for="from_account">From account</label>
-    <select id="from_account"></select>
+    <div id="route-wrap" hidden>
+      <label id="route-label">Usual routes</label>
+      <div id="route-chips" class="acc-chips" role="group" aria-labelledby="route-label"></div>
+    </div>
+    <label for="from_account" id="from-label">From account</label>
+    <select id="from_account" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+    <div id="from-chips" class="acc-chips" role="radiogroup" aria-labelledby="from-label"></div>
+    <button type="button" class="ghost" id="swap-accounts" aria-label="Swap the two accounts">&#8645; Swap</button>
 
-    <label for="to_account">To account</label>
-    <select id="to_account"></select>
+    <label for="to_account" id="to-label">To account</label>
+    <select id="to_account" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+    <div id="to-chips" class="acc-chips" role="radiogroup" aria-labelledby="to-label"></div>
 
     <label for="amount_out" id="label_out">Amount sent</label>
-    <input type="number" id="amount_out" min="0" step="any" placeholder="0" />
+    <input type="text" inputmode="text" autocorrect="off" autocapitalize="none" autocomplete="off" id="amount_out" placeholder="0 or 500000+25000" />
+    <div id="amount_out-calc" class="calc-hint" hidden></div>
 
     <div id="in_wrap" hidden>
       <label for="amount_in" id="label_in">Amount received</label>
-      <input type="number" id="amount_in" min="0" step="any" placeholder="0" />
+      <input type="text" inputmode="text" autocorrect="off" autocapitalize="none" autocomplete="off" id="amount_in" placeholder="0" />
+      <div id="amount_in-calc" class="calc-hint" hidden></div>
     </div>
 
     <label for="fee" id="label_fee">Fee (optional)</label>
-    <input type="number" id="fee" min="0" step="any" placeholder="0" />
+    <input type="text" inputmode="text" autocorrect="off" autocapitalize="none" autocomplete="off" id="fee" placeholder="0" />
+    <div id="fee-calc" class="calc-hint" hidden></div>
     <p class="hint" id="fee_hint"></p>
 
     <label for="t_description">Description</label>
     <input type="text" id="t_description" placeholder="Optional" />
   </div>
 
+  <div id="view-events" hidden>
+    <div class="monthnav"><button type="button" id="ev-back" aria-label="Back">&lsaquo; Back</button></div>
+    <h2>Events</h2>
+    <p class="hint">An event groups the spending of a trip, a party or a project. Give it a budget to see how much is left.</p>
+    <button type="button" id="ev-new">+ New event</button>
+    <div id="ev-form" class="sumcard" hidden>
+      <div class="big" id="ev-form-title">New event</div>
+      <label for="ev-name">Name</label>
+      <input type="text" id="ev-name" maxlength="60" placeholder="e.g. Bali trip" autocomplete="off" />
+      <label for="ev-budget">Budget <span class="hint" style="font-weight:400">(optional)</span></label>
+      <input type="text" inputmode="text" autocorrect="off" autocapitalize="none" id="ev-budget" placeholder="0 or 3000000+2000000" autocomplete="off" />
+      <div id="ev-budget-calc" class="calc-hint" hidden></div>
+      <div class="evbtns"><button type="button" id="ev-save">Save event</button><button type="button" class="ghost" id="ev-cancel">Cancel</button></div>
+      <div id="ev-msg" class="dmsg" role="status"></div>
+    </div>
+    <div id="ev-list"></div>
+    <button type="button" class="ghost" id="ev-arch-toggle" hidden></button>
+    <div id="ev-archived" hidden></div>
+  </div>
+
   <div id="view-ledger" hidden>
-    <div class="monthnav">
+    <div id="ld-sticky-wrap">
+      <div id="ld-sticky" hidden>
+        <button type="button" class="sb-step" id="ls-prev" aria-label="Previous month">&lsaquo;</button>
+        <div class="sb-label" id="ls-label" aria-live="polite"></div>
+        <button type="button" class="sb-step" id="ls-next" aria-label="Next month">&rsaquo;</button>
+        <button type="button" class="sb-period cal-today" id="ls-today" hidden>This month</button>
+      </div>
+    </div>
+    <div class="monthnav" id="ld-nav">
       <button type="button" id="ld-prev" aria-label="Previous month">&lsaquo;</button>
       <div id="ld-month" class="monthlabel" aria-live="polite"></div>
       <button type="button" id="ld-next" aria-label="Next month">&rsaquo;</button>
+      <button type="button" class="cal-today" id="ld-today" hidden>This month</button>
     </div>
     <div class="seg periodbar" id="ld-type" role="group" aria-label="Entry type">
       <button type="button" data-type="all" aria-pressed="true">All</button>
@@ -404,15 +702,25 @@
       <button type="button" data-type="income" aria-pressed="false">Income</button>
       <button type="button" data-type="transfer" aria-pressed="false">Transfers</button>
     </div>
-    <div class="row" style="margin-top:10px">
-      <div><label for="ld-account" class="sr">Account</label><select id="ld-account" aria-label="Account"></select></div>
-      <div><label for="ld-q" class="sr">Search</label><input type="search" id="ld-q" placeholder="Search" aria-label="Search entries" autocomplete="off" /></div>
+    <div class="ldtools">
+      <label for="ld-q" class="sr">Search</label><input type="search" id="ld-q" placeholder="Search" aria-label="Search entries" autocomplete="off" />
+      <button type="button" id="ld-filter-btn" aria-expanded="false" aria-controls="ld-panel">Filters</button>
     </div>
-    <a class="btn ghost" id="ld-stmt" href="jago-import.html">Load a Jago statement</a>
+    <div id="ld-panel" hidden>
+      <label for="ld-account" class="sr">Account</label><select id="ld-account" class="sr-only" tabindex="-1" aria-hidden="true"></select>
+      <div class="hint ldlab">Account</div>
+      <div id="ld-acc-chips" class="acc-chips" role="radiogroup" aria-label="Account"></div>
+      <div class="hint ldlab">Show only entries</div>
+      <div id="ld-flags" class="acc-chips" role="group" aria-label="Quick filters">
+        <button type="button" class="chip" data-flag="untagged" aria-pressed="false">Not tagged</button>
+        <button type="button" class="chip" data-flag="noremarks" aria-pressed="false">No remarks</button>
+      </div>
+    </div>
     <p class="hint" id="ld-summary"></p>
     <div id="ld-msg" class="dmsg" role="status"></div>
     <div id="ld-list"></div>
     <button type="button" id="ld-more" class="ghost" hidden>Show more</button>
+    <a class="btn ghost full-only" id="ld-stmt" href="jago-import.html">Load a Jago statement</a>
   </div>
 
   <div id="view-cal" hidden>
@@ -470,14 +778,14 @@
         <button type="button" class="sb-step" id="sb-prev" aria-label="Previous month">&lsaquo;</button>
         <div class="sb-label" id="sb-label" aria-live="polite"></div>
         <button type="button" class="sb-step" id="sb-next" aria-label="Next month">&rsaquo;</button>
-        <button type="button" class="sb-period" id="sb-period" aria-label="Switch between month and year to date"></button>
+        <button type="button" class="sb-period full-only" id="sb-period" aria-label="Switch between month and year to date"></button>
       </div>
     </div>
     <div class="seg" id="dash-tabs" role="group" aria-label="Dashboard view">
       <button type="button" id="dt-cash" aria-pressed="true">Cashflow</button>
       <button type="button" id="dt-budget" aria-pressed="false">Budget</button>
-      <button type="button" id="dt-assets" aria-pressed="false">Assets</button>
-      <button type="button" id="dt-close" aria-pressed="false">Close</button>
+      <button type="button" id="dt-assets" class="full-only" aria-pressed="false">Assets<span class="tabdot" id="assets-dot" hidden aria-label="Something needs updating"></span></button>
+      <button type="button" id="dt-close" class="full-only" aria-pressed="false">Close</button>
     </div>
     <button type="button" id="dash-fresh" hidden aria-live="polite"><span class="dot"></span><span id="dash-fresh-text"></span></button>
     <div id="dash-msg" class="dmsg" role="status"></div>
@@ -498,11 +806,11 @@
               <div id="dash-month" class="monthlabel" aria-live="polite"></div>
               <button type="button" id="dash-next" aria-label="Next month">&rsaquo;</button>
             </div>
-            <div class="seg periodbar" id="dash-period" role="group" aria-label="Period">
+            <div class="seg periodbar full-only" id="dash-period" role="group" aria-label="Period">
               <button type="button" id="per-month" aria-pressed="true">Month</button>
               <button type="button" id="per-year" aria-pressed="false">Year to date</button>
             </div>
-            <p class="hint" id="dash-period-note"></p>
+            <p class="hint full-only" id="dash-period-note"></p>
           </div>
         </div>
         <div class="pair" id="sec-spend">
@@ -512,6 +820,7 @@
         <div id="dash-events-section" hidden>
           <h2>By event</h2>
           <div id="dash-donut-events"></div>
+          <button type="button" class="ghost evmanage" id="ev-manage-dash">Manage events</button>
         </div>
         <div id="dash-livia-section" hidden>
           <h2>Livia claimable</h2>
@@ -521,39 +830,42 @@
           <h2>By person</h2>
           <div id="dash-person-rows"></div>
         </div>
-        <h2 id="sec-flow">Money flow</h2>
-        <div id="dash-sankey"></div>
-        <h2>Month by month</h2>
-        <div id="dash-trend"></div>
-        <h2 id="sec-acc">Money in and out, by account</h2>
-        <div id="dash-acc"></div>
-        <h2 id="sec-months">Months</h2>
-        <p class="hint" id="months-hint">Tap a month to see its entries, or open it to see its weeks (Sunday to Saturday). A week can span two months.</p>
-        <div id="months-table"></div>
+        <h2 id="sec-flow" class="full-only">Money flow</h2>
+        <div id="dash-sankey" class="full-only"></div>
+        <h2 class="full-only">Month by month</h2>
+        <div id="dash-trend" class="full-only"></div>
+        <h2 id="sec-acc" class="full-only">Money in and out, by account</h2>
+        <div id="dash-acc" class="full-only"></div>
+        <h2 id="sec-months" class="full-only">Months</h2>
+        <p class="hint full-only" id="months-hint">Tap a month to see its entries, or open it to see its weeks (Sunday to Saturday). A week can span two months.</p>
+        <div id="months-table" class="full-only"></div>
       </section>
 
       <section id="dp-budget" hidden>
         <div id="slot-budget"></div>
-        <p class="hint" style="margin:10px 0 4px">Which plan counts in 2026?</p>
-        <div class="seg2" id="records-toggle" role="group" aria-label="Which months of the 2026 plan count" style="max-width:300px">
+        <p class="hint full-only" style="margin:10px 0 4px">Which plan counts in 2026?</p>
+        <div class="seg2 full-only" id="records-toggle" role="group" aria-label="Which months of the 2026 plan count" style="max-width:300px">
           <button type="button" data-v="clip" aria-pressed="true">Plan from Sep 2026</button>
           <button type="button" data-v="full" aria-pressed="false">Full-year plan</button>
         </div>
-        <p class="hint" id="plan-from-note"></p>
+        <p class="hint full-only" id="plan-from-note"></p>
         <h2>Spending against plan</h2>
         <div class="cards" id="dash-cards"></div>
         <h2>By category</h2>
         <p class="hint" id="dash-cat-hint">Tap a category to see its subcategories.</p>
         <div id="dash-cats"></div>
-        <h2>Income against plan</h2>
-        <div id="dash-income-plan"></div>
+        <h2 class="full-only">Income against plan</h2>
+        <div id="dash-income-plan" class="full-only"></div>
         <h2>Biggest deviations</h2>
         <div id="dash-top"></div>
-        <h2 id="ytd-heading">Year to date</h2>
-        <div id="dash-ytd"></div>
+        <h2 id="ytd-heading" class="full-only">Year to date</h2>
+        <div id="dash-ytd" class="full-only"></div>
         <p class="hint">The plan is built on assumptions. Deviations are normal and show what to learn, not what to fix.</p>
       </section>
 
+      <p class="litebar" id="litebar" hidden><button type="button" class="ghost" id="lite-toggle"></button></p>
+      <p class="litebar" id="webbar" hidden><span id="web-name"></span> <button type="button" class="ghost" id="web-signout">Sign out</button></p>
+      <p class="hint idline" id="idline" hidden></p>
       <section id="dp-close" hidden>
         <div id="slot-close"></div>
         <div id="cl-msg" class="hint"></div>
@@ -576,6 +888,27 @@
       </section>
 
       <section id="dp-assets" hidden>
+        <h2 id="as-needs-h" style="margin-top:12px">Needs update</h2>
+        <p class="hint" id="as-reg-msg"></p>
+        <div id="as-needs"></div>
+        <h2 id="sec-registry">Asset registry</h2>
+        <div id="as-reg-body">
+          <p class="hint">Everything you own or owe, and how often each line needs updating. Amounts are not kept here.</p>
+          <div id="as-reg-list"></div>
+          <button type="button" id="as-add" class="ghost">+ Add asset</button>
+          <div id="as-form" class="sumcard" hidden>
+            <div class="big">New asset</div>
+            <label for="af-platform">Platform</label><input type="text" id="af-platform" list="af-platforms" maxlength="60" autocomplete="off" placeholder="e.g. Stockbit, BPJS, Certificate" />
+            <datalist id="af-platforms"></datalist>
+            <label for="af-name">Name</label><input type="text" id="af-name" maxlength="80" autocomplete="off" placeholder="e.g. ANTM, Rumah" />
+            <label for="af-class">Kind</label><select id="af-class"></select>
+            <label for="af-mode">How it is updated</label><select id="af-mode"></select>
+            <label for="af-currency">Currency</label><select id="af-currency"><option>IDR</option><option>USD</option></select>
+            <label for="af-logger">Logger account (optional)</label><select id="af-logger"></select>
+            <div class="btns"><button type="button" id="af-save">Add asset</button><button type="button" id="af-cancel" class="ghost">Cancel</button></div>
+            <p class="dmsg error" id="af-msg" role="status"></p>
+          </div>
+        </div>
         <div id="assets-msg" class="hint"></div>
         <div id="assets-body" hidden>
           <h2 style="margin-top:12px">Net worth</h2>
@@ -613,13 +946,18 @@ tg?.expand();
 
 const initData = tg?.initData || "";
 const startParam = tg?.initDataUnsafe?.start_param || "";
+// v2.7.0: inside Telegram the person is known from Telegram. In a normal browser they sign in with Telegram's login button
+// and get a session cookie (see functions/api/auth). signedIn() is true in either case.
+const IN_TG = !!initData;
+let webUser = null, accessOpen = false;
+const signedIn = () => IN_TG || !!webUser;
 let categories = [], subcategories = [], accounts = [], spenders = [], knownTags = [];
 let transfersEnabled = false;
 let mode = "txn", drillReturn = "dash";
 const RECORDS_START_MONTH = 9; // September 2026
 let recordsClipped = localStorage.getItem("recordsClipped") !== "0"; // default ON (clipped to Sep)
 // v2.3.4: with "Plan from Sep 2026" on, plan for months before September 2026 counts as 0 everywhere on the Dashboard.
-const planFromFor = (y) => (recordsClipped && y === 2026 ? RECORDS_START_MONTH : 1);
+const planFromFor = (y) => ((liteMode || recordsClipped) && y === 2026 ? RECORDS_START_MONTH : 1);
 const dkey = (y, m, p) => `dash:${y}:${m}:${p}:${planFromFor(y)}`;
 
 const el = (id) => document.getElementById(id);
@@ -713,7 +1051,53 @@ function populateTransferSelects() {
   const items = accounts.map((a) => ({ id: a.id, name: curOf(a) === "IDR" ? a.name : `${a.name} (${curOf(a)})` }));
   populateSelect(el("from_account"), items, "Choose account");
   populateSelect(el("to_account"), items, "Choose account");
+  renderTransferChips();
 }
+// v2.4.0: From and To are rows of chips (the four most used accounts, the rest behind "+N more"), with the usual routes on top
+const xferExpanded = { from: false, to: false };
+function renderTransferChips() {
+  const chipLabel = (a) => (curOf(a) === "IDR" ? a.name : `${a.name} (${curOf(a)})`);
+  const ranked = accounts.map((a, i) => ({ a, i, n: accountUseOf(a.id) })).sort((x, y) => y.n - x.n || x.i - y.i);
+  const top = new Set(ranked.slice(0, 4).map((x) => String(x.a.id)));
+  const side = (key, other) => {
+    const host = el(key + "-chips"), sel = el(key + "_account"), othr = el(other + "_account").value;
+    host.replaceChildren();
+    const shown = (a) => xferExpanded[key] || accounts.length <= 4 || top.has(String(a.id)) || String(a.id) === sel.value;
+    for (const a of accounts) {
+      if (!shown(a)) continue;
+      const b = mk("button", "chip", chipLabel(a)); b.type = "button"; b.dataset.v = String(a.id); b.setAttribute("role", "radio");
+      const on = String(a.id) === sel.value; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on));
+      if (String(a.id) === othr) { b.disabled = true; b.title = "Already chosen on the other side"; }
+      b.addEventListener("click", () => { sel.value = String(a.id); xferExpanded[key] = false; sel.dispatchEvent(new Event("change", { bubbles: true })); });
+      host.appendChild(b);
+    }
+    const hidden = accounts.filter((a) => !shown(a)).length;
+    if (accounts.length > 4 && (hidden || xferExpanded[key])) {
+      const m = mk("button", "chip more", xferExpanded[key] ? "Show less" : "+" + hidden + " more"); m.type = "button"; m.setAttribute("aria-expanded", String(xferExpanded[key]));
+      m.addEventListener("click", () => { xferExpanded[key] = !xferExpanded[key]; renderTransferChips(); });
+      host.appendChild(m);
+    }
+  };
+  side("from", "to"); side("to", "from");
+  // usual routes: your most repeated transfers, one tap
+  const wrap = el("route-wrap"), rh = el("route-chips"); rh.replaceChildren();
+  const list = editing ? [] : (routes || []).map((r) => ({ f: accById(r.from_account_id), t: accById(r.to_account_id) })).filter((r) => r.f && r.t);
+  for (const r of list) {
+    const b = mk("button", "chip", r.f.name + " \u2192 " + r.t.name); b.type = "button";
+    const on = el("from_account").value === String(r.f.id) && el("to_account").value === String(r.t.id); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+    b.addEventListener("click", () => {
+      el("from_account").value = String(r.f.id); el("to_account").value = String(r.t.id); xferExpanded.from = xferExpanded.to = false;
+      el("from_account").dispatchEvent(new Event("change", { bubbles: true })); el("amount_out").focus({ preventScroll: true });
+    });
+    rh.appendChild(b);
+  }
+  wrap.hidden = !list.length;
+}
+el("swap-accounts").addEventListener("click", () => {
+  const f = el("from_account").value, t = el("to_account").value;
+  el("from_account").value = t; el("to_account").value = f; xferExpanded.from = xferExpanded.to = false;
+  el("from_account").dispatchEvent(new Event("change", { bubbles: true }));
+});
 
 function refreshTransferLabels() {
   const from = accById(el("from_account").value);
@@ -725,6 +1109,7 @@ function refreshTransferLabels() {
   const cross = from && to && fromCur !== toCur;
   el("in_wrap").hidden = !cross;
   el("label_in").textContent = `Amount received (${toCur})`;
+  renderTransferChips();
   el("fee_hint").textContent = fromCur === "IDR"
     ? "A fee is also saved as a Taxes & Fees expense, so budgets and reports include it."
     : "A fee in this currency stays on the transfer only, because the expense ledger is IDR.";
@@ -768,7 +1153,10 @@ function drillBarChart(series, year, highlightMonth) {
 // state: { level: "category"|"subcategory"|"transactions", type, year, categoryName, subName, accountName, filterFn, title, sub }
 let drillState = null, dashSaved = null;
 let drillStack = [], drillEditY = 0, drillQ = "", drillSort = "new", drillKind = "all", drillMatches = [];
-let eventList = [], liviaSeq = 0;
+let eventList = [], liviaSeq = 0, eventsAll = [], eventsReturn = "txn", evEditId = null, evShowArchived = false, evPickNew = null;
+let accountUse = {}, routes = [];
+// how often an account shows up in your latest spending (from the server), or in the recent entries as a fallback
+function accountUseOf(id) { const k = String(id); if (Object.keys(accountUse).length) return accountUse[k] || 0; return (recentPairs || []).filter((r) => String(r.account_id) === k).length; }
 const isTxLevel = (st) => !!st && (st.level === "transactions" || st.level === "claimable");
 // ---- v2.2.8: Livia claimable. Entries on a liability account: expenses she paid (claimable, or "her own"), transfers into it are paid back.
 const liabilityNames = () => new Set(accounts.filter((a) => a.account_type === "liability").map((a) => a.name));
@@ -825,7 +1213,7 @@ function renderLiviaCard() {
 }
 // ---- v2.2.8: event summary at the top of an event's Explore page
 function eventSummary(matches, state) {
-  const ev = eventList.find((x) => x.name === state.event);
+  const ev = eventsAll.find((x) => x.name === state.event) || eventList.find((x) => x.name === state.event);
   const exp = matches.filter((e) => e.kind === "expense"), spent = exp.reduce((t, e) => t + e.amount, 0);
   const card = mk("div", "sumcard"), budget = ev && ev.budget ? Number(ev.budget) : 0;
   card.appendChild(mk("div", "big", "Spent " + rp(spent)));
@@ -929,7 +1317,7 @@ async function drillBack() {
   setMode(drillReturn);
 }
 el("drill-back").addEventListener("click", drillBack);
-if (tg?.BackButton) tg.BackButton.onClick(() => { if (mode === "drill") drillBack(); });
+if (tg?.BackButton) tg.BackButton.onClick(() => { if (mode === "drill") drillBack(); else if (mode === "events") leaveEvents(); });
 
 
 // ---- Point 14: records-start toggle wiring ----
@@ -987,39 +1375,58 @@ function renderMonthsTable(year) {
 }
 function setMode(next) {
   if (next !== "drill" && mode !== "drill") drillReturn = next;
+  if (next !== "events" && mode !== "events") eventsReturn = next;
   mode = next;
   const dash = next === "dash";
   el("form-txn").hidden = next !== "txn";
   el("form-transfer").hidden = next !== "transfer";
-  const ledger = next === "ledger", cal = next === "cal", drill = next === "drill";
+  const ledger = next === "ledger", cal = next === "cal", drill = next === "drill", evs = next === "events";
+  el("view-events").hidden = !evs;
   el("view-dash").hidden = !dash;
   el("view-ledger").hidden = !ledger;
   el("view-cal").hidden = !cal;
   el("view-drill").hidden = !drill;
-  el("row-when").hidden = dash || ledger || cal || drill;
-  el("save").hidden = dash || ledger || cal || drill;
-  el("status").hidden = dash || ledger || cal || drill;
-  el("mode-ledger").setAttribute("aria-pressed", String(ledger));
-  el("mode-cal").setAttribute("aria-pressed", String(cal));
-  el("mode-txn").setAttribute("aria-pressed", String(next === "txn"));
-  el("mode-transfer").setAttribute("aria-pressed", String(next === "transfer"));
-  el("mode-dash").setAttribute("aria-pressed", String(dash || drill));
-  el("title").textContent = next === "txn" ? "New Transaction" : next === "transfer" ? "New Transfer" : ledger ? "Ledger" : cal ? "Calendar" : drill ? "Explore" : "Dashboard";
+  el("row-when").hidden = dash || ledger || cal || drill || evs;
+  el("save").hidden = dash || ledger || cal || drill || evs;
+  el("status").hidden = dash || ledger || cal || drill || evs;
+  const nav = evs ? eventsReturn : next; // the Events page is opened from another screen, which stays highlighted
+  el("mode-ledger").setAttribute("aria-pressed", String(nav === "ledger"));
+  el("mode-cal").setAttribute("aria-pressed", String(nav === "cal"));
+  el("mode-txn").setAttribute("aria-pressed", String(nav === "txn"));
+  el("mode-transfer").setAttribute("aria-pressed", String(nav === "transfer"));
+  el("mode-dash").setAttribute("aria-pressed", String(nav === "dash" || drill));
+  el("title").textContent = next === "txn" ? "New Transaction" : next === "transfer" ? "New Transfer" : ledger ? "Ledger" : cal ? "Calendar" : drill ? "Explore" : evs ? "Events" : "Dashboard";
   if (editing && (next === "txn" || next === "transfer")) el("title").textContent = next === "txn" ? "Edit entry" : "Edit transfer";
   updateSaveLabel(); syncNavH();
   setStatus("");
-  if (tg?.BackButton) { if (drill) tg.BackButton.show(); else tg.BackButton.hide(); }
+  if (tg?.BackButton) { if (drill || evs) tg.BackButton.show(); else tg.BackButton.hide(); }
   if (!dash) { el("dash-sticky").hidden = true; el("dash-fresh").hidden = true; }
   if (next !== "cal") el("cal-sticky").hidden = true;
+  if (next !== "ledger") el("ld-sticky").hidden = true;
   if (next !== "txn" && next !== "transfer") el("toast").hidden = true;
   if (dash) loadDashboard();
   if (ledger) loadLedger(true);
   if (cal) loadCalendar();
+  if (evs) loadEventsPage();
+  if (typeof syncDesk === "function") syncDesk();
 }
 
 // Fills the Log form and the selectors from the options. `first` is the first time this page load applies them;
 // a later, changed set (after the cached one) keeps whatever the person has already chosen or typed.
+function fillEventSelect(list) {
+  const sel = el("event-id"), keep = sel.value;
+  sel.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: "No event" }));
+  list.forEach((ev) => sel.appendChild(Object.assign(document.createElement("option"), { value: ev.id, textContent: ev.name })));
+  if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+}
+// editing an entry: show the event it belongs to, even an archived one (so saving does not drop it)
+function setEventSelect(id, name) {
+  const sel = el("event-id"); fillEventSelect(eventList);
+  if (id && ![...sel.options].some((o) => o.value === String(id))) sel.appendChild(Object.assign(document.createElement("option"), { value: id, textContent: (name || "Event") + " (archived)" }));
+  sel.value = id ? String(id) : "";
+}
 function applyOptions(data, first) {
+  accessOpen = data.restricted === false; showWho();
   const keep = first ? null : { c: el("category").value, s: el("subcategory").value, a: el("account").value };
     categories = data.categories; subcategories = data.subcategories;
     accounts = data.accounts; spenders = data.spenders; knownTags = data.tags || [];
@@ -1028,7 +1435,7 @@ function applyOptions(data, first) {
     populateCategorySelect();
     refreshSubcategoryOptions();
     // The expense form lists only accounts used for daily spending.
-    recentPairs = data.recent || [];
+    recentPairs = data.recent || []; accountUse = data.account_use || {}; routes = data.routes || [];
     populateSelect(el("account"), accounts.filter((a) => a.show_in_expense_form !== false || a.account_type === "liability")); renderAccountChips();
     refreshClaimable();
     populateTransferSelects();
@@ -1047,7 +1454,7 @@ function applyOptions(data, first) {
 
     el("mode-transfer").hidden = !transfersEnabled;
     recentPairs = data.recent || [];
-    if (first) fetch("/api/events", { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (!d || !d.events || !d.events.length) return; eventList = d.events; const sel = el("event-id"); sel.replaceChildren(Object.assign(document.createElement("option"), { value: "", textContent: "No event" })); d.events.forEach((ev) => sel.appendChild(Object.assign(document.createElement("option"), { value: ev.id, textContent: ev.name }))); el("event-wrap").hidden = false; }).catch(() => {}); 
+    if (first) fetch("/api/events", { headers: { "X-Telegram-Init-Data": initData } }).then((r) => r.ok ? r.json() : null).then((d) => { if (d && d.events) { eventList = d.events; fillEventSelect(eventList); } }).catch(() => {});
     if (first && data.last_account_id && [...el("account").options].some((o) => o.value === String(data.last_account_id))) { el("account").value = String(data.last_account_id); syncAccountChips(); updateSaveLabel(); }
     renderRecent();
     populateLedgerAccounts();
@@ -1057,16 +1464,51 @@ function applyOptions(data, first) {
     }
     if (first) {
       setMode(startParam === "dashboard" ? "dash" : startParam === "ledger" ? "ledger" : startParam === "calendar" ? "cal" : startParam === "close" ? "dash" : transfersEnabled && startParam === "transfer" ? "transfer" : "txn");
-      if (startParam === "close") setDashTab("close");
-      if (window.requestIdleCallback) window.requestIdleCallback(warmDashboard, { timeout: 400 }); else setTimeout(warmDashboard, 50);
+      if (startParam === "close" && !liteMode) setDashTab("close");
+      if (window.requestIdleCallback) window.requestIdleCallback(() => { warmDashboard(); loadRegistry(true); }, { timeout: 400 }); else setTimeout(() => { warmDashboard(); loadRegistry(true); }, 50);
     }
 }
+async function webBoot() {
+  try { const r = await fetch("/api/auth/me"); if (r.ok) { const d = await r.json(); if (d && d.ok) { webUser = d.user; return true; } } } catch { /* offline: show the sign-in screen */ }
+  showLogin(); return false;
+}
+async function showLogin() {
+  const msg = (t) => { el("login-msg").textContent = t; };
+  document.body.classList.add("signedout"); el("view-login").hidden = false; msg("");
+  let cfg = {};
+  try { cfg = await (await fetch("/api/auth/config")).json(); } catch { msg("Could not reach the server. Check your connection and reload."); return; }
+  if (!cfg.web_login) { msg("Web sign-in is switched off. On Cloudflare (Settings, Environment variables) add ALLOWED_USER_IDS with the Telegram IDs that may sign in, then reload."); el("login-help").hidden = true; return; }
+  if (!cfg.bot_username) { msg("Could not find the bot's name. Add BOT_USERNAME on Cloudflare, or check the bot token, then reload."); return; }
+  window.onTelegramAuth = async (user) => {
+    msg("");
+    try {
+      const r = await fetch("/api/auth/telegram", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(user) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { location.reload(); return; }
+      msg(d.error === "not_allowed" ? "This Telegram account (ID " + d.id + ") is not on the allowed list. Send that number to the person who runs the app." : (d.message || "Sign-in failed. Try again."));
+    } catch { msg("Could not reach the server. Try again."); }
+  };
+  const sc = document.createElement("script"); sc.async = true; sc.src = "https://telegram.org/js/telegram-widget.js?22";
+  sc.setAttribute("data-telegram-login", cfg.bot_username); sc.setAttribute("data-size", "large"); sc.setAttribute("data-userpic", "false"); sc.setAttribute("data-onauth", "onTelegramAuth(user)");
+  sc.onerror = () => msg("The Telegram sign-in button could not load. Check your connection, or try another browser.");
+  el("login-widget").appendChild(sc);
+}
+async function signOut() {
+  try { await fetch("/api/auth/logout", { method: "POST" }); } catch { /* the cookie also expires by itself */ }
+  try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.startsWith("lgr:")) localStorage.removeItem(k); } } catch { /* storage blocked */ }
+  location.reload();
+}
+el("web-signout").addEventListener("click", signOut);
+function showWho() {
+  el("webbar").hidden = IN_TG || !webUser; el("web-name").textContent = webUser ? "Signed in as " + (webUser.first_name || webUser.username || "you") : "";
+  const id = IN_TG ? tg?.initDataUnsafe?.user?.id : webUser && webUser.id;
+  const idl = el("idline");
+  idl.hidden = !id; idl.textContent = id ? "Your Telegram ID: " + id + (IN_TG && accessOpen ? " · Anyone who finds the bot can open this app. Add ALLOWED_USER_IDS on Cloudflare to limit it." : "") : "";
+  if (typeof syncDesk === "function") syncDesk();
+}
 async function loadOptions() {
-  if (!initData) {
-    setStatus("Open this from the Telegram bot menu, not a browser.", "error");
-    el("save").disabled = true;
-    return;
-  }
+  if (!IN_TG && !(await webBoot())) return;
+  showWho();
   // v2.3.0: when the app opens on the Dashboard, ask for it now instead of waiting for the options to arrive first.
   if (startParam === "dashboard" || startParam === "close") {
     const k = dkey(dashYear, dashMonth, dashPeriod);
@@ -1079,7 +1521,7 @@ async function loadOptions() {
     const res = await fetch("/api/options", { headers: { "X-Telegram-Init-Data": initData } });
     if (!res.ok) throw new Error("options request failed: " + res.status);
     const data = await res.json();
-    const core = (o) => JSON.stringify({ ...o, recent: 0, last_account_id: 0, app_version: 0 });
+    const core = (o) => JSON.stringify({ ...o, recent: 0, last_account_id: 0, app_version: 0, routes: 0, account_use: 0 });
     if (!applied) applyOptions(data, true);
     else if (core(data) !== core(cached)) applyOptions(data, false);
     pSet("options", data);
@@ -1111,45 +1553,49 @@ async function api(method, url, payload) {
 
 // Amount accepts a plain number (with a decimal comma, "12.500,50") or a small arithmetic expression ("45000+12500", "250000/3").
 // It is only evaluated to show a live preview; the field itself keeps whatever the user typed until they leave it or press Enter.
-const moneyDigits = (v) => { const r = evalAmount(v); return r.ok ? String(r.value) : ""; };
+const moneyDigits = (v, dot) => { const r = evalAmount(v, dot); return r.ok ? String(r.value) : ""; };
 const moneyText = (v) => { const d = String(v == null ? "" : v); return d; };
-function parseLiteral(tok) {
+function parseLiteral(tok, dot) {
   let t = tok.trim().replace(/\s/g, ""); if (!t) return NaN;
   const neg = t.startsWith("-"); if (neg || t.startsWith("+")) t = t.slice(1);
-  if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", "."); else t = t.replace(/\./g, "").replace(",", ".");
+  if (dot) t = t.replace(/,/g, ""); // USD and other currencies: "56.2" is 56.2 and "1,250.50" is 1250.5
+  else if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", "."); else t = t.replace(/\./g, "").replace(",", ".");
   const v = Number(t); return Number.isFinite(v) ? (neg ? -v : v) : NaN;
 }
-function evalAmount(raw) {
+function evalAmount(raw, dot) {
   const raw2 = String(raw || "").trim();
-  if (/^-[\d.,]+$/.test(raw2)) { const v = parseLiteral(raw2.slice(1)) * -1; return Number.isFinite(v) && v !== 0 ? { ok: true, value: v, hint: "= Rp " + Math.abs(v).toLocaleString("id-ID") } : { ok: false, error: "Could not read that number" }; }
+  if (/^-[\d.,]+$/.test(raw2)) { const v = parseLiteral(raw2.slice(1), dot) * -1; return Number.isFinite(v) && v !== 0 ? { ok: true, value: v, hint: "= Rp " + Math.abs(v).toLocaleString("id-ID") } : { ok: false, error: "Could not read that number" }; }
   const s = raw2; if (!s) return { ok: false };
   if (!/^[-+0-9.,\/*\s]+$/.test(s)) return { ok: false, error: "Use digits and + - * / only" };
   const tokens = s.match(/[-+*/]|[0-9.,]+/g); if (!tokens) return { ok: false };
-  let value = parseLiteral(tokens[0]); if (Number.isNaN(value)) return { ok: false, error: "Could not read that number" };
+  let value = parseLiteral(tokens[0], dot); if (Number.isNaN(value)) return { ok: false, error: "Could not read that number" };
   for (let i = 1; i < tokens.length; i += 2) {
-    const op = tokens[i], rhs = parseLiteral(tokens[i + 1] || "");
+    const op = tokens[i], rhs = parseLiteral(tokens[i + 1] || "", dot);
     if (Number.isNaN(rhs)) return { ok: false, error: "Finish the sum" };
     if (op === "+") value += rhs; else if (op === "-") value -= rhs; else if (op === "*") value *= rhs;
     else if (op === "/") { if (rhs === 0) return { ok: false, error: "Can't divide by 0" }; value /= rhs; } else return { ok: false };
   }
   return { ok: true, value: Math.round(value * 100) / 100 };
 }
-function bindMoney(input) {
-  const hint = () => el("amount-calc");
+function bindMoney(input, hintId, curFn) {
+  const hint = () => el(hintId || "amount-calc");
+  const cur = () => (curFn ? curFn() : "IDR"), dot = () => cur() !== "IDR", pre = () => (cur() === "IDR" ? "Rp" : cur());
   const show = () => {
     const raw = input.value, hasOp = /[-+*/]/.test(raw.replace(/^-/, ""));
     const h = hint();
     if (!raw) { h.hidden = true; h.classList.remove("err"); return; }
-    const r = evalAmount(raw);
+    const r = evalAmount(raw, dot());
     if (!r.ok) { h.hidden = false; h.classList.add("err"); h.textContent = r.error || "Could not read that number"; return; }
     h.classList.remove("err");
-    if (hasOp || /,\d/.test(raw)) { h.hidden = false; h.textContent = "= Rp " + r.value.toLocaleString("id-ID", { maximumFractionDigits: 2 }); }
+    if (hasOp || (!dot() && /,\d/.test(raw))) { h.hidden = false; h.textContent = "= " + pre() + " " + r.value.toLocaleString(dot() ? "en-US" : "id-ID", { maximumFractionDigits: 2 }); }
     else h.hidden = true;
   };
   input.addEventListener("input", show);
-  input.addEventListener("blur", () => { const r = evalAmount(input.value); if (r.ok) input.value = String(r.value); });
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { const r = evalAmount(input.value); if (r.ok) { input.value = String(r.value); show(); } e.preventDefault(); } });
+  input.addEventListener("blur", () => { const r = evalAmount(input.value, dot()); if (r.ok) input.value = String(r.value); });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { const r = evalAmount(input.value, dot()); if (r.ok) { input.value = String(r.value); show(); } e.preventDefault(); } });
 }
+// the currency each transfer field is typed in: what leaves From, and what arrives in To
+const fromCur = () => curOf(accById(el("from_account").value)), toCur = () => curOf(accById(el("to_account").value));
 async function saveTransfer() {
   const from = accById(el("from_account").value);
   const to = accById(el("to_account").value);
@@ -1159,11 +1605,11 @@ async function saveTransfer() {
     transfer_time: el("time").value,
     from_account_id: el("from_account").value,
     to_account_id: el("to_account").value,
-    amount_out: el("amount_out").value,
-    fee_amount: el("fee").value || 0,
+    amount_out: moneyDigits(el("amount_out").value, fromCur() !== "IDR"),
+    fee_amount: moneyDigits(el("fee").value, fromCur() !== "IDR") || 0,
     description: el("t_description").value,
   };
-  if (cross) payload.amount_in = el("amount_in").value;
+  if (cross) payload.amount_in = moneyDigits(el("amount_in").value, toCur() !== "IDR");
 
   if (!payload.transfer_date || !from || !to || !(Number(payload.amount_out) > 0)) {
     setStatus("Fill in date, both accounts and the amount.", "error");
@@ -1195,6 +1641,81 @@ async function saveTransfer() {
     el("save").disabled = false;
   }
 }
+
+// ---- v2.4.0: Events page: create, edit, budget, archive ----
+async function loadEventsPage() {
+  el("ev-msg").textContent = "";
+  try {
+    const res = await fetch("/api/events?all=1&totals=1", { headers: { "X-Telegram-Init-Data": initData } });
+    if (!res.ok) throw new Error("status " + res.status);
+    eventsAll = (await res.json()).events || [];
+  } catch { el("ev-list").replaceChildren(mk("p", "hint", "Could not load the events. Check your connection and open this page again.")); return; }
+  renderEventsPage();
+}
+function eventCard(e) {
+  const card = mk("div", "sumcard evcard"), spent = e.spent || 0, budget = e.budget ? Number(e.budget) : 0;
+  card.appendChild(mk("div", "evtitle", e.name));
+  if (budget > 0) {
+    const left = budget - spent;
+    card.append(mk("div", "sub", "Budget " + rp(budget) + " · spent " + rp(spent) + " · " + Math.round((spent / budget) * 100) + "% used"), bar(budget, spent), mk("div", "dev " + (left < 0 ? "over" : "under"), left < 0 ? "Over by " + rp(-left) : rp(left) + " left"));
+  } else card.appendChild(mk("div", "sub", "Spent " + rp(spent) + " · no budget set"));
+  if (e.entries) card.appendChild(mk("div", "sub", e.entries + (e.entries === 1 ? " entry" : " entries")));
+  const btns = mk("div", "evbtns");
+  const see = mk("button", "ghost", "See spending"); see.type = "button"; see.addEventListener("click", () => openDrill({ level: "transactions", type: "expense", year: dashYear, title: e.name, sub: "Event", event: e.name, filterFn: (x) => x.kind === "expense" && x.event === e.name }));
+  const ed = mk("button", "ghost", "Edit"); ed.type = "button"; ed.addEventListener("click", () => openEventForm(e));
+  const ar = mk("button", "ghost", e.is_active ? "Archive" : "Restore"); ar.type = "button";
+  ar.addEventListener("click", async () => {
+    if (e.is_active && !(await askConfirm("Archive " + e.name + "? It leaves the event list when you log spending. Past entries keep it, and you can restore it later."))) return;
+    try { await api("PATCH", "/api/events?id=" + e.id, { is_active: !e.is_active }); await afterEventChange(); } catch (err) { el("ev-msg").textContent = err.message; el("ev-form").hidden = false; }
+  });
+  btns.append(see, ed, ar); card.appendChild(btns); return card;
+}
+function renderEventsPage() {
+  const act = eventsAll.filter((e) => e.is_active), arch = eventsAll.filter((e) => !e.is_active), host = el("ev-list");
+  host.replaceChildren();
+  if (!act.length) host.appendChild(mk("p", "hint", eventsAll.length ? "No active events." : "No events yet. Tap + New event to start one."));
+  act.forEach((e) => host.appendChild(eventCard(e)));
+  const t = el("ev-arch-toggle"); t.hidden = !arch.length; t.textContent = (evShowArchived ? "Hide" : "Show") + " archived (" + arch.length + ")";
+  const a = el("ev-archived"); a.replaceChildren(...arch.map(eventCard)); a.hidden = !evShowArchived || !arch.length;
+}
+function openEventForm(e) {
+  evEditId = e ? e.id : null;
+  el("ev-form-title").textContent = e ? "Edit event" : "New event";
+  el("ev-name").value = e ? e.name : ""; el("ev-budget").value = e && e.budget ? String(Number(e.budget)) : "";
+  el("ev-msg").textContent = ""; el("ev-budget-calc").hidden = true; el("ev-form").hidden = false; el("ev-new").hidden = true;
+  el("ev-name").focus(); el("ev-form").scrollIntoView({ block: "center" });
+}
+function closeEventForm() { evEditId = null; el("ev-form").hidden = true; el("ev-new").hidden = false; }
+async function afterEventChange() {
+  await loadEventsPage();
+  try { const r = await fetch("/api/events", { headers: { "X-Telegram-Init-Data": initData } }); if (r.ok) { eventList = (await r.json()).events || []; fillEventSelect(eventList); } } catch { /* the form keeps its old list */ }
+}
+async function saveEvent() {
+  const name = el("ev-name").value.trim(), braw = el("ev-budget").value.trim(), msg = el("ev-msg");
+  if (!name) { msg.textContent = "Give the event a name."; el("ev-name").focus(); return; }
+  let budget = null;
+  if (braw) { const r = evalAmount(braw); if (!r.ok || r.value < 0) { msg.textContent = "Check the budget: use a number, or a sum like 3000000+2000000."; return; } budget = r.value; }
+  el("ev-save").disabled = true; msg.textContent = "Saving…";
+  try {
+    if (evEditId) await api("PATCH", "/api/events?id=" + evEditId, { name, budget });
+    else { const d = await api("POST", "/api/events", { name, budget }); evPickNew = d.event.id; }
+    tg?.HapticFeedback?.notificationOccurred("success");
+    closeEventForm(); await afterEventChange(); el("ev-msg").textContent = "";
+  } catch (err) { msg.textContent = err.message; tg?.HapticFeedback?.notificationOccurred("error"); }
+  finally { el("ev-save").disabled = false; }
+}
+el("ev-new").addEventListener("click", () => openEventForm(null));
+el("ev-cancel").addEventListener("click", closeEventForm);
+el("ev-save").addEventListener("click", saveEvent);
+el("ev-name").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); saveEvent(); } });
+el("ev-arch-toggle").addEventListener("click", () => { evShowArchived = !evShowArchived; renderEventsPage(); });
+function leaveEvents() {
+  if (evPickNew && eventsReturn === "txn" && [...el("event-id").options].some((o) => o.value === String(evPickNew))) el("event-id").value = String(evPickNew);
+  evPickNew = null; closeEventForm(); setMode(eventsReturn);
+}
+el("ev-back").addEventListener("click", leaveEvents);
+el("ev-manage").addEventListener("click", () => setMode("events"));
+el("ev-manage-dash").addEventListener("click", () => setMode("events"));
 
 // ---- v2.2.6: undo toast after saving ----
 let toastTimer = null, toastUndo = null;
@@ -1725,7 +2246,7 @@ function renderAssets(a) {
   host.appendChild(mk("p", "hint", pts.length === 1 ? "One snapshot so far. A point is added each month-end." : "Highest " + rpc(hi) + ", lowest " + rpc(lo) + "."));
   // By class
   donutBlock("as-class", a.by_class.map((x) => ({ name: x.name, amount: x.amount })), "No assets in the snapshot.", "Assets by class");
-  el("as-debt").textContent = a.liabilities ? "Debts (the mortgage): " + rp(a.liabilities) + ". Net worth is assets minus debts." : "";
+  el("as-debt").textContent = a.liabilities ? "Debts (the mortgage): " + rp(a.liabilities) + ". Net worth is assets minus debts." + (a.mortgage && a.mortgage.remaining > 0 ? " Still to pay: " + a.mortgage.remaining + " instalments, " + rp(a.mortgage.committed) + " in committed payments (already counted through the principal above, not subtracted twice)." : "") : "";
   // Emergency funds
   const ef = el("as-ef"); ef.replaceChildren();
   const e = a.emergency;
@@ -1863,9 +2384,10 @@ function setDashTab(t) {
   if (t === "budget") el("slot-budget").appendChild(ctl); else if (t === "close") el("slot-close").appendChild(ctl); else el("slot-cash").appendChild(ctl);
   ctl.hidden = t === "assets";
   el("dash-period").hidden = t === "close"; el("dash-period-note").hidden = t === "close";
-  if (t === "assets") renderMortgage();
+  if (t === "assets") { renderMortgage(); loadRegistry(); }
   syncStickyBar();
   if (t === "close" || was === "close") loadDashboard();
+  if (typeof syncDesk === "function") syncDesk();
   window.scrollTo({ top: 0 });
 }
 function renderHero(d) {
@@ -1971,8 +2493,8 @@ function renderDashboardCore(d) {
   }
 
   { const pf = el("plan-from-note"), want = planFromFor(d.year);
-    pf.className = "hint";
-    if (d.year === 2026 && want > 1 && d.meta.plan_from !== want) { pf.textContent = "Not applied: the server is still the old version, so plan before September still counts. Upload functions/api/dashboard.js (version 2.3.5) and reopen the app."; pf.className = "hint dmsg error"; pf.style.textAlign = "left"; }
+    pf.className = "hint full-only";
+    if (d.year === 2026 && want > 1 && d.meta.plan_from !== want) { pf.textContent = "Not applied: the server has not been updated, so plan before September still counts. Upload the latest functions/api/dashboard.js and reopen the app."; pf.className = "hint dmsg error full-only"; pf.style.textAlign = "left"; }
     else pf.textContent = d.year === 2026 ? (recordsClipped ? "Plan before September 2026 counts as zero, because records start in September." : "The whole 2026 plan counts, including months before records started.") : ""; }
   el("ytd-heading").textContent = d.year === 2026 ? (recordsClipped ? "Year to date · since Sep 2026" : "Year to date · full year") : "Year to date";
   const ytd = el("dash-ytd"); ytd.replaceChildren(); const clipped = clipYtd(d.ytd, d.year); const spanLabel = (recordsClipped && d.year === 2026) ? "since Sep 2026" : "this year"; ytd.appendChild(ytdChart(clipped, spanLabel));
@@ -2002,6 +2524,9 @@ const _swrCache = new Map();
 // paints at once from them and then refreshes. Kept per Telegram user, for 3 days, and never more than 4 dashboards.
 const P_PREFIX = "lgr:" + (() => { try { return JSON.parse(new URLSearchParams(initData).get("user")).id; } catch { return "u"; } })() + ":";
 const P_MAX_AGE = 3 * 24 * 3600 * 1000;
+// v2.6.0: inside Telegram the app starts in the lite view (see applyLite)
+const FULL_KEY = P_PREFIX + "full";
+let liteMode = !!initData && (() => { try { return localStorage.getItem(FULL_KEY) !== "1"; } catch { return true; } })();
 function pGet(k) {
   try { const raw = localStorage.getItem(P_PREFIX + k); if (!raw) return null; const o = JSON.parse(raw); return Date.now() - o.t > P_MAX_AGE ? null : o.d; } catch { return null; }
 }
@@ -2019,7 +2544,7 @@ function pDropPrefix(prefix) {
 }
 const swrGet = (k) => _swrCache.get(k) ?? (k.startsWith("dash:") ? pGet(k) : null);
 const swrSet = (k, d) => { _swrCache.set(k, d); if (k.startsWith("dash:")) { pSet(k, d); _stamp.set(k, Date.now()); } };
-function swrInvalidatePrefix(prefix) { for (const k of _swrCache.keys()) if (k.startsWith(prefix)) _swrCache.delete(k); pDropPrefix(prefix); }
+function swrInvalidatePrefix(prefix) { for (const k of _swrCache.keys()) if (k.startsWith(prefix)) _swrCache.delete(k); pDropPrefix(prefix); if (prefix === "ledger:") document.dispatchEvent(new Event("lgr:changed")); }
 // One dashboard request per month at a time, shared by the warm-up, the prefetch and a tap on Dashboard.
 const dashInflight = new Map();
 function fetchDash(y, m, p) {
@@ -2071,7 +2596,7 @@ setInterval(() => { if (mode === "dash" && (freshState === "ok" || freshState ==
 
 // v2.3.0: while you are on the Log form, quietly load this month's dashboard so the first tap on Dashboard is instant.
 function warmDashboard() {
-  if (!initData || mode === "dash") return;
+  if (!signedIn() || mode === "dash") return;
   const key = dkey(dashYear, dashMonth, dashPeriod);
   if (_swrCache.has(key)) return;
   fetchDash(dashYear, dashMonth, dashPeriod).then((d) => { if (d && !_swrCache.has(key)) swrSet(key, d); }).catch(() => {});
@@ -2079,7 +2604,7 @@ function warmDashboard() {
 // ---- Prefetch all tabs on cold start ----
 let _prefetchDone = false;
 function prefetchAll() {
-  if (_prefetchDone || !initData) return; _prefetchDone = true;
+  if (_prefetchDone || !signedIn()) return; _prefetchDone = true;
   const y = dashYear, m = dashMonth, p = dashPeriod;
   [-1, 0, 1].forEach((delta) => {
     let pm = m + delta, py = y;
@@ -2183,6 +2708,7 @@ el("sb-period").addEventListener("click", () => setPeriod(dashPeriod === "year" 
 
 // ---------------- Ledger, edit and delete ----------------
 let recentPairs = [];
+let ldFlag = "", ldRestoreY = null, ldLoadingMore = false, ldAccExpanded = false, ldPanelOpen = false, ldIO = null;
 let editFrom = "ledger", editing = null, ldYear = new Date().getFullYear(), ldMonth = new Date().getMonth() + 1, ldType = "all", ldAccount = "", ldQ = "";
 let ldEntries = [], ldHasMore = false, ldSeq = 0, ldNotice = "", ldOpen = null, ldTimer = null;
 document.documentElement.dataset.scheme = tg?.colorScheme || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -2199,11 +2725,36 @@ function renderRecent() {
   }
 }
 bindMoney(el("amount"));
+bindMoney(el("amount_out"), "amount_out-calc", fromCur); bindMoney(el("amount_in"), "amount_in-calc", toCur); bindMoney(el("fee"), "fee-calc", fromCur); bindMoney(el("ev-budget"), "ev-budget-calc");
 function populateLedgerAccounts() {
   const sel = el("ld-account"); sel.innerHTML = "";
   const all = document.createElement("option"); all.value = ""; all.textContent = "All accounts"; sel.appendChild(all);
   for (const a of accounts) { const o = document.createElement("option"); o.value = a.id; o.textContent = a.name; sel.appendChild(o); }
+  sel.value = ldAccount; renderLdAccChips();
 }
+// v2.3.6: the account filter shows "All" and the four most used accounts, the rest behind "+N more"
+function renderLdAccChips() {
+  const host = el("ld-acc-chips"); host.replaceChildren();
+  const opts = accounts.map((a) => ({ id: String(a.id), name: a.name }));
+  const top = new Set(opts.map((o, i) => ({ o, i, n: accountUseOf(o.id) })).sort((x, y) => y.n - x.n || x.i - y.i).slice(0, 4).map((x) => x.o.id));
+  const shown = (o) => ldAccExpanded || opts.length <= 4 || top.has(o.id) || o.id === String(ldAccount);
+  const pick = (v) => { ldAccount = v; el("ld-account").value = v; ldAccExpanded = false; ldOpen = null; renderLdAccChips(); updateLdFilterUI(); loadLedger(true); };
+  const mkChip = (label, v) => { const b = mk("button", "chip", label); b.type = "button"; b.dataset.v = v; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(String(ldAccount) === v)); b.setAttribute("aria-pressed", String(String(ldAccount) === v)); b.addEventListener("click", () => pick(v)); return b; };
+  host.appendChild(mkChip("All", ""));
+  for (const o of opts) if (shown(o)) host.appendChild(mkChip(o.name, o.id));
+  const hidden = opts.filter((o) => !shown(o)).length;
+  if (opts.length > 4 && (hidden || ldAccExpanded)) {
+    const m = mk("button", "chip more", ldAccExpanded ? "Show less" : "+" + hidden + " more"); m.type = "button"; m.setAttribute("aria-expanded", String(ldAccExpanded));
+    m.addEventListener("click", () => { ldAccExpanded = !ldAccExpanded; renderLdAccChips(); });
+    host.appendChild(m);
+  }
+}
+function updateLdFilterUI() {
+  const n = (ldAccount ? 1 : 0) + (ldFlag ? 1 : 0), b = el("ld-filter-btn");
+  b.textContent = n ? "Filters · " + n : "Filters"; b.classList.toggle("on", n > 0);
+  el("ld-flags").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.flag === ldFlag)));
+}
+function updateLdToday() { const n = new Date(), cur = ldYear === n.getFullYear() && ldMonth === n.getMonth() + 1; el("ld-today").hidden = cur; el("ls-today").hidden = cur; }
 const askConfirm = (msg) => new Promise((resolve) => { if (tg?.showConfirm) tg.showConfirm(msg, (ok) => resolve(!!ok)); else resolve(window.confirm(msg)); });
 function ensureOption(select, id, name) {
   if (![...select.options].some((o) => o.value === String(id))) { const o = document.createElement("option"); o.value = id; o.textContent = name; select.appendChild(o); }
@@ -2214,8 +2765,7 @@ function renderAccountChips() {
   const host = el("account-chips"); host.replaceChildren();
   const opts = [...el("account").options].filter((o) => o.value);
   // rank by how often each account appears in the recent entries; the form's own order breaks ties
-  const use = new Map(); for (const r of recentPairs || []) use.set(String(r.account_id), (use.get(String(r.account_id)) || 0) + 1);
-  const ranked = opts.map((o, i) => ({ o, i, n: use.get(o.value) || 0 })).sort((x, y) => y.n - x.n || x.i - y.i);
+  const ranked = opts.map((o, i) => ({ o, i, n: accountUseOf(o.value) })).sort((x, y) => y.n - x.n || x.i - y.i);
   const top = new Set(ranked.slice(0, 4).map((x) => x.o.value));
   const sel = el("account").value;
   const shown = (o) => accountsExpanded || opts.length <= 4 || top.has(o.value) || o.value === sel;
@@ -2242,8 +2792,8 @@ function syncAccountChips() {
 // v2.3.1: the Save button says what it is about to save, e.g. "Save Rp 45.000 · Dining".
 function updateSaveLabel() {
   const btn = el("save"), tr = mode === "transfer";
-  const ev = evalAmount(el(tr ? "amount_out" : "amount").value);
-  const amt = ev.ok ? " Rp " + Math.abs(ev.value).toLocaleString("id-ID") : "";
+  const c = tr ? fromCur() : "IDR", ev = evalAmount(el(tr ? "amount_out" : "amount").value, c !== "IDR");
+  const amt = ev.ok ? " " + (c === "IDR" ? "Rp" : c) + " " + Math.abs(ev.value).toLocaleString(c === "IDR" ? "id-ID" : "en-US", { maximumFractionDigits: 2 }) : "";
   const sub = !tr && el("subcategory").selectedOptions[0] ? el("subcategory").selectedOptions[0].textContent : "";
   const base = editing ? "Save changes" : tr ? "Save transfer" : "Save";
   btn.textContent = base + amt + (sub && ev.ok ? " · " + sub : "");
@@ -2286,7 +2836,7 @@ function resetEntryForm() {
 }
 function startEdit(e) {
   hideToast();
-  editFrom = mode === "cal" ? "cal" : mode === "drill" ? "drill" : "ledger"; if (editFrom === "drill") drillEditY = window.scrollY; if (editFrom === "cal") calRestoreY = window.scrollY;
+  editFrom = mode === "cal" ? "cal" : mode === "drill" ? "drill" : (mode === "txn" || mode === "transfer") ? mode : "ledger"; if (editFrom === "drill") drillEditY = window.scrollY; if (editFrom === "cal") calRestoreY = window.scrollY; if (editFrom === "ledger") ldRestoreY = window.scrollY;
   editing = { kind: e.kind === "transfer" ? "transfer" : "expense", id: e.id };
   el("mode-switch").hidden = true; el("cancel-edit").hidden = false; el("delete-entry").hidden = false; el("recent-wrap").hidden = true;
   if (e.kind === "transfer") {
@@ -2305,12 +2855,13 @@ function startEdit(e) {
     const hidden = [...el("used_by_more").querySelectorAll("input[type=checkbox]:checked")];
     if (hidden.length) { el("used_by_more").hidden = false; el("used_by_more_btn").textContent = "Fewer people"; }
     el("tags").value = (e.tags || []).join(", "); el("description").value = e.description || "";
+    setEventSelect(e.event_id, e.event);
   }
   window.scrollTo({ top: 0 });
   renderAccountChips(); updateSaveLabel(); syncNavH();
 }
 function endEdit() { editing = null; renderRecent(); el("mode-switch").hidden = false; syncNavH(); el("cancel-edit").hidden = true; el("delete-entry").hidden = true; refreshAccountSelect(); resetEntryForm(); }
-function finishEdit(msg) { endEdit(); ldNotice = msg; ldOpen = null; yearCache.clear(); swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:"); if (editFrom === "cal") calNotice = msg; if (editFrom === "drill") { ldNotice = ""; backToDrill(msg); return; } setMode(editFrom); }
+function finishEdit(msg) { endEdit(); ldNotice = msg; ldOpen = null; yearCache.clear(); swrInvalidatePrefix("dash:"); swrInvalidatePrefix("ledger:"); swrInvalidatePrefix("cal:"); if (editFrom === "cal") calNotice = msg; if (editFrom === "drill") { ldNotice = ""; backToDrill(msg); return; } setMode(editFrom); if (editFrom === "txn" || editFrom === "transfer") setStatus(msg); }
 el("cancel-edit").addEventListener("click", () => { endEdit(); ldOpen = null; if (editFrom === "drill") { backToDrill(); return; } setMode(editFrom); });
 async function deleteEntry(kind, id, label) {
   if (!(await askConfirm("Delete " + label + "? This cannot be undone."))) return false;
@@ -2360,7 +2911,7 @@ function entryNode(e) {
     ed.addEventListener("click", () => startEdit(e));
     del.addEventListener("click", async () => {
       const done = await deleteEntry(e.kind, e.id, e.kind === "transfer" ? "this transfer" : (e.subcategory || "this entry") + " " + rp(e.amount));
-      if (done) { ldOpen = null; if (mode === "drill") { await renderDrill(drillState, "Entry deleted."); } else if (mode === "cal") { calRestoreY = window.scrollY; calNotice = "Entry deleted."; loadCalendar(); } else { ldNotice = "Entry deleted."; loadLedger(true); } } else if (mode === "drill") el("drill-msg").textContent = ldNotice; else if (mode === "cal") { el("cal-msg").textContent = ldNotice; } else renderLedgerMsg();
+      if (done) { ldOpen = null; if (mode === "drill") { await renderDrill(drillState, "Entry deleted."); } else if (mode === "cal") { calRestoreY = window.scrollY; calNotice = "Entry deleted."; loadCalendar(); } else { ldRestoreY = window.scrollY; ldNotice = "Entry deleted."; loadLedger(true); } } else if (mode === "drill") el("drill-msg").textContent = ldNotice; else if (mode === "cal") { el("cal-msg").textContent = ldNotice; } else renderLedgerMsg();
     });
     btns.append(ed, del); detail.appendChild(btns);
   }
@@ -2374,8 +2925,9 @@ function renderLedger(summary) {
   const parts = [summary.count + (summary.count === 1 ? " entry" : " entries")];
   if (summary.income) parts.push("Income " + rpc(summary.income)); if (summary.expense) parts.push("Spent " + rpc(summary.expense));
   if (summary.repayments) parts.push("Loan repayments " + rpc(summary.repayments)); if (summary.transfers) parts.push(summary.transfers + (summary.transfers === 1 ? " transfer" : " transfers"));
+  { const acc = ldAccount ? (accounts.find((a) => String(a.id) === String(ldAccount)) || {}).name : ""; if (acc) parts.push(acc); if (ldFlag) parts.push(ldFlag === "untagged" ? "not tagged" : "no remarks"); }
   el("ld-summary").textContent = parts.join(" · ");
-  if (!ldEntries.length) { list.appendChild(mk("p", "hint", "No entries for this month and filter.")); el("ld-more").hidden = true; return; }
+  if (!ldEntries.length) { list.appendChild(mk("p", "hint", "No entries for this month and filter.")); el("ld-more").hidden = true; ldAfterRender(); return; }
   let day = null, box = null;
   for (const e of ldEntries) {
     if (e.date !== day) {
@@ -2384,19 +2936,38 @@ function renderLedger(summary) {
     }
     box.appendChild(entryNode(e));
   }
-  el("ld-more").hidden = !ldHasMore;
+  el("ld-more").hidden = !ldHasMore; el("ld-more").textContent = "Show more";
+  ldAfterRender();
+}
+// v2.3.6: after the list is drawn: keep a place to return to, and load the next page when the end comes near
+function observeMore() {
+  if (!("IntersectionObserver" in window)) return;
+  const b = el("ld-more");
+  if (!ldIO) ldIO = new IntersectionObserver((en) => { if (en[0].isIntersecting && ldHasMore && !ldLoadingMore && mode === "ledger") { el("ld-more").textContent = "Loading more…"; loadLedger(false); } }, { rootMargin: "500px" });
+  ldIO.unobserve(b); if (!b.hidden) ldIO.observe(b);
+}
+async function ldAfterRender() {
+  observeMore();
+  if (typeof deskLedger === "function") deskLedger();
+  if (ldRestoreY === null) return;
+  const y = ldRestoreY; ldRestoreY = null;
+  let guard = 0;
+  while (ldHasMore && document.documentElement.scrollHeight - window.innerHeight < y && guard++ < 8) await loadLedger(false);
+  window.scrollTo({ top: y });
 }
 async function loadLedger(reset) {
   const seq = ++ldSeq;
   el("ld-month").textContent = MONTHS[ldMonth - 1] + " " + ldYear;
   el("ld-next").disabled = ldYear === new Date().getFullYear() && ldMonth >= new Date().getMonth() + 1;
+  el("ls-label").textContent = el("ld-month").textContent; el("ls-next").disabled = el("ld-next").disabled; updateLdToday();
   const params = new URLSearchParams({ year: ldYear, month: ldMonth, type: ldType, offset: reset ? 0 : ldEntries.length, limit: 100 });
-  if (ldAccount) params.set("account_id", ldAccount); if (ldQ) params.set("q", ldQ);
+  if (ldAccount) params.set("account_id", ldAccount); if (ldQ) params.set("q", ldQ); if (ldFlag) params.set("flag", ldFlag);
   if (!reset) {
-    try { const res = await fetch("/api/ledger?" + params, { headers: { "X-Telegram-Init-Data": initData } }); if (!res.ok) throw new Error("status " + res.status); const d = await res.json(); if (seq !== ldSeq) return; ldEntries = ldEntries.concat(d.entries); ldHasMore = d.has_more; renderLedger(d.summary); } catch (err) { if (seq !== ldSeq) return; el("ld-msg").textContent = "Could not load more."; }
+    if (ldLoadingMore) return; ldLoadingMore = true;
+    try { const res = await fetch("/api/ledger?" + params, { headers: { "X-Telegram-Init-Data": initData } }); if (!res.ok) throw new Error("status " + res.status); const d = await res.json(); if (seq !== ldSeq) return; ldEntries = ldEntries.concat(d.entries); ldHasMore = d.has_more; renderLedger(d.summary); } catch (err) { if (seq !== ldSeq) return; el("ld-msg").textContent = "Could not load more."; el("ld-more").textContent = "Show more"; } finally { ldLoadingMore = false; }
     return;
   }
-  const key = `ledger:${ldYear}:${ldMonth}:${ldType}:${ldAccount}:${ldQ}`;
+  const key = `ledger:${ldYear}:${ldMonth}:${ldType}:${ldAccount}:${ldQ}:${ldFlag}`;
   try {
     await swr(key,
       (d) => { if (seq !== ldSeq) return; ldEntries = d.entries; ldHasMore = d.has_more; renderLedger(d.summary); },
@@ -2416,9 +2987,20 @@ el("ld-next").addEventListener("click", () => ldShift(1));
 el("ld-type").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
   ldType = b.dataset.type; el("ld-type").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); ldOpen = null; loadLedger(true);
 }));
-el("ld-account").addEventListener("change", () => { ldAccount = el("ld-account").value; ldOpen = null; loadLedger(true); });
+el("ld-account").addEventListener("change", () => { ldAccount = el("ld-account").value; ldOpen = null; renderLdAccChips(); updateLdFilterUI(); loadLedger(true); });
 el("ld-q").addEventListener("input", () => { clearTimeout(ldTimer); ldTimer = setTimeout(() => { ldQ = el("ld-q").value.trim(); ldOpen = null; loadLedger(true); }, 300); });
 el("ld-more").addEventListener("click", () => loadLedger(false));
+el("ld-filter-btn").addEventListener("click", () => { ldPanelOpen = !ldPanelOpen; el("ld-panel").hidden = !ldPanelOpen; el("ld-filter-btn").setAttribute("aria-expanded", String(ldPanelOpen)); });
+el("ld-flags").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { ldFlag = ldFlag === b.dataset.flag ? "" : b.dataset.flag; ldOpen = null; updateLdFilterUI(); loadLedger(true); }));
+const ldGoToday = () => { const n = new Date(); ldYear = n.getFullYear(); ldMonth = n.getMonth() + 1; ldOpen = null; loadLedger(true); };
+el("ld-today").addEventListener("click", ldGoToday); el("ls-today").addEventListener("click", ldGoToday);
+el("ls-prev").addEventListener("click", () => ldShift(-1)); el("ls-next").addEventListener("click", () => ldShift(1));
+let ldCtlVisible = true;
+function syncLdSticky() { el("ld-sticky").hidden = mode !== "ledger" || ldCtlVisible || window.scrollY < 70; }
+if ("IntersectionObserver" in window) new IntersectionObserver((en) => { ldCtlVisible = en[0].isIntersecting; syncLdSticky(); }).observe(el("ld-nav")); else ldCtlVisible = false;
+window.addEventListener("scroll", syncLdSticky, { passive: true });
+attachMonthSwipe({ view: el("view-ledger"), active: () => mode === "ledger", shift: (d) => ldShift(d), canNext: () => !el("ld-next").disabled, allow: ".ehead" });
+updateLdFilterUI();
 
 // ---------------- Calendar ----------------
 let calNotice = "", calYear = new Date().getFullYear(), calMonth = new Date().getMonth() + 1, calMetric = "net", calDay = null, calData = null, calSeq = 0, calDaySeq = 0;
@@ -2515,6 +3097,7 @@ const COLLAPSIBLE = [
   { id: "sec-flow", content: ["dash-sankey"], after: () => { if (lastComposition) renderSankey(lastComposition); } },
   { id: "sec-acc", content: ["dash-acc"] },
   { id: "sec-months", content: ["months-hint", "months-table"] },
+  { id: "sec-registry", content: ["as-reg-body"] },
 ];
 function setCollapsed(c, collapsed, save) {
   el(c.id).setAttribute("aria-expanded", String(!collapsed)); c.content.forEach((id) => { el(id).hidden = collapsed; });
@@ -2531,7 +3114,7 @@ const JUMPS = [["Spending", "sec-spend"], ["Events", "dash-events-section"], ["L
 function renderJump() {
   const host = el("dash-jump"); host.replaceChildren();
   for (const [label, id] of JUMPS) {
-    const t = el(id); if (!t || t.hidden) continue;
+    const t = el(id); if (!t || t.hidden || (liteMode && t.classList.contains("full-only"))) continue;
     const b = mk("button", "", label); b.type = "button";
     b.addEventListener("click", () => {
       const c = COLLAPSIBLE.find((x) => x.id === id); if (c && t.getAttribute("aria-expanded") === "false") setCollapsed(c, false, true);
@@ -2545,6 +3128,143 @@ let jumpQueued = false; const renderJumpSoon = () => { if (jumpQueued) return; j
 ["dash-events-section", "dash-livia-section", "dash-person-section"].forEach((id) => new MutationObserver(renderJumpSoon).observe(el(id), { attributes: true, attributeFilter: ["hidden"] }));
 renderJump();
 
+// ---- v2.5.0: Asset registry: what to update, and when ----
+let regRows = [], regToday = "", regReady = false, regOpen = null;
+// ---- v2.6.0: Telegram lite view. Inside Telegram the app shows what you need while spending; the analysis, assets and
+// month-close screens are left out (they move to the web version). "Show full view" at the bottom of the Dashboard brings them back.
+function applyLite(rerender) {
+  document.body.classList.toggle("lite", liteMode);
+  el("litebar").hidden = !IN_TG;
+  el("lite-toggle").textContent = liteMode ? "Show full view" : "Back to lite view";
+  if (liteMode) {
+    dashPeriod = "month";
+    if (dashTab === "assets" || dashTab === "close") { setDashTab("cash"); return; }
+  }
+  if (rerender) { renderJump(); if (mode === "dash") loadDashboard(); }
+}
+el("lite-toggle").addEventListener("click", () => {
+  liteMode = !liteMode; try { localStorage.setItem(FULL_KEY, liteMode ? "0" : "1"); } catch { /* storage blocked */ }
+  if (!liteMode && typeof renderRegistry === "function") loadRegistry(true);
+  applyLite(true);
+});
+const REG_MODE = { ledger: "From the ledger", priced: "Priced", monthly: "Monthly", calculated: "Calculated", annual: "Yearly" };
+const REG_MODE_LONG = { ledger: "From the ledger (verify monthly)", priced: "Priced (units × price)", monthly: "Monthly (after salary)", calculated: "Calculated by the app", annual: "Yearly (revalue once a year)" };
+const REG_VERB = { ledger: "Verify the balance", priced: "Update prices and units", monthly: "Update the balance", annual: "Revalue" };
+const REG_DAYS = { ledger: 31, priced: 31, monthly: 31, annual: 365, calculated: null };
+const REG_CLASSES = ["Cash", "Investment", "Property", "Vehicle", "Retirement Plan", "Liability"];
+const REG_CLASS_MODE = { Cash: "ledger", Investment: "priced", Property: "annual", Vehicle: "annual", "Retirement Plan": "monthly", Liability: "calculated" };
+const dayDiff = (a, b) => Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86400000);
+const niceDate = (iso) => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+function regStatus(r) {
+  if (r.update_mode === "calculated") return { state: "auto", rank: -1, text: "Calculated by the app" };
+  const limit = r.stale_after_days || REG_DAYS[r.update_mode];
+  if (!r.as_of) return { state: "stale", rank: 99999, text: "never updated" };
+  const days = dayDiff(r.as_of, regToday), left = limit - days;
+  const when = "last updated " + niceDate(r.as_of) + (days > 0 ? " (" + days + (days === 1 ? " day" : " days") + " ago)" : " (today)");
+  if (left < 0) return { state: "stale", rank: -left, text: when };
+  if (left <= 7) return { state: "soon", rank: 0, text: when + " · due in " + left + (left === 1 ? " day" : " days") };
+  return { state: "ok", rank: -2, text: when };
+}
+async function loadRegistry(quiet) {
+  if (liteMode) return;
+  try {
+    const d = await api("GET", "/api/registry");
+    regRows = d.rows || []; regToday = todayISO(); regReady = !d.not_ready;
+    if (d.not_ready) { el("as-reg-msg").textContent = "The asset registry is not set up yet. Run migration_v11_asset_registry.sql in Supabase, then reopen this tab."; }
+    renderRegistry();
+  } catch (err) { if (!quiet) el("as-reg-msg").textContent = "Could not load the registry. " + err.message; }
+}
+function renderRegistry() {
+  const active = regRows.filter((r) => r.is_active);
+  const stat = new Map(active.map((r) => [r.id, regStatus(r)]));
+  const due = active.filter((r) => ["stale", "soon"].includes(stat.get(r.id).state));
+  el("assets-dot").hidden = !due.length || liteMode;
+  // Needs update: lines of one platform that are due for the same reason are shown together
+  const needs = el("as-needs"); needs.replaceChildren();
+  if (regReady) el("as-reg-msg").textContent = due.length ? "" : (active.length ? "Everything is up to date." : "No assets yet. Add one below.");
+  const groups = new Map();
+  for (const r of due) { const st = stat.get(r.id), k = [r.asset_class, r.platform, r.update_mode, st.state].join("|"); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  const list = [...groups.values()].sort((a, b) => stat.get(b[0].id).rank - stat.get(a[0].id).rank);
+  for (const g of list) {
+    const r = g[0], st = stat.get(r.id), row = mk("div", "needrow");
+    const info = mk("div"); const many = g.length > 1;
+    info.append(mk("div", "t", many ? r.platform + " · " + g.length + " lines" : r.name + (r.platform && r.platform !== r.name ? " · " + r.platform : "")),
+      mk("div", "m", r.asset_class + " · " + REG_MODE[r.update_mode] + " · " + (REG_VERB[r.update_mode] || "Update") + " · " + st.text));
+    const b = mk("button", "", "Mark updated"); b.type = "button";
+    b.addEventListener("click", () => markUpdated(g.map((x) => x.id), b));
+    row.append(mk("span", "regdot " + st.state), info, b); needs.appendChild(row);
+  }
+  // The registry, by kind
+  const host = el("as-reg-list"); host.replaceChildren();
+  const draw = (rows, title) => {
+    if (!rows.length) return;
+    const h = mk("div", "reghead"); h.append(mk("span", "", title), mk("span", "", String(rows.length))); host.appendChild(h);
+    for (const r of rows) {
+      const st = r.is_active ? regStatus(r) : { state: "", text: "archived" };
+      const row = mk("div", "regrow"); row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-expanded", String(regOpen === r.id));
+      const info = mk("div"); info.append(mk("div", "t", r.name + (r.platform && r.platform !== r.name ? " · " + r.platform : "")), mk("div", "m", REG_MODE[r.update_mode] + " · " + st.text));
+      row.append(mk("span", "regdot " + st.state), info, mk("span", "m", regOpen === r.id ? "▴" : "▾"));
+      const toggle = () => { regOpen = regOpen === r.id ? null : r.id; renderRegistry(); };
+      row.addEventListener("click", toggle); row.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
+      host.appendChild(row);
+      if (regOpen === r.id) host.appendChild(regPanel(r));
+    }
+  };
+  for (const c of REG_CLASSES) draw(active.filter((r) => r.asset_class === c), c);
+  draw(regRows.filter((r) => !r.is_active), "Archived");
+  el("af-platforms").replaceChildren(...[...new Set(regRows.map((r) => r.platform))].sort().map((p) => { const o = document.createElement("option"); o.value = p; return o; }));
+}
+function regPanel(r) {
+  const p = mk("div", "regpanel");
+  const mode = document.createElement("select"); mode.id = "rp-mode"; mode.setAttribute("aria-label", "How it is updated");
+  for (const k of Object.keys(REG_MODE_LONG)) { const o = document.createElement("option"); o.value = k; o.textContent = REG_MODE_LONG[k]; mode.appendChild(o); }
+  mode.value = r.update_mode;
+  const days = document.createElement("input"); days.type = "number"; days.min = "1"; days.max = "3650"; days.id = "rp-days"; days.value = r.stale_after_days ?? ""; days.setAttribute("aria-label", "Days between updates");
+  const date = document.createElement("input"); date.type = "date"; date.id = "rp-date"; date.value = r.last_updated || ""; date.max = regToday; date.setAttribute("aria-label", "Last updated");
+  const msg = mk("p", "dmsg error", ""); msg.setAttribute("role", "status");
+  const sync = () => { days.disabled = mode.value === "calculated"; if (days.disabled) days.value = ""; };
+  mode.addEventListener("change", () => { days.value = REG_DAYS[mode.value] ?? ""; sync(); }); sync();
+  const lab = (t, f) => { const l = document.createElement("label"); l.textContent = t; l.htmlFor = f.id; return l; };
+  const save = mk("button", "", "Save"); save.type = "button";
+  const today = mk("button", "ghost", "Updated today"); today.type = "button";
+  const arch = mk("button", "ghost", r.is_active ? "Archive" : "Restore"); arch.type = "button";
+  const row = mk("div", "btns"); row.style.cssText = "display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"; [save, today, arch].forEach((b) => { b.style.margin = "0"; b.style.width = "auto"; b.style.padding = "0 16px"; });
+  row.append(save, today, arch);
+  const run = async (patch, btn) => { msg.textContent = ""; btn.disabled = true; try { const d = await api("PATCH", "/api/registry?id=" + r.id, patch); applyRegRows(d.rows); } catch (err) { msg.textContent = err.message; } finally { btn.disabled = false; } };
+  save.addEventListener("click", () => run({ update_mode: mode.value, stale_after_days: mode.value === "calculated" ? null : (days.value ? Number(days.value) : null), last_updated: date.value || null }, save));
+  today.addEventListener("click", () => run({ last_updated: todayISO() }, today));
+  arch.addEventListener("click", () => run({ is_active: !r.is_active }, arch));
+  p.append(lab("How it is updated", mode), mode, lab("Check every (days)", days), days, lab("Last updated", date), date, row, msg);
+  return p;
+}
+// A change comes back as the plain rows: keep the as-of the server worked out from the snapshots
+function applyRegRows(rows) {
+  for (const n of rows) { const i = regRows.findIndex((r) => r.id === n.id); if (i >= 0) { const snap = regRows[i].as_of_source === "snapshot" ? regRows[i].as_of : null; regRows[i] = { ...regRows[i], ...n }; regRows[i].as_of = [regRows[i].last_updated, snap].filter(Boolean).sort().pop() || null; regRows[i].as_of_source = regRows[i].as_of && regRows[i].as_of === snap && snap !== regRows[i].last_updated ? "snapshot" : regRows[i].as_of ? "manual" : null; } }
+  renderRegistry();
+}
+async function markUpdated(ids, btn) {
+  btn.disabled = true;
+  try { const d = await api("PATCH", "/api/registry?ids=" + ids.join(","), { last_updated: todayISO() }); applyRegRows(d.rows); tg?.HapticFeedback?.notificationOccurred("success"); }
+  catch (err) { btn.disabled = false; el("as-reg-msg").textContent = "Could not save. " + err.message; }
+}
+{ const cs = el("af-class"); for (const c of REG_CLASSES) { const o = document.createElement("option"); o.value = c; o.textContent = c; cs.appendChild(o); }
+  const ms = el("af-mode"); for (const k of Object.keys(REG_MODE_LONG)) { const o = document.createElement("option"); o.value = k; o.textContent = REG_MODE_LONG[k]; ms.appendChild(o); }
+  const fill = () => { el("af-mode").value = REG_CLASS_MODE[el("af-class").value]; }; cs.addEventListener("change", fill); fill(); }
+el("as-add").addEventListener("click", () => {
+  const lg = el("af-logger"); lg.replaceChildren(); const none = document.createElement("option"); none.value = ""; none.textContent = "None"; lg.appendChild(none);
+  for (const a of accounts) { const o = document.createElement("option"); o.value = a.name; o.textContent = a.name; lg.appendChild(o); }
+  el("af-msg").textContent = ""; el("as-form").hidden = false; el("as-add").hidden = true; el("af-platform").focus();
+});
+el("af-cancel").addEventListener("click", () => { el("as-form").hidden = true; el("as-add").hidden = false; });
+el("af-save").addEventListener("click", async () => {
+  const b = el("af-save"); b.disabled = true; el("af-msg").textContent = "";
+  try {
+    const d = await api("POST", "/api/registry", { platform: el("af-platform").value, name: el("af-name").value, asset_class: el("af-class").value, update_mode: el("af-mode").value, currency: el("af-currency").value, logger_account: el("af-logger").value || null });
+    regRows.push({ ...d.row, as_of: d.row.last_updated || null, as_of_source: null });
+    ["af-platform", "af-name"].forEach((i) => { el(i).value = ""; }); el("as-form").hidden = true; el("as-add").hidden = false; renderRegistry();
+  } catch (err) { el("af-msg").textContent = err.message; } finally { b.disabled = false; }
+});
+
 // v2.3.2: the calendar's month bar shows once the real month control has scrolled out of view; swipe changes month.
 let calCtlVisible = true;
 function syncCalSticky() { el("cal-sticky").hidden = mode !== "cal" || calCtlVisible || window.scrollY < 70; }
@@ -2552,7 +3272,445 @@ if ("IntersectionObserver" in window) new IntersectionObserver((en) => { calCtlV
 window.addEventListener("scroll", syncCalSticky, { passive: true });
 attachMonthSwipe({ view: el("view-cal"), active: () => mode === "cal", shift: (d) => calShift(d), canNext: () => !el("cal-next").disabled, allow: ".calcell" });
 
+applyLite(false);
 loadOptions();
+</script>
+<script id="desk">
+// v2.8.0: desktop layer. Builds the sidebar, top bar, panel grids, Ledger table with inspector, recent entries, command palette
+// and keyboard shortcuts. It runs only in a browser (never inside Telegram) while signed in, and the phone code reaches it
+// through guarded hooks: syncDesk(), deskLedger(), deskRecent(). Nothing here changes the phone layout.
+(() => {
+  "use strict";
+  const KEY_VIEW = "lgr:view", KEY_COLL = "lgr:desk:collapsed", KEY_SC = "lgr:desk:shortcuts";
+  const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } } };
+  let pref = ls.get(KEY_VIEW); if (pref !== "desktop" && pref !== "mobile") pref = "auto";
+  let shortcuts = ls.get(KEY_SC) !== "0", collapsed = ls.get(KEY_COLL) === "1";
+  let built = false, on = false, lastMode = null, sel = null, sortKey = "date", sortDir = -1, inspCtx = null, recentSeq = 0, gTimer = null;
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const icon = (d) => { const s = document.createElementNS(SVGNS, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS(SVGNS, "path"); p.setAttribute("d", d); s.appendChild(p); return s; };
+  const PAGES = [
+    { id: "txn", g: "Capture", label: "Log", key: "N", d: "M12 5v14M5 12h14" },
+    { id: "transfer", g: "Capture", label: "Transfer", key: "T", d: "M7 7h11l-3-3M17 17H6l3 3" },
+    { id: "ledger", g: "Review", label: "Ledger", key: "L", d: "M5 6h14M5 12h14M5 18h14" },
+    { id: "cal", g: "Review", label: "Calendar", key: "C", d: "M5 7h14v12H5zM5 11h14M9 4v4M15 4v4" },
+    { id: "import", g: "Review", label: "Import statement", key: "I", d: "M12 4v11M7 11l5 5 5-5M5 20h14" },
+    { id: "events", g: "Review", label: "Events", key: "E", d: "M12 3l2.5 5.5 6 .7-4.5 4 1.3 6L12 16.2 6.7 19.2 8 13.2 3.5 9.2l6-.7z" },
+    { id: "cash", g: "Analyze", label: "Cashflow", key: "D", d: "M4 18l5-6 4 3 7-9" },
+    { id: "budget", g: "Analyze", label: "Budget", key: "B", d: "M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v9h9" },
+    { id: "assets", g: "Analyze", label: "Assets", key: "A", d: "M4 20h16M6 20V10M12 20V5M18 20v-7" },
+    { id: "close", g: "Manage", label: "Month close", key: "X", d: "M6 11V8a6 6 0 1112 0v3M5 11h14v9H5z" },
+  ];
+  const TITLES = { txn: "New entry", transfer: "New transfer" };
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || "");
+  const MOD = isMac ? "\u2318" : "Ctrl";
+  const cur = () => (mode === "dash" ? dashTab : mode === "drill" ? "cash" : mode === "events" ? "events" : mode);
+  const wantDesk = () => !IN_TG && !!webUser && !document.body.classList.contains("signedout") && (pref === "desktop" || (pref === "auto" && window.innerWidth >= 1024));
+  const typing = (t) => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+
+  function go(id) {
+    if (id === "import") { window.location.href = "jago-import.html"; return; }
+    if (editing) el("cancel-edit").click();
+    if (id === "cash" || id === "budget" || id === "assets" || id === "close") { setMode("dash"); setDashTab(id); } else setMode(id);
+  }
+  function newEntry() { go("txn"); setTimeout(() => { const a = el("amount"); if (a && !a.closest("[hidden]")) a.focus(); }, 0); }
+  function thisMonth() {
+    const n = new Date();
+    if (mode === "ledger") { el("ld-today").hidden ? 0 : el("ld-today").click(); }
+    else if (mode === "cal") { if (!el("cal-today").hidden) el("cal-today").click(); }
+    else if (mode === "dash") { dashYear = n.getFullYear(); dashMonth = n.getMonth() + 1; loadDashboard(); }
+  }
+  function searchLedger(q) { ldQ = q; el("ld-q").value = q; ldOpen = null; go("ledger"); }
+
+  // ---------- build (once) ----------
+  function build() {
+    if (built) return; built = true;
+    const body = document.body;
+    // sidebar
+    const side = mk("nav"); side.id = "dk-side"; side.setAttribute("aria-label", "Main");
+    const nw = mk("button"); nw.id = "dk-new"; nw.type = "button"; nw.append(icon("M12 5v14M5 12h14"), mk("span", "dk-lab", "New entry")); nw.title = "New entry"; nw.addEventListener("click", newEntry);
+    side.append(mk("div", "dk-brand", "Expense Logger"), nw);
+    let g = null;
+    for (const p of PAGES) {
+      if (p.g !== g) { g = p.g; side.appendChild(mk("div", "dk-grp", g)); }
+      const b = mk("button", "dk-item"); b.type = "button"; b.dataset.page = p.id; b.title = p.label; b.setAttribute("aria-label", p.label); b.append(icon(p.d), mk("span", "dk-lab", p.label));
+      b.addEventListener("click", () => go(p.id)); side.appendChild(b);
+    }
+    const foot = mk("div", "dk-foot");
+    const who = mk("div", "dk-who"); who.id = "dk-who";
+    const vs = mk("div"); vs.id = "dk-viewsw"; vs.setAttribute("role", "group"); vs.setAttribute("aria-label", "Layout");
+    for (const [v, t] of [["auto", "Auto"], ["desktop", "Desktop"], ["mobile", "Mobile"]]) { const b = mk("button", "", t); b.type = "button"; b.dataset.v = v; b.addEventListener("click", () => setPref(v)); vs.appendChild(b); }
+    const mkBtn = (id, label, d, fn) => { const b = mk("button"); b.id = id; b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.append(icon(d), mk("span", "dk-lab", label)); b.addEventListener("click", fn); return b; };
+    foot.append(who, vs,
+      mkBtn("dk-help-btn", "Shortcuts", "M5 8h14v9H5zM8 11h.01M12 11h.01M16 11h.01M8 14h8", openHelp),
+      mkBtn("dk-collapse", "Collapse sidebar", "M15 6l-6 6 6 6", toggleCollapse),
+      mkBtn("dk-out", "Sign out", "M10 5H5v14h5M14 8l4 4-4 4M18 12H9", () => el("web-signout").click()));
+    foot.appendChild(el("app-version"));
+    side.appendChild(foot);
+    // top bar
+    const top = mk("header"); top.id = "dk-top";
+    const h = mk("h1"); h.id = "dk-title";
+    const gp = mk("span"); gp.id = "dk-gpend"; gp.setAttribute("aria-live", "polite");
+    const sb = mk("button"); sb.id = "dk-search"; sb.type = "button"; sb.setAttribute("aria-label", "Search or jump to a page"); sb.append(mk("span", "", "Search or jump"), mk("kbd", "", MOD + " K")); sb.addEventListener("click", openPalette);
+    top.append(h, gp, sb);
+    // content column
+    const col = mk("div"); col.id = "dk-col"; const main = mk("main"); main.id = "main";
+    for (const n of [...body.children]) { if (/^(SCRIPT|STYLE|LINK)$/.test(n.tagName) || n.id === "view-login" || n.id === "toast" || n === side) continue; main.appendChild(n); }
+    col.append(top, main);
+    body.prepend(side, col);
+    // log form column and recent entries
+    const fw = mk("div"); fw.id = "dk-formwrap"; const fc = mk("div"); fc.id = "formcol";
+    for (const id of ["row-when", "form-txn", "form-transfer", "save", "cancel-edit", "delete-entry", "status"]) fc.appendChild(el(id));
+    const rc = mk("section"); rc.id = "dk-recent"; rc.setAttribute("aria-label", "Recent entries"); rc.append(mk("h2", "", "Recent entries"), mk("div")); rc.lastChild.id = "dk-recent-list";
+    fw.append(fc, rc); main.insertBefore(fw, el("view-events"));
+    for (const [a, b] of [["category", "subcategory"], ["description", "tags"]]) { /* label + control pairs sit two to a row */
+      for (const id of [a, b]) { const c = el(id), l = c.previousElementSibling; if (l && l.tagName === "LABEL") { const w = mk("div", "dk-f"); c.before(w); w.append(l, c); } }
+    }
+    // dashboard panels
+    const pn = (cls, ...els) => { els = els.filter(Boolean); const w = mk("div", "panel " + cls); els[0].before(w); w.append(...els); return w; };
+    const tag = (id, cls) => { const n = el(id); if (n) n.classList.add("pnl", cls); };
+    const prev = (id) => el(id).previousElementSibling;
+    const dc = el("dp-cash"), db = el("dp-budget"), da = el("dp-assets");
+    const hTrend = prev("dash-trend"), hCards = prev("dash-cards"), hCats = prev("dash-cat-hint"), hInc = prev("dash-income-plan"), hTop = prev("dash-top"), hPlan = prev("records-toggle");
+    const aH = ["as-net", "as-trend", "as-class", "as-ef", "as-stage", "as-inv"].map(prev);
+    el("slot-cash").classList.add("dk-slot"); el("slot-budget").classList.add("dk-slot"); el("slot-close").classList.add("dk-slot");
+    pn("p-now", dc.querySelector("h2"), el("dash-now"), el("dash-now-note"), el("cf-hero"));
+    el("sec-spend").classList.add("pnl", "p-spend");
+    tag("dash-events-section", "p-events"); tag("dash-livia-section", "p-livia"); tag("dash-person-section", "p-person");
+    pn("p-flow", el("sec-flow"), el("dash-sankey")); pn("p-trend", hTrend, el("dash-trend")); pn("p-acc", el("sec-acc"), el("dash-acc")); pn("p-months", el("sec-months"), el("months-hint"), el("months-table"));
+    pn("p-plan", hPlan, el("records-toggle"), el("plan-from-note")); pn("p-cards", hCards, el("dash-cards"));
+    const stack = mk("div", "dk-stack"); const pc = pn("p-cats", hCats, el("dash-cat-hint"), el("dash-cats")); pc.after(stack);
+    stack.append(pn("p-inc", hInc, el("dash-income-plan")), pn("p-top", hTop, el("dash-top")));
+    pn("p-ytd", el("ytd-heading"), el("dash-ytd"));
+    pn("p-needs", el("as-needs-h"), el("as-reg-msg"), el("as-needs")); pn("p-reg", el("sec-registry"), el("as-reg-body"));
+    pn("p-net", aH[0], el("as-net"), el("as-age")); pn("p-atrend", aH[1], el("as-trend")); pn("p-aclass", aH[2], el("as-class"), el("as-debt"));
+    pn("p-ef", aH[3], el("as-ef")); pn("p-stage", aH[4], el("as-stage")); pn("p-inv", aH[5], el("as-inv"));
+    el("as-mortgage-section").classList.add("pnl", "p-mort");
+    const pv = mk("section", "panel p-values"); pv.id = "dk-values"; pv.setAttribute("aria-label", "Asset values"); document.querySelector(".p-needs").before(pv);
+    // ledger: one toolbar, table and inspector
+    const vl = el("view-ledger"), tool = mk("div"); tool.id = "dk-ltool"; el("ld-nav").before(tool);
+    tool.append(el("ld-nav"), el("ld-type"), vl.querySelector(".ldtools"), el("ld-panel"));
+    const lw = mk("div"); lw.id = "dk-lwrap"; const lt = mk("div"); lt.id = "dk-ltable"; const insp = mk("aside"); insp.id = "dk-insp"; insp.hidden = true; insp.setAttribute("aria-label", "Entry details");
+    lw.append(lt, insp); el("ld-list").before(lw);
+    // calendar: month beside the day panel
+    const vc = el("view-cal"), split = mk("div"); split.id = "cal-split"; const cm = mk("div", "calmain"), cs = mk("aside", "calside"); cs.setAttribute("aria-label", "Day entries");
+    el("cal-nav").before(split); cm.append(...["cal-nav", "cal-metric", "cal-summary", "cal-msg", "cal-head", "cal-grid", "cal-key"].map(el)); cs.append(el("cal-day-title"), el("cal-day")); split.append(cm, cs);
+    buildPalette(); buildHelp();
+  }
+
+  function setPref(v) { pref = v; ls.set(KEY_VIEW, v); syncDesk(); }
+  function toggleCollapse() { collapsed = !collapsed; ls.set(KEY_COLL, collapsed ? "1" : "0"); document.body.classList.toggle("dk-collapsed", collapsed); const b = el("dk-collapse"); b.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar"); b.title = b.getAttribute("aria-label"); b.setAttribute("aria-expanded", String(!collapsed)); }
+  function expandAll() { if (typeof COLLAPSIBLE !== "undefined") for (const c of COLLAPSIBLE) setCollapsed(c, false, false); }
+  function restoreFolds() { if (typeof COLLAPSIBLE === "undefined") return; const sv = uiGet().collapsed || {}; for (const c of COLLAPSIBLE) setCollapsed(c, c.id in sv ? !!sv[c.id] : true, false); renderJump(); }
+
+  function enable() {
+    build(); on = true;
+    document.body.classList.add("desk"); document.body.classList.toggle("dk-collapsed", collapsed);
+    expandAll(); lastMode = null;
+    const b = el("dk-collapse"); b.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar"); b.title = b.getAttribute("aria-label"); b.setAttribute("aria-expanded", String(!collapsed));
+  }
+  function disable() {
+    on = false; document.body.classList.remove("desk", "dk-collapsed");
+    if (built) { el("dk-formwrap").hidden = false; closePalette(true); closeHelp(true); restoreFolds(); }
+  }
+  function paint() {
+    const c = cur(), t = el("dk-title");
+    document.querySelectorAll("#dk-side .dk-item").forEach((b) => { if (b.dataset.page === c) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    const ti = el("dk-side").querySelector('[data-page="transfer"]'); ti.hidden = !transfersEnabled;
+    const label = (PAGES.find((p) => p.id === c) || {}).label;
+    t.textContent = editing ? el("title").textContent : mode === "drill" ? "Explore" : TITLES[c] || label || "Expense Logger";
+    document.title = t.textContent + " · Expense Logger";
+    const id = webUser && webUser.id;
+    el("dk-who").textContent = webUser ? "Signed in as " + (webUser.first_name || webUser.username || "you") + (id ? ", ID " + id : "") : "";
+    document.querySelectorAll("#dk-viewsw button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === pref)));
+    const form = mode === "txn" || mode === "transfer"; el("dk-formwrap").hidden = !form;
+    if (form && lastMode !== mode) deskRecent();
+    if (c === "assets" && mode === "dash" && lastMode !== "assets") loadValues();
+    if (mode !== "ledger") closeInsp(true);
+    lastMode = c === "assets" && mode === "dash" ? "assets" : mode;
+  }
+  function backBtn() {
+    let bd = document.getElementById("dk-backdesk");
+    if (!bd) { bd = mk("div"); bd.id = "dk-backdesk"; const b = mk("button", "", "Desktop view"); b.type = "button"; b.addEventListener("click", () => setPref("desktop")); bd.appendChild(b); document.body.appendChild(bd); }
+    return bd;
+  }
+  function syncDesk() {
+    if (IN_TG || !webUser) return;
+    const want = wantDesk();
+    if (want && !on) enable(); else if (!want && on) disable();
+    if (on) paint();
+    const showBack = !on && !document.body.classList.contains("signedout") && (pref === "mobile" || window.innerWidth >= 760);
+    if (showBack || document.getElementById("dk-backdesk")) backBtn().classList.toggle("show", showBack);
+    if (on && mode === "ledger") deskLedger();
+  }
+  window.syncDesk = syncDesk;
+  let rz = 0; window.addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(syncDesk); });
+
+  // ---------- recent entries beside the Log form ----------
+  async function deskRecent() {
+    if (!on || !built) return;
+    const host = el("dk-recent-list"), seq = ++recentSeq, n = new Date();
+    const get = async (y, m) => { const r = await fetch("/api/ledger?" + new URLSearchParams({ year: y, month: m, type: "all", offset: 0, limit: 12 }), { headers: { "X-Telegram-Init-Data": initData } }); if (!r.ok) throw new Error("status " + r.status); return (await r.json()).entries || []; };
+    try {
+      let rows = await get(n.getFullYear(), n.getMonth() + 1);
+      if (rows.length < 12) { const p = new Date(n.getFullYear(), n.getMonth() - 1, 1); rows = rows.concat(await get(p.getFullYear(), p.getMonth() + 1)); }
+      if (seq !== recentSeq) return;
+      rows = rows.slice(0, 12); host.replaceChildren();
+      if (!rows.length) { host.appendChild(mk("p", "hint", "No entries yet.")); return; }
+      rows.forEach((e) => host.appendChild(entryNode(e)));
+    } catch { if (seq === recentSeq) host.replaceChildren(mk("p", "hint", "Could not load recent entries.")); }
+  }
+  window.deskRecent = deskRecent;
+  document.addEventListener("lgr:changed", () => { if (on && (mode === "txn" || mode === "transfer")) deskRecent(); });
+
+  // ---------- ledger table and inspector ----------
+  const COLS = [["date", "Date"], ["remarks", "Remarks"], ["category", "Category"], ["account", "Account"], ["amount", "Amount"]];
+  const remarksOf = (e) => e.description || (e.kind === "transfer" ? "Transfer" : e.subcategory || e.category || "");
+  const catOf = (e) => (e.kind === "transfer" ? "Transfer" : e.subcategory || e.category || "");
+  const accOf = (e) => (e.kind === "transfer" ? e.from + " \u2192 " + e.to : e.account || "");
+  const amtOf = (e) => (e.kind === "expense" ? -e.amount : e.amount);
+  const amtText = (e) => (e.kind === "transfer" ? fmtNat(e.amount, e.currency) : e.kind === "income" ? "+" + rp(e.amount) : rp(e.amount));
+  const sortVal = (e) => (sortKey === "date" ? (e.date || "") + " " + (e.time || "") : sortKey === "remarks" ? remarksOf(e).toLowerCase() : sortKey === "category" ? catOf(e).toLowerCase() : sortKey === "account" ? accOf(e).toLowerCase() : amtOf(e));
+  const sortedRows = () => ldEntries.map((e, i) => [e, i]).sort((a, b) => { const x = sortVal(a[0]), y = sortVal(b[0]); return (x < y ? -1 : x > y ? 1 : 0) * sortDir || a[1] - b[1]; }).map((p) => p[0]);
+  const shortDate = (d) => { const p = String(d).split("-"); return Number(p[2]) + " " + MONTHS[Number(p[1]) - 1].slice(0, 3); };
+
+  function deskLedger() {
+    if (!on || !built) return;
+    const host = el("dk-ltable"), had = host.contains(document.activeElement);
+    host.replaceChildren();
+    if (!ldEntries.length) { host.appendChild(mk("p", "hint", "No entries for this month and filter.")); closeInsp(true); return; }
+    const wrap = mk("div", "dk-tw"), t = mk("table", "dk-table"); t.setAttribute("aria-label", "Ledger entries");
+    const cg = mk("colgroup"); for (const c of ["c-date", "", "c-cat", "c-acc", "c-amt"]) cg.appendChild(mk("col", c)); t.appendChild(cg);
+    const hr = mk("tr");
+    for (const [k, label] of COLS) {
+      const th = mk("th", k === "amount" ? "num" : ""); th.scope = "col"; th.setAttribute("aria-sort", sortKey === k ? (sortDir === 1 ? "ascending" : "descending") : "none");
+      const b = mk("button", "dk-th", label); b.type = "button"; b.title = "Sort by " + label.toLowerCase();
+      if (sortKey === k) b.appendChild(mk("span", "", sortDir === 1 ? " \u25B2" : " \u25BC"));
+      b.addEventListener("click", () => { if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === "date" || k === "amount" ? -1 : 1; } deskLedger(); const nb = [...el("dk-ltable").querySelectorAll("th button")].find((x) => x.textContent.startsWith(label)); if (nb) nb.focus(); });
+      th.appendChild(b); hr.appendChild(th);
+    }
+    const hd = mk("thead"); hd.appendChild(hr); t.appendChild(hd);
+    const tb = mk("tbody"); const rows = sortedRows();
+    for (const e of rows) {
+      const tr = mk("tr", "dk-row"); tr.dataset.key = e.key; tr.tabIndex = -1; tr.setAttribute("aria-selected", String(e.key === sel));
+      const d = mk("td", "", shortDate(e.date)); d.title = e.date + (e.time ? " " + e.time : "");
+      const r = mk("td"); r.textContent = remarksOf(e); r.title = remarksOf(e);
+      const c = mk("td"), cm = mk("span", "m"); cm.append(catBadge(catOf(e), 20), mk("span", "", catOf(e))); c.appendChild(cm);
+      const a = mk("td"), am = mk("span", "m"); am.append(acctBadge(e.kind === "transfer" ? e.from : e.account, 16), mk("span", "", accOf(e))); a.appendChild(am);
+      const m = mk("td", "num" + (e.kind === "income" ? " in" : ""), amtText(e));
+      tr.append(d, r, c, a, m);
+      tr.addEventListener("click", () => selectRow(e.key, true)); tr.addEventListener("keydown", (ev) => { if (ev.target === tr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); selectRow(e.key, true); } });
+      tb.appendChild(tr);
+    }
+    t.appendChild(tb); wrap.appendChild(t); host.appendChild(wrap);
+    const first = tb.querySelector('[aria-selected="true"]') || tb.firstElementChild; if (first) first.tabIndex = 0;
+    if (sel && ldEntries.some((e) => e.key === sel)) { showInsp(ldEntries.find((e) => e.key === sel)); if (had) { const r = tb.querySelector('[aria-selected="true"]'); if (r) r.focus({ preventScroll: true }); } } else closeInsp(true);
+  }
+  window.deskLedger = deskLedger;
+  function selectRow(key, focus) {
+    const e = ldEntries.find((x) => x.key === key); if (!e) return; sel = key;
+    document.querySelectorAll("#dk-ltable tr.dk-row").forEach((r) => { const on_ = r.dataset.key === key; r.setAttribute("aria-selected", String(on_)); r.tabIndex = on_ ? 0 : -1; if (on_ && focus) { r.focus({ preventScroll: true }); r.scrollIntoView({ block: "nearest" }); } });
+    showInsp(e);
+  }
+  function showInsp(e) {
+    const box = el("dk-insp"), n = entryNode(e), det = n.querySelector(".edetail");
+    box.replaceChildren(); box.hidden = false; el("dk-lwrap").classList.add("has-insp");
+    const hd = mk("div", "dk-ihead"), t = mk("div", "t", remarksOf(e)), a = mk("div", "a" + (e.kind === "income" ? " in" : ""), amtText(e));
+    const x = mk("button", "dk-icbtn", "\u00D7"); x.type = "button"; x.setAttribute("aria-label", "Close details"); x.addEventListener("click", () => closeInsp(false));
+    hd.append(catBadge(catOf(e), 36), t, a, x);
+    det.hidden = false; box.append(hd, det);
+    inspCtx = { e, edit: det.querySelector(".btns .ghost") };
+  }
+  function closeInsp(quiet) {
+    const had = !el("dk-insp").hidden; el("dk-insp").hidden = true; el("dk-lwrap").classList.remove("has-insp"); inspCtx = null;
+    if (!quiet) { const k = sel; sel = null; document.querySelectorAll("#dk-ltable tr.dk-row").forEach((r) => r.setAttribute("aria-selected", "false")); const r = [...document.querySelectorAll("#dk-ltable tr.dk-row")].find((x) => x.dataset.key === k); if (r && had) r.focus({ preventScroll: true }); }
+  }
+  function moveSel(d) {
+    const rows = [...document.querySelectorAll("#dk-ltable tbody tr")]; if (!rows.length) return;
+    let i = rows.findIndex((r) => r.dataset.key === sel); i = i < 0 ? (d > 0 ? 0 : rows.length - 1) : Math.min(rows.length - 1, Math.max(0, i + d));
+    selectRow(rows[i].dataset.key, true);
+  }
+
+  // ---------- command palette and shortcut help ----------
+  let pal, palIn, palList, palItems = [], palIdx = 0, palPrev = null, help, helpPrev = null;
+  const palOpen = () => !!pal && !pal.hidden, helpOpen = () => !!help && !help.hidden;
+  function overlay(id, label) { const o = mk("div", "dk-overlay"); o.id = id; o.hidden = true; const d = mk("div", "dk-dlg"); d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", label); o.appendChild(d); o.addEventListener("mousedown", (ev) => { if (ev.target === o) { if (id === "dk-pal") closePalette(); else closeHelp(); } }); document.body.appendChild(o); return o; }
+  function buildPalette() {
+    pal = overlay("dk-pal", "Command palette"); const d = pal.firstChild;
+    palIn = mk("input"); palIn.id = "dk-pal-in"; palIn.type = "text"; palIn.placeholder = "Search entries, go to a page, or run an action"; palIn.autocomplete = "off"; palIn.setAttribute("role", "combobox"); palIn.setAttribute("aria-expanded", "true"); palIn.setAttribute("aria-controls", "dk-pal-list"); palIn.setAttribute("aria-label", "Command palette");
+    palList = mk("ul"); palList.id = "dk-pal-list"; palList.setAttribute("role", "listbox"); palList.setAttribute("aria-label", "Results");
+    d.append(palIn, palList);
+    palIn.addEventListener("input", () => { palIdx = 0; renderPal(); });
+    palIn.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowDown") { ev.preventDefault(); palIdx = Math.min(palItems.length - 1, palIdx + 1); renderPal(true); }
+      else if (ev.key === "ArrowUp") { ev.preventDefault(); palIdx = Math.max(0, palIdx - 1); renderPal(true); }
+      else if (ev.key === "Enter") { ev.preventDefault(); runPal(palIdx); }
+      else if (ev.key === "Tab") ev.preventDefault();
+    });
+  }
+  function palSource(q) {
+    const s = q.trim(), l = s.toLowerCase(), out = [];
+    for (const p of PAGES) { if (p.id === "transfer" && !transfersEnabled) continue; if (!l || ("go to " + p.label).toLowerCase().includes(l) || p.label.toLowerCase().includes(l)) out.push({ label: "Go to " + p.label, hint: "G " + p.key, run: () => go(p.id) }); }
+    const acts = [["New entry", "N", newEntry], ["This month", "0", thisMonth], [collapsed ? "Expand sidebar" : "Collapse sidebar", "", toggleCollapse], ["Keyboard shortcuts", "?", () => setTimeout(openHelp, 0)], ["Sign out", "", () => el("web-signout").click()]];
+    for (const [label, hint, run] of acts) if (!l || label.toLowerCase().includes(l)) out.push({ label, hint, run });
+    if (s) out.push({ label: "Search entries for \u201C" + s + "\u201D", hint: "Ledger", run: () => searchLedger(s) });
+    return out;
+  }
+  function renderPal(keep) {
+    palItems = palSource(palIn.value); palList.replaceChildren();
+    palItems.forEach((it, i) => { const li = mk("li"); li.id = "dk-opt-" + i; li.setAttribute("role", "option"); li.setAttribute("aria-selected", String(i === palIdx)); li.append(mk("span", "", it.label), mk("span", "k", it.hint || "")); li.addEventListener("mousedown", (ev) => { ev.preventDefault(); runPal(i); }); palList.appendChild(li); });
+    if (!palItems.length) palList.appendChild(mk("li", "", "Nothing matches"));
+    palIn.setAttribute("aria-activedescendant", palItems.length ? "dk-opt-" + palIdx : "");
+    if (keep) { const a = palList.children[palIdx]; if (a && a.scrollIntoView) a.scrollIntoView({ block: "nearest" }); }
+  }
+  function runPal(i) { const it = palItems[i]; if (!it) return; closePalette(true); it.run(); }
+  function openPalette() { if (!on) return; closeHelp(true); palPrev = document.activeElement; palIn.value = ""; palIdx = 0; pal.hidden = false; renderPal(); palIn.focus(); }
+  function closePalette(quiet) { if (!pal || pal.hidden) return; pal.hidden = true; if (!quiet && palPrev && palPrev.focus) palPrev.focus(); }
+  const KEYS = [["N", "New entry"], ["G then L, C, E", "Go to Ledger, Calendar, Events"], ["G then D, B, A", "Go to Cashflow, Budget, Assets"], ["G then N, T, X, I", "Go to Log, Transfer, Month close, Import statement"], ["[ and ]", "Previous and next month"], ["0", "This month"], ["/", "Search the Ledger"], ["J / K or arrows", "Move through Ledger rows"], ["E", "Edit the selected row"], [MOD + " K", "Command palette"], ["?", "This help"], ["Esc", "Close a panel or dialog"]];
+  function buildHelp() {
+    help = overlay("dk-help", "Keyboard shortcuts"); const d = help.firstChild;
+    const dl = mk("dl", "dk-keys"); for (const [k, v] of KEYS) { const dt = mk("dt"); dt.appendChild(mk("kbd", "", k)); dl.append(dt, mk("dd", "", v)); }
+    const foot = mk("div", "dk-dlgfoot"), lab = mk("label"), cb = mk("input"); cb.type = "checkbox"; cb.id = "dk-sc-toggle"; cb.checked = shortcuts;
+    cb.addEventListener("change", () => { shortcuts = cb.checked; ls.set(KEY_SC, shortcuts ? "1" : "0"); });
+    lab.append(cb, document.createTextNode("Keyboard shortcuts on"));
+    const x = mk("button", "", "Close"); x.type = "button"; x.id = "dk-help-close"; x.addEventListener("click", () => closeHelp());
+    foot.append(lab, x); d.append(mk("h2", "", "Keyboard shortcuts"), dl, foot);
+  }
+  function openHelp() { if (!on) return; closePalette(true); helpPrev = document.activeElement; el("dk-sc-toggle").checked = shortcuts; help.hidden = false; el("dk-help-close").focus(); }
+  function closeHelp(quiet) { if (!help || help.hidden) return; help.hidden = true; if (!quiet && helpPrev && helpPrev.focus) helpPrev.focus(); }
+
+  // ---------- asset values: an inline-editable table; each saved value goes into the month-end snapshot ----------
+  let valMonth = null, valData = null, valSeq = 0;
+  const curMonth = () => { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0"); };
+  const addMonth = (m, d) => { const dt = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + d, 1); return dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0"); };
+  const monthLabel = (m) => MONTHS[Number(m.slice(5, 7)) - 1] + " " + m.slice(0, 4);
+  const money = (v, cur) => (cur === "IDR" ? rp(v) : fmtNat(v, cur));
+  async function loadValues() {
+    if (!on || !built) return;
+    if (!valMonth) valMonth = new Date().getDate() <= 10 ? addMonth(curMonth(), -1) : curMonth();
+    const seq = ++valSeq, box = el("dk-values");
+    try { const d = await api("GET", "/api/assetvalues?month=" + valMonth); if (seq !== valSeq) return; valData = d; drawValues(); }
+    catch (e) { if (seq === valSeq) box.replaceChildren(mk("h2", "", "Asset values"), mk("p", "hint", "Could not load asset values. " + (e.message || ""))); }
+  }
+  const valInputs = () => [...document.querySelectorAll("#dk-values input.dk-val:not(:disabled)")];
+  const valDirty = () => valInputs().filter((x) => x.value.trim() !== "" && x.value.trim() !== x.dataset.saved);
+  const fxDirty = () => [...document.querySelectorAll("#dk-values input.dk-fxin")].filter((x) => x.value.trim() !== x.dataset.saved);
+  function valState() {
+    const n = valDirty().length, s = document.getElementById("dk-vsave"), x = document.getElementById("dk-vdiscard"); if (!s) return;
+    s.disabled = n === 0; s.textContent = n ? "Save " + n + (n === 1 ? " value" : " values") : "Save values"; x.disabled = n === 0 && fxDirty().length === 0;
+    valInputs().forEach((i) => i.classList.toggle("dirty", i.value.trim() !== "" && i.value.trim() !== i.dataset.saved));
+  }
+  function drawValues() {
+    const box = el("dk-values"), d = valData; box.replaceChildren();
+    const head = mk("div", "dk-vhead"), nav = mk("div", "dk-vnav");
+    const prev = mk("button", "", "\u2039"); prev.type = "button"; prev.id = "dk-vprev"; prev.setAttribute("aria-label", "Previous month");
+    const next = mk("button", "", "\u203A"); next.type = "button"; next.id = "dk-vnext"; next.setAttribute("aria-label", "Next month"); next.disabled = valMonth >= curMonth();
+    const move = (k) => { if (valDirty().length || fxDirty().length) { el("dk-vmsg").textContent = "Save or discard your changes before changing the month."; return; } valMonth = addMonth(valMonth, k); loadValues(); };
+    prev.addEventListener("click", () => move(-1)); next.addEventListener("click", () => move(1));
+    nav.append(prev, mk("strong", "", monthLabel(valMonth)), next);
+    head.append(mk("h2", "", "Asset values"), nav); box.appendChild(head);
+    if (d.not_ready) { box.appendChild(mk("p", "hint", "The asset registry is not set up yet. Run migration_v11_asset_registry.sql in Supabase.")); return; }
+    box.appendChild(mk("p", "hint", "Fill in the values for " + monthLabel(valMonth) + " (Enter moves to the next line), then press Save. They go into the snapshot dated " + niceDate(d.snapshot_date) + ". Lines you leave empty keep their last value and stay marked as needing an update."));
+    const bar = mk("div", "dk-vbar"), sv = mk("button", "", "Save values"), dc = mk("button", "", "Discard"), msg = mk("span", "hint");
+    sv.type = "button"; sv.id = "dk-vsave"; sv.disabled = true; dc.type = "button"; dc.id = "dk-vdiscard"; dc.disabled = true; msg.id = "dk-vmsg"; msg.setAttribute("role", "status"); msg.setAttribute("aria-live", "polite");
+    sv.addEventListener("click", saveAll); dc.addEventListener("click", () => { document.querySelectorAll("#dk-values input.dk-val, #dk-values input.dk-fxin").forEach((i) => { i.value = i.dataset.saved; i.removeAttribute("aria-invalid"); }); msg.textContent = "Changes discarded."; valState(); });
+    bar.append(sv, dc, msg); box.appendChild(bar);
+    if (d.closed) box.appendChild(mk("p", "hint", d.closed));
+    const foreign = [...new Set(d.rows.filter((r) => r.editable && r.currency !== "IDR").map((r) => r.currency))];
+    if (foreign.length) {
+      const fx = mk("div", "dk-fx");
+      for (const c of foreign) {
+        const lab = mk("label", "", c + " rate (Rp per 1 " + c + ")"), inp = mk("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.className = "dk-fxin"; inp.dataset.cur = c; inp.id = "dk-fx-" + c; inp.disabled = !!d.closed;
+        const f = d.fx[c]; inp.value = f ? String(f.rate) : ""; inp.setAttribute("aria-label", c + " rate"); inp.dataset.saved = inp.value; inp.addEventListener("input", valState);
+        lab.htmlFor = inp.id; fx.append(lab, inp, mk("span", "hint", f ? (f.source === "carried" ? "carried from " + niceDate(f.date) : "this month") : "needed to value " + c + " lines"));
+      }
+      box.appendChild(fx);
+    }
+    const wrap = mk("div", "dk-tw"), tb = mk("table", "dk-table dk-vtable"); tb.setAttribute("aria-label", "Asset values for " + monthLabel(valMonth));
+    const cg = mk("colgroup"); for (const c of ["", "c-last", "c-new", "c-idr", "c-st"]) cg.appendChild(mk("col", c)); tb.appendChild(cg);
+    const hr = mk("tr"); for (const [h, cls] of [["Line", ""], ["Last value", "num"], ["Value for " + monthLabel(valMonth), "num"], ["In IDR", "num"], ["Status", ""]]) { const th = mk("th", cls); th.scope = "col"; th.appendChild(mk("span", "dk-th", h)); hr.appendChild(th); }
+    const hd = mk("thead"); hd.appendChild(hr); tb.appendChild(hd);
+    const body = mk("tbody"); let total = 0, committed = null;
+    const order = [...d.rows].sort((a, b) => (b.editable - a.editable) || a.asset_class.localeCompare(b.asset_class) || a.platform.localeCompare(b.platform) || a.name.localeCompare(b.name));
+    for (const r of order) {
+      const k = r.platform + "\u0000" + r.name, tr = mk("tr", "dk-vrow"); tr.dataset.key = k;
+      const first = mk("td"); first.append(mk("div", "dk-vname", r.platform + " \u00B7 " + r.name), mk("div", "hint", r.asset_class + (r.currency !== "IDR" ? " \u00B7 " + r.currency : "")));
+      const last = mk("td", "num", r.prev ? money(r.prev.value_native, r.currency) : "\u2013"); if (r.prev) last.title = "as of " + r.prev.date;
+      const cell = mk("td", "num"), idr = mk("td", "num");
+      const shown = r.calculated || r.current || r.prev; const idrv = shown ? shown.idr_value : null; if (idrv != null) total += idrv; if (r.calculated) committed = r.calculated;
+      if (r.editable) {
+        const inp = mk("input", "dk-val"); inp.type = "text"; inp.inputMode = "decimal"; inp.dataset.key = k; inp.dataset.cur = r.currency; inp.disabled = !!d.closed;
+        inp.setAttribute("aria-label", r.platform + " " + r.name + " value for " + monthLabel(valMonth)); inp.placeholder = r.prev ? String(r.prev.value_native) : "0";
+        inp.value = r.current ? String(r.current.value_native) : ""; inp.dataset.saved = inp.value;
+        inp.addEventListener("input", valState);
+        inp.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); saveAll(); }
+          else if (ev.key === "Enter") { ev.preventDefault(); const all = valInputs(), n = all[all.indexOf(inp) + 1]; if (n) { n.focus(); n.select(); } else sv.focus(); }
+          else if (ev.key === "Escape") { inp.value = inp.dataset.saved; inp.removeAttribute("aria-invalid"); ev.stopPropagation(); valState(); }
+        });
+        cell.appendChild(inp);
+      } else cell.appendChild(mk("span", "hint", r.calculated ? "From the schedule" : "Calculated"));
+      idr.textContent = idrv == null ? "\u2013" : rp(idrv);
+      const st = mk("td"); const chip = mk("span", "dk-chip " + (!r.editable ? "auto" : r.stale ? "stale" : "ok"), !r.editable ? "Calculated by the app" : r.stale ? "Needs update" : "Up to date"); st.appendChild(chip);
+      if (r.editable && r.valued_on) st.appendChild(mk("div", "hint", "valued " + niceDate(r.valued_on)));
+      if (r.calculated) st.appendChild(mk("div", "hint", r.calculated.remaining_payments + " instalments left"));
+      tr.append(first, last, cell, idr, st); body.appendChild(tr);
+    }
+    tb.appendChild(body); wrap.appendChild(tb); box.appendChild(wrap);
+    box.appendChild(mk("p", "hint dk-vtotal", "Net worth in this snapshot: " + rp(total) + (d.rows.some((r) => r.editable && !r.current) ? " (lines not saved yet use their last value)" : "")));
+    if (committed) box.appendChild(mk("p", "hint", "Mortgage: net worth counts the principal still outstanding. The " + committed.remaining_payments + " instalments still to come (" + rp(committed.committed) + ") are committed payments, not subtracted again."));
+  }
+  let valSaving = Promise.resolve();
+  function saveAll() {
+    const msg = el("dk-vmsg"), dirty = valDirty(); if (!dirty.length) { msg.textContent = fxDirty().length ? "Enter at least one value to save a new rate." : "Nothing to save."; return; }
+    const values = [], fx = {}; let bad = null;
+    for (const inp of dirty) {
+      const r = evalAmount(inp.value.trim(), inp.dataset.cur !== "IDR");
+      if (!r.ok || r.value < 0 && !/Liab/.test(inp.closest("tr").textContent)) { inp.setAttribute("aria-invalid", "true"); bad = bad || inp; continue; }
+      inp.removeAttribute("aria-invalid"); const [platform, name] = inp.dataset.key.split("\u0000"); values.push({ platform, name, value_native: r.value });
+    }
+    if (bad) { msg.textContent = "Check the highlighted value: " + bad.getAttribute("aria-label") + "."; bad.focus(); return; }
+    for (const f of document.querySelectorAll("#dk-values input.dk-fxin")) { const r = evalAmount(f.value, true); if (r.ok && r.value > 0) fx[f.dataset.cur] = r.value; }
+    const body = { month: valMonth, values }; if (Object.keys(fx).length) body.fx = fx;
+    msg.textContent = "Saving\u2026"; el("dk-vsave").disabled = true;
+    valSaving = valSaving.then(async () => {
+      try {
+        await api("PUT", "/api/assetvalues", body);
+        yearCache.clear(); swrInvalidatePrefix("dash:"); if (typeof loadRegistry === "function") loadRegistry(true);
+        valData = await api("GET", "/api/assetvalues?month=" + valMonth); drawValues();
+        el("dk-vmsg").textContent = "Saved " + values.length + (values.length === 1 ? " value" : " values") + " into the snapshot of " + niceDate(valData.snapshot_date) + ".";
+      } catch (e) { const m2 = el("dk-vmsg"); if (m2) m2.textContent = (e.message || "Could not save") + "."; valState(); }
+    });
+  }
+
+  // ---------- keyboard ----------
+  const GO = { i: "import", l: "ledger", c: "cal", e: "events", d: "cash", b: "budget", a: "assets", n: "txn", t: "transfer", x: "close" };
+  const gPend = (on_) => { clearTimeout(gTimer); el("dk-gpend").textContent = on_ ? "G \u2026" : ""; window.__dkG = on_; if (on_) gTimer = setTimeout(() => gPend(false), 1500); };
+  document.addEventListener("keydown", (ev) => {
+    if (!on) return;
+    const mod = ev.ctrlKey || ev.metaKey;
+    if (mod && !ev.altKey && ev.key.toLowerCase() === "k") { ev.preventDefault(); palOpen() ? closePalette() : openPalette(); return; }
+    const dlg = palOpen() ? pal : helpOpen() ? help : null;
+    if (dlg && ev.key === "Tab") { const f = [...dlg.querySelectorAll("button, input")].filter((x) => !x.disabled); if (f.length) { const i = f.indexOf(document.activeElement), n = ev.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length; ev.preventDefault(); f[n].focus(); } return; }
+    if (ev.key === "Escape") {
+      if (palOpen()) { closePalette(); return; } if (helpOpen()) { closeHelp(); return; }
+      if (typing(ev.target)) { ev.target.blur(); return; }
+      if (mode === "ledger" && inspCtx) { closeInsp(false); return; }
+      return;
+    }
+    if (!shortcuts || dlg || mod || ev.altKey || typing(ev.target)) return;
+    const k = ev.key;
+    if (window.__dkG) { gPend(false); const id = GO[k.toLowerCase()]; if (id && !(id === "transfer" && !transfersEnabled)) { ev.preventDefault(); go(id); } return; }
+    if (k === "g" || k === "G") { ev.preventDefault(); gPend(true); }
+    else if (k === "n" || k === "N") { ev.preventDefault(); newEntry(); }
+    else if (k === "?") { ev.preventDefault(); openHelp(); }
+    else if (k === "/") { ev.preventDefault(); if (mode !== "ledger") go("ledger"); setTimeout(() => el("ld-q").focus(), 0); }
+    else if (k === "[" || k === "]") { const id = mode === "ledger" ? "ld" : mode === "cal" ? "cal" : mode === "dash" ? "dash" : null; if (id) { ev.preventDefault(); el(id + (k === "[" ? "-prev" : "-next")).click(); } }
+    else if (k === "0") { ev.preventDefault(); thisMonth(); }
+    else if (mode === "ledger" && (k === "j" || k === "J" || k === "ArrowDown")) { ev.preventDefault(); moveSel(1); }
+    else if (mode === "ledger" && (k === "k" || k === "K" || k === "ArrowUp")) { ev.preventDefault(); moveSel(-1); }
+    else if (mode === "ledger" && (k === "e" || k === "E") && inspCtx && inspCtx.edit) { ev.preventDefault(); inspCtx.edit.click(); }
+  });
+})();
 </script>
 </body>
 </html>

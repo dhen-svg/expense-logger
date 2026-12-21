@@ -26,16 +26,23 @@ export function buildEvents(rows, rules = DEFAULT_RULES) {
   });
   return events;
 }
-// Compares events with ledger entries from /api/ledger. A line is "in the ledger" when an unused entry has the same account, amount and a date within 2 days.
+// Compares events with ledger entries from /api/ledger. A line is "in the ledger" when an unused entry has the same account, amount and a
+// date within 2 days. Same-day matches are taken first, then the nearest day, so two equal amounts on different days pair up correctly.
+// Each matched event gets e.match (the ledger entry). ledgerOnly lists the Jago entries in the statement's period that no line matched (jagoEntries is every Jago entry in the period, for re-pairing).
+const isJago = (x) => (x.kind === "transfer" ? x.from === ACCOUNT || x.to === ACCOUNT : x.account === ACCOUNT);
+const dayGap = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
+const same = (x, e) => Math.abs(x.amount - e.amount) < 1 && (e.kind === "transfer" ? x.kind === "transfer" && x.from === e.from && x.to === e.to : x.kind === e.kind && x.account === ACCOUNT);
 export function matchLedger(events, entries) {
-  const used = new Set(), inLedger = [], toAdd = [], skipped = [], dd = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 86400000;
-  for (const e of events) {
-    if (e.kind === "skip") { skipped.push(e); continue; }
-    const hit = entries.find((x) => !used.has(x) && dd(x.date, e.date) <= 2 && Math.abs(x.amount - e.amount) < 1 &&
-      (e.kind === "transfer" ? x.kind === "transfer" && x.from === e.from && x.to === e.to : x.kind === e.kind && x.account === ACCOUNT));
-    if (hit) { used.add(hit); inLedger.push({ event: e, entry: hit }); } else toAdd.push(e);
+  const used = new Set(), skipped = [], todo = events.filter((e) => { if (e.kind === "skip") { skipped.push(e); return false; } e.match = null; return true; });
+  for (const limit of [0, 1, 2]) for (const e of todo) {
+    if (e.match) continue;
+    const hit = entries.find((x) => !used.has(x) && dayGap(x.date, e.date) <= limit && same(x, e));
+    if (hit) { used.add(hit); e.match = hit; }
   }
-  return { inLedger, toAdd, skipped };
+  const dates = events.map((e) => e.date).sort(), from = dates[0], to = dates[dates.length - 1];
+  return { inLedger: todo.filter((e) => e.match).map((e) => ({ event: e, entry: e.match })), toAdd: todo.filter((e) => !e.match), skipped,
+    ledgerOnly: entries.filter((x) => !used.has(x) && isJago(x) && x.date >= from && x.date <= to),
+    jagoEntries: entries.filter((x) => isJago(x) && x.date >= from && x.date <= to) };
 }
 // A CSV from the reader (jago.js toCsv) back into rows, so a processed file can be loaded instead of the PDF.
 export function parseCsv(text) {

@@ -239,3 +239,147 @@ Upload `index.html` and the `functions` folder (changed: `dashboard.js`). No mig
 
 ### Deploy
 `index.html` and `functions/api/dashboard.js`. No migration.
+
+## v2.3.6 — 2026-12-12 (Ledger)
+
+1. **You keep your place after an edit or a delete.** Cancelling or saving an edit, or deleting an entry, returns to the same spot in the list, even deep in a long month (the list loads as many pages as it needs to get back there).
+2. **A shorter top of the screen.** Search and a **Filters** button share one row. Under Filters: the account chips (**All** plus your four most used accounts, **+N more** for the rest, the chosen one always visible) and the quick filters. The button shows how many filters are on ("Filters · 2"), and the summary line names them. The "Load a Jago statement" link moved to the bottom of the list. The first entry now starts about 100 px higher.
+3. **Same month controls as the Dashboard and Calendar.** A month bar stays at the top once you scroll away from the month control, **This month** brings you back to now, and you can swipe left or right to change month (also when the swipe starts on an entry; not on buttons; not into the future).
+4. **The list loads by itself.** Scroll toward the end and the next 100 entries load automatically. The Show more button is still there as a fallback.
+5. **Quick filters: Not tagged and No remarks.** Not tagged = spending nobody is ticked on under "Used by". No remarks = entries with an empty description. One at a time, and they combine with account, type and search. The server takes a new `flag` setting on `/api/ledger`.
+
+### Deploy
+`index.html` and `functions/api/ledger.js`. No migration.
+
+## v2.4.0 — 2026-12-15 (Events and Transfer)
+
+### Events
+1. **An Events page** — reached from **Manage events** on the Log form and on the Dashboard's events block. Each event shows what has been spent against its budget (progress bar, % used, amount left or over) and how many entries it has. **See spending** opens the event's Explore page and Back returns to the Events page.
+2. **Create, edit, archive and restore events in the app** — name (up to 60 characters) and an optional budget (a sum such as 3000000+2000000 works). Emptying the budget removes it. Duplicate names are refused. Archived events sit behind **Show archived**, keep their entries, and disappear from the Log form's event list until restored.
+3. **Server:** `/api/events` now also creates (POST) and changes (PATCH) events, and `GET /api/events?all=1&totals=1` returns every event with what has been spent. The Log form still gets active events only.
+
+### Fix
+4. **An entry could not be taken out of an event.** Editing an entry and choosing "No event" kept the old event. The form now says explicitly which event the entry belongs to, including none. Editing an entry that belongs to an archived event shows it as "(archived)" so saving does not drop it.
+
+### Transfer form
+5. **Usual routes** — the routes you transfer along most (e.g. Jago → Gopay) are one-tap chips at the top and fill both accounts.
+6. **From and To are chips** like the Log form: the four accounts you use most, **+N more** for the rest, foreign-currency accounts labelled "(USD)". **Swap** exchanges the two. The amount fields accept sums (500000+25000) with a live preview, in the currency of the account they belong to.
+7. The server sends `routes` and `account_use` with the form options (`functions/api/options.js`).
+
+### Layout
+8. Text under a title inside the summary cards (events, Livia claimable) no longer sits indented, and the empty message area under the event form is gone.
+
+### Deploy
+Upload `index.html` and the whole `functions` folder (changed: `events.js`, `expenses.js`, `options.js`). No migration: the events table from `migration_v9` already has everything used.
+
+## v2.5.0 — 2026-12-16 (Asset registry)
+
+1. **Asset registry** — your 47 lines (cash, investments, property, vehicles, retirement plans, liabilities) from asset_registry_clean_v2.xlsx, each with a kind, a currency, an optional logger account and **how it is updated**: From the ledger, Priced, Monthly, Calculated or Yearly. No amounts are stored.
+2. **Needs update** at the top of the Assets tab: lines that are overdue or due within 7 days, oldest first, with what to do and how long ago it was ("Cash · From the ledger · Verify the balance · last updated 6 Nov 2026 (40 days ago)"). Lines of one platform that are due for the same reason are grouped, and one **Mark updated** stamps them all. An amber dot on the Assets tab shows when something is due.
+3. **Edit the rhythm** — tap a line in the (folded) Asset registry to change how it is updated, how many days between updates, or the last-updated date; stamp it **Updated today**; or archive and restore it. **+ Add asset** adds a new line; its rhythm follows its kind.
+4. **As-of dates follow your snapshots** — a line counts as updated on the later of its own date and the newest month-end snapshot that contains it.
+5. Defaults: cash and bank 31 days (verify against the real balance), investments 31 days (priced; you did not give a rhythm for them, so change it if you like), retirement plans 31 days, property and vehicles 365 days, mortgage and the partner payable calculated (never stale).
+6. Server: `/api/registry` (list, add, change; changes can stamp several lines at once). The health check now lists the table and its migration.
+
+### Deploy
+Run `migration_v11_asset_registry.sql` in Supabase, then upload `index.html` and the `functions` folder. See DEPLOY_ASSET_REGISTRY.md.
+
+## v2.6.0 — 2026-12-17 (Telegram lite view)
+
+Inside Telegram the app now starts in a **lite view**, focused on logging and on this month. The analysis, assets and month-close screens are meant to move to a web version later.
+
+**Left out of lite**
+- The **Assets** and **Close** tabs, and everything in them (registry, mortgage, net worth, reports).
+- On Cashflow: Money flow (Sankey), Month by month, Money in and out by account, the Months table, and the Month / Year-to-date switch. Lite is always *this month*.
+- On Budget: the plan switch, Income against plan, and the Year-to-date chart. Lite always counts the plan **from September 2026**.
+- On the Ledger: the "Load a Jago statement" link.
+- The Close shortcut when the app is opened with it falls back to Cashflow. No asset registry request is made and the Assets dot is not shown.
+
+**Kept in lite:** Log, Transfer, Ledger (search, filters, edit), Calendar, Events, and on the Dashboard: Right now, Kept, where the money goes and comes from, spending against plan, by category, biggest deviations, By event, Livia, By person.
+
+**Show full view** — a small button at the very bottom of the Dashboard switches the full app back on (and **Back to lite view** returns). The choice is remembered on that phone. It is there because the web version does not exist yet, so Assets, Close and the statement import stay reachable meanwhile. The full view uses your saved plan choice again.
+
+**Not changed:** the server and the database. No migration. Only `index.html` changed.
+Tests: `test/lite.ui.test.py` (29 checks); the existing UI tests now start in the full view so they keep testing the full app.
+
+## v2.7.0 — 2026-12-18 (Web version)
+
+1. **The app opens in a normal browser.** Open the Cloudflare address in any browser: if you are not signed in you see a sign-in screen with Telegram's **Log in with Telegram** button. After you confirm in Telegram and your ID is on the allowed list, you are in for 30 days. In a browser it is always the **full** app (all Dashboard tabs, Assets, Close, statement import). Inside Telegram nothing changes.
+2. **Sign-in messages that say what to do:** web sign-in switched off (add `ALLOWED_USER_IDS`), the bot's name not found, the button script blocked, an account that is not allowed (it shows that account's Telegram ID so it can be added), and an answer from Telegram that fails the check.
+3. **Sign out** at the bottom of the Dashboard (web only). It also clears the data kept in that browser.
+4. **Your Telegram ID** is shown at the bottom of the Dashboard, in Telegram and on the web, so you and Livia can read it off and add it to the allowed list. While no list is set, a short note says that anyone who finds the bot can open the app.
+5. The old dead end ("Open this from the Telegram bot menu, not a browser") is gone.
+
+The server side of this (the signed cookie, `functions/api/auth/*`, the allowed list in `ALLOWED_USER_IDS`, same-site checks on every change) was already in the project; this version adds the browser side. See DEPLOY_WEB.md for the set-up steps, in the right order so that nobody is locked out.
+
+### Deploy
+`index.html` and the `functions` folder. No migration. Then follow DEPLOY_WEB.md.
+
+## v2.8.0 — 2026-12-20 (Web version: desktop layout)
+A professional desktop layout for the browser version. Phones and Telegram keep exactly the layout they had (checked pixel by pixel against v2.7.0; only the version badge text differs).
+
+### New features
+- **Desktop shell** (browser only, signed in, window at least 1024 px wide): sidebar (Capture, Review, Analyze, Manage), top bar with the page title, and a content area up to 1400 px. The sidebar shows "Signed in as X, ID n", the Auto / Desktop / Mobile switch, Shortcuts, Collapse and Sign out. The redundant Sign out row and Telegram ID line are hidden on desktop.
+- **Auto / Desktop / Mobile switch:** Mobile shows the phone layout on a wide window (a small "Desktop view" button brings it back); Desktop forces the desktop layout on a narrower window. Remembered in this browser.
+- **Log:** a tighter form (Save visible in a 900 px window) with the 12 most recent entries beside it.
+- **Ledger:** one toolbar (month, type, search, account chips, quick filters), a sortable table (Date, Remarks, Category, Account, Amount), and an inspector panel with Edit and Delete. More rows load by themselves near the end.
+- **Calendar:** the month on the left, the day panel on the right.
+- **Dashboard pages as panel grids:** Cashflow, Budget and Assets lay out in cards (for example By category beside Income against plan and Biggest deviations). Everything is open on desktop (folding stays a phone feature). Charts are capped at about 300 px. The Months table has compact one-line rows.
+- **Command palette** (Ctrl or Cmd + K): jump to any page, run an action, or search the Ledger by typing.
+- **Keyboard shortcuts:** N new entry, G then L/C/E/D/B/A/N/T/X to go to a page, [ and ] change month, 0 this month, / search, J/K or arrows move through Ledger rows, E edit, Esc close, ? help. They never fire while typing, and can be switched off in the help dialog (remembered).
+
+### Fixes
+- The out-of-date-server note under Budget no longer names a version number.
+- Calendar tint text now meets 4.5:1 contrast on desktop (the dark-mode "-450 rb" labels were 1.4:1); the over-plan note is darker in light mode on desktop.
+- Editing an entry from the Recent panel on the Log page now returns to the Log page (it used to jump to the Ledger).
+- `swrInvalidatePrefix("ledger:")` now dispatches `lgr:changed`, so the desktop Recent panel refreshes after any change.
+
+### Tests
+- New: `test/desk.ui.test.py` (72 checks) with `test/_deskkit.py`. Three older UI tests now freeze the clock at their fixture date (calendar test fixed). Two older failures remain, unchanged from v2.7.0 (see deploy note).
+
+### Migrations required
+- None.
+
+## v2.9.0 — 2026-12-21 (Asset values)
+Phase B of the web version: type asset values straight into a table, and the month-end snapshot is made for you.
+
+### New features
+- **Asset values panel** (desktop Assets page, top): one row per registry line with its last value, a value box for the chosen month, the amount in IDR and a status (Needs update, Up to date, Calculated by the app). Type a value and press Enter: it is saved and the cursor moves to the next line. Esc puts the old value back. The month starts at last month during the first 10 days of a month, then this month; the arrows change it.
+- **Automatic month-end snapshot:** saving a value writes it into the snapshot dated the last day of that month. Every other line is carried forward from its latest earlier snapshot with its old valuation date, so untouched lines stay marked as needing an update and the net-worth chart has no holes. Saving again the same month updates the same row.
+- **USD and other currencies:** enter the rate once a month; it is carried from the last snapshot until you change it, and revalues carried USD lines at the new rate.
+- **Liabilities** you type are stored as negatives. Lines the app calculates (such as the mortgage) are read-only and carried.
+- **Close asks only about exceptions:** the "valued" check now judges each line by its own rhythm (a monthly line valued within 31 days of the snapshot, or a value typed afterwards, passes) and names the lines that are overdue. It no longer demands that every line carries the snapshot date. A line that is not in the registry must still be valued on the date.
+- A closed month cannot be changed from the panel.
+
+### Fixes
+- The Assets "age" of the latest snapshot never goes below zero, so a snapshot dated at the end of the current month no longer shows a negative age.
+
+### Tests
+- New: `test/assetvalues.test.mjs` (30 server checks), `test/assetvalues.ui.test.py` (22 browser checks). Extended: `test/close.test.mjs` (4 new checks).
+
+### Migrations required
+- None. The save looks up the month's row and patches or inserts it, so it works whether or not `asset_snapshots` has a unique key.
+
+## v2.10.0 — 2026-12-21 (One Save, mortgage from the schedule)
+### Changes
+- **Asset values: fill the whole month, then press one Save.** Enter moves to the next line, Ctrl or Cmd + Enter saves, Esc restores one field, Discard restores all. The button shows how many values it will save. One Save sends the whole month in one request, with the USD rate. The month cannot be changed while values are unsaved.
+- **Mortgage from the schedule:** the mortgage line in each month-end snapshot is now the principal still outstanding on that date (flat principal each month from the first payment on 25 Oct 2024), written as a negative and valued on the snapshot date. Net worth counts the principal only. The instalments still to come are shown as committed payments (Assets page and the values panel) and are not subtracted a second time. The schedule can be overridden with `MORT_PRINCIPAL`, `MORT_MONTHLY`, `MORT_MONTHS` and `MORT_FIRST_PAYMENT` (all optional; the defaults are the current schedule).
+### Tests
+- New `test/mortgage.test.mjs` (9). Updated `test/assetvalues.test.mjs` (31) and `test/assetvalues.ui.test.py` (31).
+### Migrations required
+- None.
+
+## v2.11.0 — 2026-12-22 (Jago statement check)
+Loading a Jago statement now shows every line next to your ledger, so you can see what is already there and what still needs loading.
+### Changes
+- **Line-by-line check** (`jago-import.html`): every statement line is marked **In ledger** (with the matching entry shown beside it), **To add** (with type, category and comment ready to fill, and an Add button), **Added** or **Set aside**. Filter chips with counts, a progress bar ("2 of 5 lines still to add"), and "Add every line that is ready" remain.
+- **Ledger-only list:** below the lines, the Jago entries in the same period that no statement line matched ("In your ledger but not on the statement"), for entries made twice, wrong amounts or dates, or paid from a pocket whose statement is not loaded.
+- **Several pockets at once:** choose more than one PDF or CSV; repeated lines are counted once.
+- **Not the same:** a wrongly paired line can be unlinked, which returns it to To add and the ledger entry to the ledger-only list.
+- **Better pairing:** same-day matches are taken first, then the nearest day within 2 days, so two equal amounts on different days pair correctly.
+- **Works in a normal browser** (it used to demand Telegram) and on the phone; the desktop sidebar has Import statement (shortcut G then I).
+- Dark mode: button text on the purple controls is now readable.
+### Tests
+- New: `test/jagomatch.test.mjs` (10), `test/jagoimport.ui.test.py` (28). Desktop suite: two new checks.
+### Migrations required
+- None.

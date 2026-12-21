@@ -14,9 +14,9 @@ E=lambda k,i,d,t,amt,kind="expense",**x: dict({"key":k,"kind":kind,"id":i,"txn_n
 DAYLIST={"2026-10-26":[E("t1",1,"2026-10-26","Transfer",1400000,"transfer",from_account_id=1,to_account_id=2,**{"from":"Jago","to":"Stockbit"},to_currency="IDR",amount_in=1400000,fee_amount=6500),E("e3",3,"2026-10-26","Taxes & Fees",6500,locked=True)],"2026-10-03":[E("e1",5,"2026-10-03","Dining & Meals",45000,description="lunch")]}
 res=[]
 def check(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n+("" if c else "  "+str(x)))
-def stub(scheme): return "window.Telegram={WebApp:{colorScheme:'%s',initData:'x=1',initDataUnsafe:{start_param:'calendar'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};window.confirm=()=>true;"%scheme
+def stub(scheme): return "window.Telegram={WebApp:{colorScheme:'%s',initData:'x=1',initDataUnsafe:{start_param:'calendar'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:full','1')}catch(e){}window.confirm=()=>true;"%scheme
 def page(b,w=375,scheme="light",fail=False,empty=False):
-    ctx=b.new_context(viewport={"width":w,"height":800}); ctx.add_init_script(stub(scheme)); p=ctx.new_page()
+    ctx=b.new_context(viewport={"width":w,"height":800}); ctx.clock.set_fixed_time("2026-10-09T10:00:00"); ctx.add_init_script(stub(scheme)); p=ctx.new_page()
     p.errs=[]; p.on("pageerror",lambda e:p.errs.append(str(e))); p.on("console",lambda m:p.errs.append(m.text) if (m.type=="error" and "404" not in m.text) else None)
     p.cal_q=[]; p.led_q=[]; p.calls=[]; p.state={"fail":fail}
     def route(r):

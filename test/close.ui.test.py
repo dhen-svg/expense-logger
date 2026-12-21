@@ -18,9 +18,9 @@ def good():
     d=base(); d["checks"]=[dict(c,state="pass",fix="") for c in d["checks"]]; d["recon"]["rows"][0].update(diff=0,closing=53097818,state="pass"); d["blocking_open"]=[]; d["progress"]["done"]=4; return d
 res=[]
 def check(n,c,x=""): res.append(bool(c)); print(("PASS " if c else "FAIL ")+n+("" if c else "  "+str(x)))
-def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'dashboard'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};window.__confirm=true;window.confirm=()=>window.__confirm;"
+def stub(): return "window.Telegram={WebApp:{initData:'x=1',initDataUnsafe:{start_param:'dashboard'},ready(){},expand(){},HapticFeedback:{notificationOccurred(){}}}};try{localStorage.setItem('lgr:u:full','1')}catch(e){}window.__confirm=true;window.confirm=()=>window.__confirm;"
 def page(b, w=375, start_state=None, available=True):
-    ctx=b.new_context(viewport={"width":w,"height":900}); ctx.add_init_script(stub()); p=ctx.new_page()
+    ctx=b.new_context(viewport={"width":w,"height":900}); ctx.clock.set_fixed_time("2026-10-09T10:00:00"); ctx.add_init_script(stub()); p=ctx.new_page()
     p.errs=[]; p.on("pageerror",lambda e:p.errs.append(str(e))); p.on("console",lambda m:p.errs.append(m.text) if (m.type=="error" and "404" not in m.text and "502" not in m.text) else None)
     p.state=start_state or base(); p.state["available"]=available; p.calls=[]; p.report_fail=False
     def apply(body):
@@ -50,6 +50,7 @@ def page(b, w=375, start_state=None, available=True):
             if p.report_fail: r.fulfill(status=502,json={"error":"Could not send the files. Open a chat with the bot and send it /start first."}); return
             if body.get("action")=="preview": r.fulfill(json={"text":"<b>MONTH REPORT · Oct 2026</b> (DRAFT)\nCame in Rp 50,0 jt","closed":False,"open_items":3}); return
             r.fulfill(json={"ok":True,"sent":["report-2026-10.pdf","report-2026-10.xlsx"],"failed":[],"posted":bool(body.get("group")),"draft":p.state["status"]!="closed"})
+        elif "/api/registry" in u: r.fulfill(json={"rows":[],"today":"2026-12-16"})
         elif "fonts.g" in u: r.fulfill(body="",content_type="text/css")
         elif "/logos/" in u: r.fulfill(status=404,body="")
         elif "telegram.org" in u: r.fulfill(body="",content_type="text/javascript")
