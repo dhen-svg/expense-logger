@@ -1,6 +1,7 @@
 // Turns Jago statement lines into ledger events (expense, income, transfer or skip) and compares them with the ledger.
 import { suggest } from "./suggest.js";
 export const ACCOUNT = "Jago";
+export const RDN_ACCOUNT = "Stockbit";   // the RDN pocket belongs to this account, not to Jago
 // Your own accounts, so a move between them is never read as income. Edit this list, or pass your own.
 export const DEFAULT_RULES = [
   { name: /^dhenycaturkristanto/, bank: /syariah/i, account: "Bank BSI Mudharabah" },
@@ -13,7 +14,11 @@ export function buildEvents(rows, rules = DEFAULT_RULES) {
     const amt = Math.abs(r.amount), out = r.amount < 0, p = r.party || {}, e = { key: r.key, date: r.date, time: r.time, amount: amt, comment: r.notes || "", desc: "", kind: out ? "expense" : "income", sub: null, row: r, flags: [] };
     const own = ["transfer_out", "transfer_in", "wallet_topup"].includes(r.kind) ? rules.find((x) => x.name.test(p.nameKey || "") && (!x.bank || x.bank.test(p.bank || ""))) : null;
     if (r.kind === "pocket") { e.kind = "skip"; e.reason = "Move between your Jago pockets"; e.desc = r.pocket || "Pocket"; }
-    else if (r.kind === "fee") { e.kind = "expense"; e.desc = "Transfer fee"; e.comment = ""; e.sub = "Taxes & Fees"; }
+    else if (r.kind === "fee") { e.kind = "expense"; e.desc = /Insufficient/i.test(r.type) ? "Insufficient funds fee" : "Transfer fee"; e.comment = ""; e.sub = "Taxes & Fees"; }
+    else if (r.kind === "rdn") {
+      if (/RDN/i.test(r.fromPocket || "")) { e.kind = "skip"; e.reason = "The Stockbit RDN side of a move to or from Jago (counted on the Main pocket line)"; e.desc = "RDN move"; }
+      else { e.kind = "transfer"; e.desc = out ? "To " + RDN_ACCOUNT : "From " + RDN_ACCOUNT; e.from = out ? ACCOUNT : RDN_ACCOUNT; e.to = out ? RDN_ACCOUNT : ACCOUNT; e.comment = ""; }
+    }
     else if (r.kind === "cash") { e.kind = "transfer"; e.desc = "Cash withdrawal"; e.from = ACCOUNT; e.to = "Cash"; e.comment = ""; }
     else if (r.kind === "reversal") {
       e.kind = "skip"; e.reason = "Reversal of a payment"; e.desc = p.name || "Reversal";
@@ -22,6 +27,7 @@ export function buildEvents(rows, rules = DEFAULT_RULES) {
     else if (r.kind === "gopay") { e.desc = r.gopayNote || "GoPay payment"; e.comment = ""; e.sub = suggest(e.desc); }
     else if (r.kind === "qris" || r.kind === "card") { e.desc = p.name || p.line1 || r.type; e.sub = e.kind === "expense" ? (/APPLE\.COM|ITUNES/i.test(e.desc) ? "Digital Services" : suggest(`${e.desc} ${e.comment}`)) : null; }
     else { e.desc = p.name || p.line1 || r.type; e.sub = !out && GIFT.test(e.comment) ? "Gift/Hibah" : out ? suggest(e.comment) : null; }
+    if (r.fromPocket && e.kind === "expense") e.pocket = r.fromPocket;   // the pocket that paid: a hint for the category
     events.push(e);
   });
   return events;

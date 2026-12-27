@@ -29,7 +29,8 @@ export async function readPdf(pdfjs, data, askPassword) {
 export const isJago = (pages) => pages.slice(0, 2).some((p) => p.items.some((i) => /Pockets Transactions History/.test(i.s))) && pages[0].items.some((i) => i.s === "Source/Destination");
 
 const KIND = [[/Payment with Jago Pay/i, "gopay"], [/Transfer Fee$/i, "fee"], [/Outgoing Transfer/i, "transfer_out"], [/Incoming Transfer/i, "transfer_in"], [/QRIS Payment/i, "qris"],
-  [/^QRD01-R/i, "reversal"], [/POS Transaction/i, "card"], [/Cash Withdrawal/i, "cash"], [/Pocket Money|Movement between Pockets/i, "pocket"], [/Top Up Wallet/i, "wallet_topup"]];
+  [/^QRD01-R/i, "reversal"], [/POS Transaction/i, "card"], [/Cash Withdrawal/i, "cash"], [/Pocket Money|Movement between Pockets/i, "pocket"], [/Top Up Wallet/i, "wallet_topup"],
+  [/Insufficient Funds Fee/i, "fee"], [/Cashback/i, "cashback"], [/RDN (Disbursement|Withdrawal)/i, "rdn"]];
 export const kindOf = (type) => (KIND.find(([re]) => re.test(type)) || [0, "other"])[1];
 
 // "LIVIA MAHARANI" / "SEPTIANI" / "Bank SMBC Indonesia" / "90130022203" -> name, bank, account. The account line can sit anywhere among the lines.
@@ -100,10 +101,79 @@ export function parseJago(pages) {
     from: rows.length ? rows[0].date : null, to: rows.length ? rows[rows.length - 1].date : null, totals: { in: sum((r) => r.amount > 0), out: -sum((r) => r.amount < 0) }, byKind };
 }
 
+// ---- Monthly statement ("Monthly Statements - September 2026"): every pocket in one file ----
+// Each pocket has a header (name, Pocket ID, previous / incoming / outgoing / closing) and a table in the same columns as the pocket history.
+// A move between two pockets shows up in both, so the moves net to zero. Pockets are told apart by Pocket ID (two can share a name).
+export const isMonthly = (pages) => pages.slice(0, 2).some((p) => p.items.some((i) => /^Monthly Statements - /.test(i.s))) && pages.slice(0, 3).some((p) => p.items.some((i) => i.s === "PERSONAL POCKETS" || i.s === "Source/Destination"));
+const clean = (s) => String(s).normalize("NFKC").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const NOISE_M = /^(Monthly Statements - .*|Page \d+ of \d+|PT Bank Jago.*|member of Indonesia.*|www\.jago\.com|Date & Time|Source\/Destination|Transaction Details|Notes|Amount|Balance)$/;
+const MONEY = /^[+-]?\d{1,3}(\.\d{3})*,\d{2}$/;
+export function parseMonthly(pages) {
+  const W = pages[0].w, all = []; let off = 0;
+  pages.forEach((pg) => { pg.items.forEach((i) => { const s = clean(i.s); if (s && !NOISE_M.test(s)) all.push({ s, x: i.x, g: off + i.y, fx: i.x / pg.w, rx: (i.x + i.w) / pg.w }); }); off += pg.h; });
+  all.sort((p, q) => p.g - q.g || p.x - q.x);
+  const meta = { monthly: true }, issues = [];
+  const ym = pages.flatMap((p) => p.items).find((i) => /^Monthly Statements - [A-Za-z]+ \d{4}$/.test(i.s));
+  if (ym) meta.label = ym.s.replace("Monthly Statements - ", "");
+  const end = all.find((i) => /^Ending balance on \d{2} [A-Za-z]{3} \d{4}$/.test(i.s)); if (end) meta.to = isoFromEn(end.s.replace("Ending balance on ", ""));
+  const total = (() => { const k = all.find((i) => i.s === "Total Personal Balance" && i.fx < 0.2); if (!k) return null; const v = all.filter((i) => Math.abs(i.g - k.g) < 14 && MONEY.test(i.s) && i.fx > 0.3); return v.length ? parseMoney(v[0].s) : null; })();
+  // pocket headers: a line with "Previous Balance" (label in the middle) followed by "Pocket ID ..."
+  const heads = [];
+  all.filter((i) => i.s === "Previous Balance" && i.fx > 0.4).forEach((lab) => {
+    const near = all.filter((i) => i.g >= lab.g - 4 && i.g < lab.g + 70), idItem = near.find((i) => /^Pocket ID /.test(i.s) && i.fx < 0.3); if (!idItem) return;
+    const name = clean(near.filter((i) => Math.abs(i.g - lab.g) < 5 && i.fx < 0.4).map((i) => i.s).join(" "));
+    const val = (label) => { const l = near.find((i) => i.s === label && i.fx > 0.4); if (!l) return NaN; const v = near.find((i) => Math.abs(i.g - l.g) < 4 && i.fx > 0.75 && /^[+-]?[\d.]+,\d{2}$/.test(i.s)); return v ? parseMoney(v.s) : NaN; };
+    heads.push({ g: lab.g - 12, name, id: idItem.s.replace(/^Pocket ID /, ""), prev: val("Previous Balance"), incoming: val("Total Incoming"), outgoing: val("Total Outgoing"), closing: val("Closing Balance"), rows: [] });
+  });
+  heads.sort((a, b) => a.g - b.g);
+  const isDate = (i) => i.fx < 0.13 && /^\d{2} [A-Z][a-z]{2} \d{4}$/.test(i.s);
+  const dates = all.filter((i) => isDate(i) && heads.length && i.g > heads[0].g);
+  const rows = [];
+  dates.forEach((d, k) => {
+    const sec = [...heads].reverse().find((h) => h.g <= d.g), nextHead = heads.find((h) => h.g > d.g), nextDate = dates[k + 1];
+    const stop = Math.min(nextDate ? nextDate.g : Infinity, nextHead ? nextHead.g : Infinity) - 2;
+    const band = all.filter((i) => i.g >= d.g - 2 && i.g < stop), col = (lo, hi) => band.filter((i) => i.fx >= lo && i.fx < hi);
+    const amtI = band.find((i) => i.fx >= 0.68 && i.fx < 0.84 && /^[+-][\d.]+,\d{2}$/.test(i.s) && Math.abs(i.g - d.g) < 12), balI = band.find((i) => i.fx >= 0.82 && /^[\d.]+,\d{2}$/.test(i.s) && Math.abs(i.g - d.g) < 12);
+    const det = textLines(col(0.30, 0.48)), refLine = det.find((l) => /^#ID /.test(l)), type = det.filter((l) => !/^#ID /.test(l) && !/••••/.test(l) && !/^(Main|Family|Dhenz)/.test(l) || (/^Pockets$/.test(l))).join(" ").replace(/^Movement between Pockets$/, "Movement between Pockets");
+    const srcLines = textLines(col(0.13, 0.30)), notes = textLines(col(0.48, 0.68).filter((i) => !MONEY.test(i.s))).join(" ");
+    const row = { date: isoFromEn(d.s), time: (band.find((i) => i.fx < 0.13 && /^\d{2}:\d{2}$/.test(i.s)) || {}).s || "", srcLines, type: clean(type), ref: refLine ? refLine.replace(/^#ID /, "") : "", notes,
+      amount: amtI ? parseMoney(amtI.s) : NaN, balance: balI ? parseMoney(balI.s) : NaN, fromPocket: sec ? sec.name : "", pocketId: sec ? sec.id : "", card: (det.find((l) => /••••/.test(l)) || "").replace(/^.*?(•+.*)$/, "$1") };
+    rows.push(row); if (sec) sec.rows.push(row);
+  });
+  rows.forEach((r) => {
+    r.kind = kindOf(r.type); r.key = r.ref || `${r.date}T${r.time}|${r.amount}|${r.balance}`;
+    const nm = (l) => l.filter((s) => !/^[•\d ]+$/.test(s));
+    r.party = splitParty(r.kind === "gopay" ? ["GoPay"] : r.srcLines); r.party.line1 = r.srcLines[0] || "";
+    if (r.kind === "card" || r.kind === "qris") { r.party.name = r.party.name.replace(/\s+[A-Z]-[0-9A-Z]{8,}.*$/, "").replace(/\s+\d{5,} ID$/, "").trim(); r.party.nameKey = r.party.name.toLowerCase().replace(/[^a-z0-9]/g, ""); }
+    if (r.kind === "pocket") r.pocket = r.srcLines[0] || "";
+    if (r.kind === "gopay") { r.gopayId = nm(r.srcLines.slice(1)).join("").replace(/-\d+$/, ""); const m = /^(00\d) - (.*)$/.exec(r.notes); if (m) { r.gopayCode = m[1]; r.gopayNote = m[2].replace(/\bJago payment\b/i, "").replace(/\bGopay - Generic\b/i, "").replace(/#[A-Z]{1,2}-[\d-]+/g, "").replace(/(GO-FOOD|GO-RIDE|GO-CAR|GO-MART|GoSend)(?=[A-Z])/gi, "$1 ").replace(/\s+/g, " ").trim(); } }
+  });
+  // checks, per pocket: the balance chain, the totals and the closing balance
+  heads.forEach((h) => {
+    let prev = h.prev, bad = [];
+    h.rows.forEach((r) => { if (Number.isNaN(r.amount) || Number.isNaN(r.balance) || Math.abs(prev + r.amount - r.balance) > 0.01) bad.push(r); prev = r.balance; });
+    if (bad.length) issues.push({ level: "error", text: `${h.name} (${h.id}): ${bad.length} line(s) break the running balance, so a line may be missing or misread`, rows: bad.map((b) => `${b.date} ${b.time} ${b.type} ${b.amount}`) });
+    const inn = h.rows.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0), out = h.rows.filter((r) => r.amount < 0).reduce((s, r) => s - r.amount, 0);
+    if (Math.abs(inn - h.incoming) > 0.01 || Math.abs(out + h.outgoing) > 0.01) issues.push({ level: "error", text: `${h.name} (${h.id}): the lines add up to +${inn} / -${out}, the header says ${h.incoming} / ${h.outgoing}` });
+    const last = h.rows.length ? h.rows[h.rows.length - 1].balance : h.prev; if (Math.abs(last - h.closing) > 0.01) issues.push({ level: "error", text: `${h.name} (${h.id}): the last balance is ${last}, the header closing balance is ${h.closing}` });
+  });
+  if (!heads.length) issues.push({ level: "error", text: "No pocket sections were found in this statement" });
+  const sumClose = heads.reduce((s, h) => s + (h.closing || 0), 0); if (total !== null && Math.abs(sumClose - total) > 0.01) issues.push({ level: "error", text: `The pockets close at ${sumClose}, the statement total is ${total}` });
+  const refs = new Map(); rows.forEach((r) => { if (r.ref) refs.set(r.ref, (refs.get(r.ref) || 0) + 1); }); const dup = [...refs].filter(([, n]) => n > 1); if (dup.length) issues.push({ level: "warn", text: `${dup.length} reference(s) appear more than once`, rows: dup.map(([k]) => k) });
+  rows.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const rdn = (h) => /RDN/i.test(h.name);
+  meta.pockets = heads.map((h) => ({ id: h.id, name: h.name, previous: h.prev, incoming: h.incoming, outgoing: h.outgoing, closing: h.closing, rdn: rdn(h), lines: h.rows.length }));
+  meta.closingAll = Math.round(sumClose * 100) / 100; meta.closingJago = Math.round(heads.filter((h) => !rdn(h)).reduce((s, h) => s + h.closing, 0) * 100) / 100; meta.closingRdn = Math.round(heads.filter(rdn).reduce((s, h) => s + h.closing, 0) * 100) / 100;
+  meta.pocket = "Monthly statement" + (meta.label ? " " + meta.label : "");
+  const dts = rows.map((r) => r.date).sort();
+  return { kind: "jago-monthly", meta, rows, issues, ok: !issues.some((i) => i.level === "error"), from: dts[0] || null, to: dts[dts.length - 1] || null, totals: { in: rows.filter((r) => r.amount > 0).reduce((s, r) => s + r.amount, 0), out: -rows.filter((r) => r.amount < 0).reduce((s, r) => s + r.amount, 0) } };
+}
+
 // The one call the app makes.
 export async function loadJago(pdfjs, data, askPassword) {
   const pages = await readPdf(pdfjs, data, askPassword);
-  if (!isJago(pages)) return { ok: false, error: "This does not look like a Jago pocket history PDF." };
+  if (isMonthly(pages)) return parseMonthly(pages);
+  if (!isJago(pages)) return { ok: false, error: "This does not look like a Jago statement PDF (a monthly statement or a pocket history)." };
   return parseJago(pages);
 }
 
