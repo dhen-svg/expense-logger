@@ -470,6 +470,13 @@
   body.desk.dk-split #dk-formwrap { grid-column: 2; grid-row: 1; display: block; position: sticky; top: calc(var(--dk-top) + 16px); max-height: calc(100vh - var(--dk-top) - 32px); overflow: auto; }
   body.desk.dk-split #dk-recent { display: none; }
   body.desk.dk-split #dk-ltool { flex-wrap: wrap; }
+  .bal { margin: 4px 0 12px; padding: 8px 12px; }
+  .bal .balhead { min-height: 34px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 700; }
+  .bal .balhead .sum { font-weight: 400; color: var(--hint); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bal .balrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid var(--line); }
+  .bal .balrow .nm { display: flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; } .bal .balrow .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bal .balrow .am { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; } .bal .balrow .am.neg { color: var(--spent); }
+  .bal p.hint { margin: 6px 0 0; font-size: 12px; }
   #dk-typesw, #dk-calgroup { display: none; }
   body.desk #dk-typesw { display: flex; gap: 4px; padding: 3px; margin: 0 0 8px; background: var(--secondary-bg); border-radius: 10px; }
   body.desk #dk-typesw button { flex: 1; width: auto; margin: 0; min-height: 34px; padding: 0 10px; font-size: 13px; background: transparent; color: var(--text); border-radius: 8px; }
@@ -479,6 +486,7 @@
   .calgrp { margin: 12px 0 4px; font-size: 13px; } .calgrp span { color: var(--muted, #55607A); font-weight: 400; }
   body.desk #dk-recent { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; min-width: 0; position: sticky; top: calc(var(--dk-top) + 16px); }
   body.desk #dk-recent h2 { margin: 0 0 6px; }
+  body.desk .bal.p-bal { grid-column: span 12; }
   /* ledger: one toolbar, table, inspector */
   body.desk #dk-ltool { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 0 0 16px; }
   body.desk #dk-ltool .monthnav { margin: 0; flex: none; }
@@ -572,7 +580,7 @@
   </div>
   <h1 id="title">New Transaction</h1>
 
-  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.13.0</p>
+  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.14.1</p>
   <div id="toast" role="status" aria-live="polite" hidden><span class="tmsg" id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
   <div class="seg" id="mode-switch" role="group" aria-label="View">
     <button type="button" id="mode-txn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8"/></svg><span>Log</span></button>
@@ -808,6 +816,7 @@
 
       <section id="dp-cash">
         <div id="dash-jump" class="jump" role="navigation" aria-label="Jump to a section" hidden></div>
+        <section class="card bal" id="bal-card-dash" aria-label="Account balances" hidden></section>
         <h2 style="margin-top:12px">Right now</h2>
         <div class="cards" id="dash-now"></div>
         <p class="hint" id="dash-now-note"></p>
@@ -1423,6 +1432,7 @@ function setMode(next) {
   if (ledger) loadLedger(true);
   if (cal) loadCalendar();
   if (evs) loadEventsPage();
+  if (typeof renderBalances === "function") { if (Date.now() - balAt > 20000) loadBalances(); else renderBalances(); }
   if (typeof syncDesk === "function") syncDesk();
 }
 
@@ -1514,12 +1524,35 @@ async function signOut() {
   location.reload();
 }
 el("web-signout").addEventListener("click", signOut);
+// ---- live account balances: the latest snapshot plus everything logged after it, so it moves the moment you log something ----
+let balData = null, balAt = 0;
+async function loadBalances() { balAt = Date.now(); try { balData = await api("GET", "/api/balances"); } catch { return; } renderBalances(); }
+function balText(a, v) { return a.currency === "IDR" ? rp(v) : fmtNat(v, a.currency); }
+// A plain table: every account and what it holds now. Hover or long-press a balance for how it was worked out.
+function fillBalances(box) {
+  box.replaceChildren(); const list = balData.accounts;
+  const head = mk("div", "balhead"); head.append(mk("span", "", "Account balances"), mk("span", "sum", "as of now")); box.appendChild(head);
+  for (const a of list) {
+    const row = mk("div", "balrow"), nm = mk("div", "nm"); nm.append(acctBadge(a.account, 28), mk("span", "", a.account));
+    const am = mk("div", "am" + (a.balance !== null && a.balance < 0 ? " neg" : ""), a.balance === null ? "\u2013" : balText(a, a.balance));
+    if (a.balance !== null) am.title = "Starting value " + balText(a, a.opening) + " on " + niceDate(a.anchor_date) + ", in " + balText(a, a.inflow) + ", out " + balText(a, a.outflow);
+    row.append(nm, am); box.appendChild(row);
+  }
+  if (list.some((a) => a.balance === null)) box.appendChild(mk("p", "hint", "\u2013 means no starting value yet. Enter that account's month-end value in Asset values."));
+}
+function renderBalances() {
+  const box = el("bal-card-dash"), show = !!balData && balData.accounts.length > 0;
+  box.hidden = !show; if (show) fillBalances(box);
+}
+document.addEventListener("lgr:changed", () => loadBalances());
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - balAt > 20000) loadBalances(); });
 function showWho() {
   el("webbar").hidden = IN_TG || !webUser; el("web-name").textContent = webUser ? "Signed in as " + (webUser.first_name || webUser.username || "you") : "";
   const id = IN_TG ? tg?.initDataUnsafe?.user?.id : webUser && webUser.id;
   const idl = el("idline");
   idl.hidden = !id; idl.textContent = id ? "Your Telegram ID: " + id + (IN_TG && accessOpen ? " · Anyone who finds the bot can open this app. Add ALLOWED_USER_IDS on Cloudflare to limit it." : "") : "";
   if (typeof syncDesk === "function") syncDesk();
+  loadBalances();
 }
 async function loadOptions() {
   if (!IN_TG && !(await webBoot())) return;
@@ -3424,7 +3457,7 @@ loadOptions();
     pn("p-needs", el("as-needs-h"), el("as-reg-msg"), el("as-needs")); pn("p-reg", el("sec-registry"), el("as-reg-body"));
     pn("p-net", aH[0], el("as-net"), el("as-age")); pn("p-atrend", aH[1], el("as-trend")); pn("p-aclass", aH[2], el("as-class"), el("as-debt"));
     pn("p-ef", aH[3], el("as-ef")); pn("p-stage", aH[4], el("as-stage")); pn("p-inv", aH[5], el("as-inv"));
-    el("as-mortgage-section").classList.add("pnl", "p-mort");
+    el("as-mortgage-section").classList.add("pnl", "p-mort"); tag("bal-card-dash", "p-bal");
     const pv = mk("section", "panel p-values"); pv.id = "dk-values"; pv.setAttribute("aria-label", "Asset values"); document.querySelector(".p-needs").before(pv);
     // ledger: one toolbar, table and inspector
     const vl = el("view-ledger"), tool = mk("div"); tool.id = "dk-ltool"; el("ld-nav").before(tool);
@@ -3725,7 +3758,7 @@ loadOptions();
     valSaving = valSaving.then(async () => {
       try {
         await api("PUT", "/api/assetvalues", body);
-        yearCache.clear(); swrInvalidatePrefix("dash:"); if (typeof loadRegistry === "function") loadRegistry(true);
+        yearCache.clear(); swrInvalidatePrefix("dash:"); loadBalances(); if (typeof loadRegistry === "function") loadRegistry(true);
         valData = await api("GET", "/api/assetvalues?month=" + valMonth); drawValues();
         el("dk-vmsg").textContent = "Saved " + values.length + (values.length === 1 ? " value" : " values") + " into the snapshot of " + niceDate(valData.snapshot_date) + ".";
       } catch (e) { const m2 = el("dk-vmsg"); if (m2) m2.textContent = (e.message || "Could not save") + "."; valState(); }
@@ -3758,6 +3791,7 @@ loadOptions();
     else if (mode === "dash") loadDashboard();
     else if (mode === "events") loadEventsPage();
     else if (mode === "txn" || mode === "transfer") deskRecent();
+    loadBalances();
   }
   setInterval(refreshNow, REFRESH_MS);
   const wake = () => { if (Date.now() - lastRefresh > Math.min(15000, REFRESH_MS)) refreshNow(); };

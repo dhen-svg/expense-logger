@@ -217,7 +217,7 @@ export function monthRange(year, month) {
 }
 
 // Bump this with every release. The page shows it, and /health reports it, so you can tell at once which build is live.
-export const APP_VERSION = "2026-12-26.1";
+export const APP_VERSION = "2026-12-30.1";
 
 // Reads every row of a PostgREST query. PostgREST returns at most 1000 rows per request, so a long table needs
 // several pages. After a full first page the remaining pages are requested three at a time, not one by one.
