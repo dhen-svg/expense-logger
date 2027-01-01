@@ -476,6 +476,8 @@
   .bal .balrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid var(--line); }
   .bal .balrow .nm { display: flex; align-items: center; gap: 10px; font-weight: 600; min-width: 0; } .bal .balrow .nm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bal .balrow .am { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; } .bal .balrow .am.neg { color: var(--spent); }
+  .bal .balrow .am.est { font-weight: 600; color: var(--hint); }
+  .bal .balrow .am.est.neg { color: var(--spent); }
   .bal p.hint { margin: 6px 0 0; font-size: 12px; }
   #dk-typesw, #dk-calgroup { display: none; }
   body.desk #dk-typesw { display: flex; gap: 4px; padding: 3px; margin: 0 0 8px; background: var(--secondary-bg); border-radius: 10px; }
@@ -580,7 +582,7 @@
   </div>
   <h1 id="title">New Transaction</h1>
 
-  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.14.1</p>
+  <p id="app-version" style="text-align:center;font-size:10px;color:var(--hint);margin:0;padding:2px 0;letter-spacing:0.04em">v2.14.2</p>
   <div id="toast" role="status" aria-live="polite" hidden><span class="tmsg" id="toast-msg"></span><button type="button" id="toast-undo">Undo</button></div>
   <div class="seg" id="mode-switch" role="group" aria-label="View">
     <button type="button" id="mode-txn" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8"/></svg><span>Log</span></button>
@@ -1534,11 +1536,11 @@ function fillBalances(box) {
   const head = mk("div", "balhead"); head.append(mk("span", "", "Account balances"), mk("span", "sum", "as of now")); box.appendChild(head);
   for (const a of list) {
     const row = mk("div", "balrow"), nm = mk("div", "nm"); nm.append(acctBadge(a.account, 28), mk("span", "", a.account));
-    const am = mk("div", "am" + (a.balance !== null && a.balance < 0 ? " neg" : ""), a.balance === null ? "\u2013" : balText(a, a.balance));
-    if (a.balance !== null) am.title = "Starting value " + balText(a, a.opening) + " on " + niceDate(a.anchor_date) + ", in " + balText(a, a.inflow) + ", out " + balText(a, a.outflow);
+    const am = mk("div", "am" + (a.balance < 0 ? " neg" : "") + (a.has_start ? "" : " est"), balText(a, a.balance) + (a.has_start ? "" : " *"));
+    am.title = a.has_start ? "Starting value " + balText(a, a.opening) + " on " + niceDate(a.anchor_date) + ", in " + balText(a, a.inflow) + ", out " + balText(a, a.outflow) : "No starting value yet: counted from zero. In " + balText(a, a.inflow) + ", out " + balText(a, a.outflow);
     row.append(nm, am); box.appendChild(row);
   }
-  if (list.some((a) => a.balance === null)) box.appendChild(mk("p", "hint", "\u2013 means no starting value yet. Enter that account's month-end value in Asset values."));
+  if (list.some((a) => !a.has_start)) box.appendChild(mk("p", "hint", "* No starting value yet, so this only adds up what is logged and will not match your bank. Enter the account's month-end value in Asset values."));
 }
 function renderBalances() {
   const box = el("bal-card-dash"), show = !!balData && balData.accounts.length > 0;
